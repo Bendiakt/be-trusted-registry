@@ -29,6 +29,7 @@ const Support         = lazy(() => import('./pages/Support'))
 const Settings        = lazy(() => import('./pages/Settings'))
 const SectorPage      = lazy(() => import('./pages/SectorPage'))
 const Onboarding      = lazy(() => import('./pages/Onboarding'))
+const Waitlist        = lazy(() => import('./pages/Waitlist'))
 
 /** Minimal route-transition fallback while a lazy chunk loads. */
 function RouteFallback() {
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/terms"                   element={<Legal tab="cgu" />} />
           <Route path="/legal"                   element={<Legal />} />
           <Route path="/support"                 element={<Support />} />
+          <Route path="/waitlist"                element={<Waitlist />} />
           <Route path="/sectors/:sector"         element={<SectorPage />} />
           <Route path="/onboarding"              element={<PrivateRoute><Onboarding /></PrivateRoute>} />
           <Route path="/settings"                element={<PrivateRoute><Settings /></PrivateRoute>} />
