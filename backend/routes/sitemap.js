@@ -27,7 +27,7 @@ const SECTOR_SLUGS = [
 // GET /sitemap.xml
 router.get('/sitemap.xml', async (req, res) => {
   const base   = FRONTEND()
-  const STATIC = ['', '/registry', '/agents', '/login', '/register', '/legal']
+  const STATIC = ['', '/waitlist', '/registry', '/agents', '/login', '/register', '/legal']
   try {
     const result = await query(
       'SELECT id, updated_at FROM companies WHERE certification_level > 0 ORDER BY id ASC'
