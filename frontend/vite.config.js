@@ -20,11 +20,14 @@ export default defineConfig({
     // app code. Each chunk is content-hashed by Vite so cache busting is free.
     rollupOptions: {
       output: {
-        manualChunks: {
+        // Rolldown (Vite 8) only accepts the function form of manualChunks.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
           // Core React runtime — changes almost never
-          vendor: ['react', 'react-dom', 'react-router-dom'],
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'vendor'
           // i18n — large but stable; split so app code cache is unaffected
-          i18n: ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+          if (/node_modules\/(i18next|react-i18next|i18next-browser-languagedetector)\//.test(id)) return 'i18n'
+          return undefined
         },
       },
     },
