@@ -155,9 +155,18 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Security audit (high+ vulnerabilities)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
       - name: Run frontend unit tests
         working-directory: frontend
         run: npm test
+
+      # Railway runs `npm run build`; catch bundler/config breakage before merge.
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
 
   e2e-tests:
     name: E2E Playwright tests
