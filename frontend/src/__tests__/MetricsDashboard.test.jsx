@@ -31,7 +31,16 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k) => k, i18n: { language: 'en', resolvedLanguage: 'en' } }),
 }))
 
+// API client mock: keep the real wsUrl helper, stub the axios instance.
+vi.mock('../lib/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  default: { get: vi.fn(), post: vi.fn() },
+}))
+
+import api from '../lib/api'
 import MetricsDashboard, { formatCurrency, formatNumber, formatDateTime } from '../components/MetricsDashboard'
+
+beforeEach(() => { api.get.mockReset(); api.post.mockReset() })
 
 // ── shared fixture ────────────────────────────────────────────────────────────
 
@@ -47,12 +56,9 @@ const METRICS = {
   timestamp:           new Date().toISOString(),
 }
 
-// Helper: a fetch mock that resolves with data (or METRICS by default)
+// Helper: api.get resolves with data (or METRICS by default)
 function okFetch(data = METRICS) {
-  return vi.fn().mockResolvedValue({
-    ok:   true,
-    json: () => Promise.resolve(data),
-  })
+  api.get.mockResolvedValue({ data })
 }
 
 // ── WebSocket mock factory ────────────────────────────────────────────────────
@@ -86,45 +92,45 @@ describe('MetricsDashboard — fetch', () => {
   })
 
   it('shows fetching placeholder before data arrives', () => {
-    global.fetch = () => new Promise(() => {}) // intentionally never resolves
+    api.get.mockReturnValue(new Promise(() => {})) // intentionally never resolves
     render(<MetricsDashboard />)
     expect(screen.getByText('metrics.fetching')).toBeInTheDocument()
   })
 
   it('renders metrics.title heading immediately', () => {
-    global.fetch = () => new Promise(() => {})
+    api.get.mockReturnValue(new Promise(() => {}))
     render(<MetricsDashboard />)
     expect(screen.getByText('metrics.title')).toBeInTheDocument()
   })
 
   it('shows polling status dot initially (wsLive = false)', () => {
-    global.fetch = () => new Promise(() => {})
+    api.get.mockReturnValue(new Promise(() => {}))
     render(<MetricsDashboard />)
     expect(screen.getByText('metrics.polling')).toBeInTheDocument()
   })
 
   it('calls GET /api/metrics/business on mount', async () => {
-    global.fetch = okFetch()
+    okFetch()
     render(<MetricsDashboard />)
     await waitFor(() =>
-      expect(global.fetch).toHaveBeenCalledWith('/api/metrics/business'),
+      expect(api.get).toHaveBeenCalledWith('/api/metrics/business'),
     )
   })
 
   it('renders users_total after fetch resolves', async () => {
-    global.fetch = okFetch()
+    okFetch()
     render(<MetricsDashboard />)
     await waitFor(() => expect(screen.getByText('42')).toBeInTheDocument())
   })
 
   it('renders companies_total after fetch resolves', async () => {
-    global.fetch = okFetch()
+    okFetch()
     render(<MetricsDashboard />)
     await waitFor(() => expect(screen.getByText('18')).toBeInTheDocument())
   })
 
   it('renders cert_rate_pct as "61%" in the progress card', async () => {
-    global.fetch = okFetch()
+    okFetch()
     render(<MetricsDashboard />)
     // The large text cert_rate_pct display in the Trust section is "{metrics.cert_rate_pct}%"
     await waitFor(() => {
@@ -134,7 +140,7 @@ describe('MetricsDashboard — fetch', () => {
   })
 
   it('renders revenue as formatted currency', async () => {
-    global.fetch = okFetch()
+    okFetch()
     render(<MetricsDashboard />)
     // KpiCard format="currency" → Intl USD formatting in the app language (en)
     await waitFor(() => {
@@ -144,7 +150,7 @@ describe('MetricsDashboard — fetch', () => {
   })
 
   it('shows metrics.updated prefix once data is loaded', async () => {
-    global.fetch = okFetch()
+    okFetch()
     render(<MetricsDashboard />)
     await waitFor(() =>
       expect(screen.getByText(/metrics\.updated/)).toBeInTheDocument(),
@@ -152,9 +158,9 @@ describe('MetricsDashboard — fetch', () => {
   })
 
   it('keeps fetching placeholder when fetch returns non-ok response', async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: false })
+    api.get.mockRejectedValue(new Error('HTTP 500'))
     render(<MetricsDashboard />)
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
     // metrics stays null — fetching placeholder stays, no KPIs
     expect(screen.getByText('metrics.fetching')).toBeInTheDocument()
   })
@@ -168,7 +174,7 @@ describe('MetricsDashboard — WebSocket', () => {
   beforeEach(() => {
     ws = makeMockWS()
     vi.stubGlobal('WebSocket', ws.MockWS)
-    global.fetch = okFetch()
+    okFetch()
     // Make requestAnimationFrame complete animations instantly.
     // The useAnimatedValue hook animates over 800ms; passing now+1200 forces
     // elapsed > duration → progress = 1 → display = final value immediately.
