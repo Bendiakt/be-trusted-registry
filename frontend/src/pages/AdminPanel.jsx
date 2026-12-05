@@ -5,11 +5,13 @@ import api from '../lib/api'
 import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import MetricsDashboard from '../components/MetricsDashboard'
+import LiveTestPaymentCard from '../components/LiveTestPaymentCard'
 
 export default function AdminPanel() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [tab, setTab] = useState('overview')
+  // Coming back from a Stripe live test payment → open the tab that shows its result
+  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get('payment') ? 'metrics' : 'overview'))
   const [stats, setStats] = useState(null)
   const [users, setUsers] = useState([])
   const [companies, setCompanies] = useState([])
@@ -508,7 +510,12 @@ export default function AdminPanel() {
         </div>
 
         {/* Business metrics (admin-only: includes revenue) */}
-        {tab === 'metrics' && <MetricsDashboard />}
+        {tab === 'metrics' && (
+          <>
+            <LiveTestPaymentCard />
+            <MetricsDashboard />
+          </>
+        )}
 
         {/* Overview */}
         {tab === 'overview' && stats && (

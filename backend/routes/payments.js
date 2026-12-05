@@ -2,7 +2,7 @@ const express = require('express')
 const router = express.Router()
 const Stripe = require('stripe')
 const { query } = require('../db')
-const { auth } = require('../lib/authUtils')
+const { auth, requireAdmin } = require('../lib/authUtils')
 const { validate, schemas } = require('../lib/validators')
 const { checkFraud } = require('../lib/fraudDetection')
 const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecision,
@@ -250,6 +250,21 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           }
         }
 
+        return res.json({ received: true })
+      }
+
+      // ── Admin live test payment ($1, no business effect) ─────────────────────
+      if (sesSubType === 'live_test') {
+        await query(
+          `UPDATE payments SET status = 'completed', stripe_payment_intent_id = $1, updated_at = NOW()
+             WHERE stripe_session_id = $2`,
+          [session.payment_intent ? String(session.payment_intent) : null, session.id]
+        )
+        console.log(JSON.stringify({
+          event: 'payments.live_test.completed', sessionId: session.id,
+          paymentIntent: session.payment_intent || null, amountTotal: session.amount_total,
+          currency: session.currency, userId: resolvedUserId,
+        }))
         return res.json({ received: true })
       }
 
@@ -1327,6 +1342,48 @@ router.get('/history', auth, async (req, res) => {
 // ── POST /api/payments/mission-checkout ──────────────────────────────────────
 // Creates a Stripe one-time Checkout session for a PAC mission fee.
 // The company must own the mission. On success the webhook sets payment_confirmed_at.
+/**
+ * POST /api/payments/live-test-checkout
+ * Admin-only $1.00 USD one-time payment to verify the live payment chain
+ * (Checkout → webhook → payments row → refund → status 'refunded').
+ * Grants nothing: no plan level, no subscription, no company.
+ */
+const LIVE_TEST_AMOUNT_CENTS = 100
+
+router.post('/live-test-checkout', auth, requireAdmin, async (req, res) => {
+  try {
+    const frontend = process.env.FRONTEND_URL || 'http://localhost:5173'
+    const session = await getStripe().checkout.sessions.create({
+      payment_method_types: ['card'],
+      line_items: [{
+        price_data: {
+          currency:     'usd',
+          product_data: { name: 'MyDD — Live payment test', description: 'Internal test, refunded' },
+          unit_amount:  LIVE_TEST_AMOUNT_CENTS,
+        },
+        quantity: 1,
+      }],
+      mode: 'payment',
+      success_url: `${frontend}/admin?payment=live_test_success`,
+      cancel_url:  `${frontend}/admin?payment=cancelled`,
+      metadata: { subscriptionType: 'live_test', userId: String(req.user.id) },
+      customer_email: req.user.email || undefined,
+    })
+
+    await query(
+      `INSERT INTO payments (user_id, stripe_session_id, amount_cents, currency, plan_id, status)
+       VALUES ($1, $2, $3, 'usd', 'live_test', 'pending')
+       ON CONFLICT (stripe_session_id) DO NOTHING`,
+      [req.user.id, session.id, LIVE_TEST_AMOUNT_CENTS]
+    )
+    console.log(JSON.stringify({ event: 'payments.live_test.checkout', userId: req.user.id, sessionId: session.id }))
+    res.json({ url: session.url })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'payments.live_test.error', userId: req.user?.id, err: err.message, type: err.type }))
+    res.status(500).json({ error: 'Could not start the test payment' })
+  }
+})
+
 router.post('/mission-checkout', auth, validate(schemas.missionCheckout), async (req, res) => {
   try {
     const { missionId } = req.body
