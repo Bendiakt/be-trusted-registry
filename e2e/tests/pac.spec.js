@@ -209,7 +209,7 @@ test.describe('PAC — profile tab', () => {
     await expect(saveBtn).toBeVisible({ timeout: 5000 })
     await saveBtn.click()
 
-    expect(saveCalled).toBe(true)
+    await expect.poll(() => saveCalled, { timeout: 5000 }).toBe(true)
     await expect(page.getByText(/saved|success/i)).toBeVisible({ timeout: 5000 })
   })
 })
