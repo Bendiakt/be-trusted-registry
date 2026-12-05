@@ -4,7 +4,9 @@
  *
  * Handles the /ws/metrics upgrade path.
  * Authenticates via httpOnly JWT cookie (no token in URL).
- * Broadcasts business metrics every 10 s to all connected clients.
+ * Anonymous connections are closed. Business metrics (they include revenue)
+ * go to admin connections only, every 10 s; every authenticated user still
+ * receives their own notifications through notifyUser().
  *
  * Usage (server.js):
  *   const { setupWsServer, notifyUser } = require('./lib/wsServer')
@@ -71,6 +73,7 @@ const setupWsServer = (httpServer) => {
 
   wss.on('connection', (ws, req) => {
     let wsUserId = null
+    let wsRole   = null
     try {
       const rawCookies = req.headers.cookie || ''
       const cookieMap  = Object.fromEntries(
@@ -80,18 +83,27 @@ const setupWsServer = (httpServer) => {
       if (token) {
         const decoded = jwt.verify(token, SECRET)
         wsUserId = decoded?.id ? Number(decoded.id) : null
+        wsRole   = decoded?.role || null
       }
-    } catch { /* anonymous WS — only gets aggregate metrics */ }
+    } catch { /* invalid or expired token — treated as anonymous */ }
+
+    if (wsUserId === null) {
+      ws.close(4401, 'Unauthorized')
+      return
+    }
+    ws.isAdmin = wsRole === 'admin'
 
     if (wsUserId !== null) {
       if (!userWsClients.has(wsUserId)) userWsClients.set(wsUserId, new Set())
       userWsClients.get(wsUserId).add(ws)
     }
 
-    // Send initial snapshot immediately
-    getBusinessMetrics().then(data => {
-      if (data && ws.readyState === 1) ws.send(JSON.stringify({ type: 'metrics', data }))
-    }).catch(() => {})
+    // Admins get an initial metrics snapshot immediately
+    if (ws.isAdmin) {
+      getBusinessMetrics().then(data => {
+        if (data && ws.readyState === 1) ws.send(JSON.stringify({ type: 'metrics', data }))
+      }).catch(() => {})
+    }
 
     ws.on('close', () => {
       if (wsUserId !== null) {
@@ -106,14 +118,13 @@ const setupWsServer = (httpServer) => {
 
   // Broadcast business metrics every 10 s
   const broadcast = setInterval(async () => {
-    if (wss.clients.size === 0) return
+    const admins = [...wss.clients].filter(c => c.isAdmin && c.readyState === 1)
+    if (admins.length === 0) return
     try {
       const data = await getBusinessMetrics()
       if (!data) return
       const msg = JSON.stringify({ type: 'metrics', data })
-      for (const ws of wss.clients) {
-        if (ws.readyState === 1) ws.send(msg)
-      }
+      for (const ws of admins) ws.send(msg)
     } catch (e) {
       console.error(JSON.stringify({ event: 'ws.broadcast.error', err: e.message }))
     }

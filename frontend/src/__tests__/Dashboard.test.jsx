@@ -143,8 +143,9 @@ describe('Dashboard — UI', () => {
       expect(screen.getByText('dashboard.tabs.documents')).toBeInTheDocument()
       expect(screen.getByText('dashboard.tabs.billing', { exact: false })).toBeInTheDocument()
       expect(screen.getByText('dashboard.tabs.developer', { exact: false })).toBeInTheDocument()
-      expect(screen.getByText('dashboard.tabs.metrics')).toBeInTheDocument()
     })
+    // Business metrics (revenue) are admin-only: no Metrics tab for companies
+    expect(screen.queryByText('dashboard.tabs.metrics')).not.toBeInTheDocument()
   })
 
   it('calls GET /api/companies/me on mount', async () => {
