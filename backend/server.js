@@ -32,6 +32,7 @@ const express      = require('express')
 const cors         = require('cors')
 const cookieParser = require('cookie-parser')
 const crypto       = require('crypto')
+const { csrfCookieOptions } = require('./lib/csrfCookie')
 const http         = require('http')
 const { auth }     = require('./lib/auth')
 const { incRequest } = require('./lib/runtimeMetrics')
@@ -204,7 +205,7 @@ app.use((req, res, next) => {
   if (!cookieToken) {
     // Let the request through — frontend will pick up the cookie on next call
     const newToken = crypto.randomBytes(32).toString('hex')
-    res.cookie('csrf_token', newToken, { sameSite: 'strict', secure: process.env.NODE_ENV === 'production' })
+    res.cookie('csrf_token', newToken, csrfCookieOptions())
     return next()
   }
   // Verify double-submit: cookie must match header

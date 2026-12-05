@@ -60,6 +60,7 @@ const profileLimiter = makeRateLimiter({
 
 // ── Cookie helpers ────────────────────────────────────────────────────────────
 const IS_PROD = process.env.NODE_ENV === 'production'
+const { csrfCookieOptions } = require('../lib/csrfCookie')
 
 /** Set the two auth cookies (access + refresh) on a response. */
 const setAuthCookies = (res, token, refreshToken) => {
@@ -519,12 +520,7 @@ router.patch('/profile', profileLimiter, auth, validate(schemas.updateProfile), 
 // cookie (readable by JS) so the frontend can inject it as X-CSRF-Token header.
 router.get('/csrf-token', (req, res) => {
   const token = require('crypto').randomBytes(32).toString('hex')
-  res.cookie('csrf_token', token, {
-    httpOnly: false, // must be readable by JS
-    secure: IS_PROD,
-    sameSite: 'strict',
-    maxAge: 24 * 60 * 60 * 1000, // 24 h
-  })
+  res.cookie('csrf_token', token, csrfCookieOptions())
   res.json({ ok: true })
 })
 
