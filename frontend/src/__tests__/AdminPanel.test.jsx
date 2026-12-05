@@ -115,6 +115,7 @@ describe('AdminPanel — portal UI', () => {
       expect(screen.getByText('admin.tabs.companies')).toBeInTheDocument()
       expect(screen.getByText('admin.tabs.missions')).toBeInTheDocument()
       expect(screen.getByText('admin.tabs.audit')).toBeInTheDocument()
+      expect(screen.getByText('dashboard.tabs.metrics')).toBeInTheDocument()
     })
   })
 

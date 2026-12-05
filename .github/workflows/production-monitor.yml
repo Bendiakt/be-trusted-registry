@@ -34,11 +34,6 @@ jobs:
           BACKEND_URL: https://api.mydd.work
           FRONTEND_URL: https://mydd.work
           MAX_HEALTH_MS: '1500'
-          # Business metrics aggregates data (cache warm/cold variance). A single
-          # cold sample legitimately lands ~1s on Railway, so 1000ms sat on the
-          # noise floor and produced false-positive alerts. 2000ms keeps headroom
-          # while still catching genuine degradation.
-          MAX_BUSINESS_METRICS_MS: '2000'
           CURL_MAX_TIME: '15'
           CURL_RETRY_COUNT: '2'
           RUN_STRIPE_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.run_stripe_check || '0' }}

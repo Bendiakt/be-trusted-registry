@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api, { wsUrl } from '../lib/api'
 import { getSession, clearSession } from '../lib/session'
-import MetricsDashboard from '../components/MetricsDashboard'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
 import { useToast, ToastContainer } from '../components/Toast'
@@ -555,7 +554,6 @@ export default function Dashboard() {
           <TabBtn id="missions"   label={t('dashboard.tabs.audits')} onClick={fetchCompanyMissions} />
           <TabBtn id="developer"      label={t('dashboard.tabs.developer', 'Developer')} />
           <TabBtn id="notifications" label={t('dashboard.tabs.notifications', 'Notifications')} />
-          <TabBtn id="metrics"       label={t('dashboard.tabs.metrics')} />
           <TabBtn id="settings"      label={t('dashboard.tabs.settings', 'Settings')} />
         </div>
 
@@ -744,13 +742,6 @@ export default function Dashboard() {
         {/* ── Notifications ─────────────────────────────────────────────── */}
         {tab === 'notifications' && (
           <NotificationsPanel G={G} t={t} />
-        )}
-
-        {/* ── Metrics ──────────────────────────────────────────────────────── */}
-        {tab === 'metrics' && (
-          <div style={G.card}>
-            <MetricsDashboard />
-          </div>
         )}
 
         {/* ── Profile Settings ─────────────────────────────────────────────── */}

@@ -7,8 +7,9 @@ const { getPool, query } = require('../db')
 const { computeTrustScore } = require('../lib/trustScore')
 const { incMetricsDegradedTotal, incMetricsQueryTimeoutTotal } = require('../lib/runtimeMetrics')
 const rateLimit = require('express-rate-limit')
+const { auth, requireAdmin } = require('../lib/auth')
 
-// Rate limiter for the public /business endpoint (aggregated, no PII, but still throttled)
+// Rate limiter for the /business endpoint (admin-only: aggregates include revenue)
 const businessMetricsLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
@@ -264,7 +265,7 @@ if (typeof refreshInterval.unref === 'function') refreshInterval.unref()
  * Real-time business metrics from the database.
  * Public endpoint (no auth required — aggregated, no PII).
  */
-router.get('/business', businessMetricsLimiter, async (req, res) => {
+router.get('/business', businessMetricsLimiter, auth, requireAdmin, async (req, res) => {
   try {
     const cacheAgeMs = Date.now() - businessMetricsCacheUpdatedAt
 
