@@ -474,8 +474,13 @@ test.describe('Company — settings tab', () => {
   // off-screen to the right. The tab button has data-testid="tab-settings" (added to
   // TabBtn in Dashboard.jsx), so we use getByTestId to find it reliably, then
   // evaluate(el => el.click()) to fire the React onClick without viewport scroll checks.
+  // The tab bar is re-rendered once /api/companies/me resolves; a click on the
+  // pre-load button lands on a detached node and is lost. Retry until the form shows.
   async function clickSettingsTab (page) {
-    await page.getByTestId('tab-settings').evaluate(el => el.click())
+    await expect(async () => {
+      await page.getByTestId('tab-settings').evaluate(el => el.click())
+      await expect(page.getByTestId('settings-company-name')).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 8000 })
   }
 
   test('settings tab is reachable from dashboard', async ({ page }) => {
