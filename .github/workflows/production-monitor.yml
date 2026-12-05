@@ -32,6 +32,7 @@ jobs:
       - name: Run production monitor script
         env:
           BACKEND_URL: https://api.mydd.work
+          FRONTEND_URL: https://mydd.work
           MAX_HEALTH_MS: '1500'
           # Business metrics aggregates data (cache warm/cold variance). A single
           # cold sample legitimately lands ~1s on Railway, so 1000ms sat on the

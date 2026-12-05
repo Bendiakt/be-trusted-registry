@@ -106,6 +106,24 @@ if data.get("db") != "ok":
 print("PASS: readiness probe reports ready=true, db=ok")
 PY
 
+frontend="${FRONTEND_URL:-}"
+if [[ -n "${frontend}" ]]; then
+  frontend="${frontend%/}"
+  echo "Checking frontend site: ${frontend}/"
+  site_http="$(curl "${curl_opts[@]}" -o /tmp/monitor_site_body.txt -w "%{http_code}" "${frontend}/")"
+  echo "Frontend HTTP: ${site_http}"
+  if [[ "${site_http}" != "200" ]]; then
+    echo "FAIL: ${frontend}/ returned ${site_http}"
+    exit 1
+  fi
+  # The SPA shell must contain the React mount point; a proxy or error page would not.
+  if ! grep -q '<div id="root">' /tmp/monitor_site_body.txt; then
+    echo "FAIL: ${frontend}/ did not serve the app shell (no #root)"
+    exit 1
+  fi
+  echo "PASS: frontend site serves the app shell"
+fi
+
 echo "Checking business metrics endpoint"
 business_with_time="$(curl "${curl_opts[@]}" -w "\n%{http_code} %{time_total}" "${backend}/api/metrics/business")"
 business_body="$(echo "${business_with_time}" | head -n 1)"
