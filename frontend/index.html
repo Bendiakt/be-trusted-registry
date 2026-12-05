@@ -42,14 +42,16 @@
 
     <!-- Content Security Policy
          script-src: only our own hashed/bundled scripts (Vite adds nonces in dev)
-         connect-src: API on same origin; Stripe payment redirects are server-side
+         connect-src: API (api.mydd.work) + Sentry ingest; Stripe redirects are server-side
+         worker-src:  Sentry Replay compresses in a blob: worker
          img-src:     self + data URIs (inline SVGs) + HTTPS for OG/partner logos
          style-src:   unsafe-inline needed for Tailwind JIT-injected styles
     -->
     <meta http-equiv="Content-Security-Policy"
       content="default-src 'self';
                script-src 'self';
-               connect-src 'self';
+               connect-src 'self' https://api.mydd.work https://*.ingest.de.sentry.io;
+               worker-src 'self' blob:;
                img-src 'self' data: https:;
                style-src 'self' 'unsafe-inline';
                font-src 'self';
