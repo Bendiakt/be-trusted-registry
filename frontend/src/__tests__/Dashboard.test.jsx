@@ -40,6 +40,7 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('../lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  wsUrl: (path) => `ws://localhost${path}`,
 }))
 
 vi.mock('../lib/session', () => ({

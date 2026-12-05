@@ -3,6 +3,17 @@ import { getCsrfToken } from './csrf'
 
 const baseURL = import.meta.env.VITE_API_URL || ''
 
+/**
+ * WebSocket URL on the API host. In production the API is on another origin
+ * (VITE_API_URL, e.g. https://api.mydd.work); in dev it is unset and the Vite
+ * proxy serves /ws on the page's own host.
+ */
+export function wsUrl (path, { base = baseURL, location = window.location } = {}) {
+  if (base) return base.replace(/^http/, 'ws').replace(/\/+$/, '') + path
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${proto}//${location.host}${path}`
+}
+
 // ── Axios instance — cookies sent automatically via withCredentials ───────────
 // httpOnly cookies (token, refresh_token) are managed by the browser.
 // The frontend never reads or writes them — they are invisible to JS.

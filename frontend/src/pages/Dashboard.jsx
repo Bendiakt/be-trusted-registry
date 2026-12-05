@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import api from '../lib/api'
+import api, { wsUrl } from '../lib/api'
 import { getSession, clearSession } from '../lib/session'
 import MetricsDashboard from '../components/MetricsDashboard'
 import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -405,10 +405,9 @@ export default function Dashboard() {
   // Per-user WebSocket notifications (cert_granted, mission_assigned)
   useEffect(() => {
     // WebSocket auth is cookie-based — no token needed in URL
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     let ws
     try {
-      ws = new WebSocket(`${proto}//${window.location.host}/ws/metrics`)
+      ws = new WebSocket(wsUrl('/ws/metrics'))
       ws.onmessage = (evt) => {
         try {
           const msg = JSON.parse(evt.data)

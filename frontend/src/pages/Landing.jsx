@@ -220,13 +220,7 @@ async function deeplTranslate(strings, targetLang) {
     try { return JSON.parse(cached) } catch { /* ignore */ }
   }
   try {
-    const res = await fetch('/api/translate', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ text: strings, target_lang: targetLang }),
-    })
-    if (!res.ok) return null
-    const data = await res.json()
+    const { data } = await api.post('/api/translate', { text: strings, target_lang: targetLang })
     const translations = data.translations?.map(t => t.text) || null
     if (translations) sessionStorage.setItem(cacheKey, JSON.stringify(translations))
     return translations
@@ -341,9 +335,8 @@ export default function Landing() {
 
   // Fetch live cert count for social proof
   useEffect(() => {
-    fetch('/api/registry?limit=1')
-      .then(r => r.json())
-      .then(d => { if (typeof d?.pagination?.total === 'number') setCertCount(d.pagination.total) })
+    api.get('/api/registry?limit=1')
+      .then(({ data: d }) => { if (typeof d?.pagination?.total === 'number') setCertCount(d.pagination.total) })
       .catch(() => {})
   }, [])
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import api, { wsUrl } from '../lib/api'
 
 // ---------------------------------------------------------------------------
 // Animated number counter hook (requestAnimationFrame, 800ms ease-out)
@@ -215,9 +216,7 @@ export default function MetricsDashboard() {
 
   const fetchMetrics = useCallback(async () => {
     try {
-      const res = await fetch('/api/metrics/business')
-      if (!res.ok) return
-      const data = await res.json()
+      const { data } = await api.get('/api/metrics/business')
       applyMetrics(data)
     } catch { /* silent */ }
   }, [applyMetrics])
@@ -231,8 +230,7 @@ export default function MetricsDashboard() {
   const connectWs = useCallback(() => {
     if (wsRef.current) { wsRef.current.close(); wsRef.current = null }
 
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const url = `${proto}//${window.location.host}/ws/metrics`
+    const url = wsUrl('/ws/metrics')
 
     try {
       const ws = new WebSocket(url)
