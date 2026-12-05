@@ -48,6 +48,7 @@ jobs:
           node --test tests/preflight.test.js
           node --test tests/cronRetention.test.js
           node --test tests/pacBonusCron.test.js
+          node --test tests/waitlist.test.js
           node --test tests/migrations.test.js
 
   test:

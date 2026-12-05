@@ -178,7 +178,7 @@ function PrivacyContent() {
     <>
       <h1 style={S.h1}>Politique de Confidentialité</h1>
       <p style={S.meta}>
-        MyDD Registry — B&amp;E Consult FZCO · Conforme RGPD (UE) 2016/679 · Dernière mise à jour : 21 avril 2026
+        MyDD Registry — B&amp;E Consult FZCO · Conforme RGPD (UE) 2016/679 · Dernière mise à jour : 5 décembre 2026
       </p>
 
       <h2 style={S.h2}>1. Responsable du traitement</h2>
@@ -204,6 +204,7 @@ function PrivacyContent() {
             ['Entreprise', 'Raison sociale, SIRET/registre, secteur, pays', 'Exécution du contrat'],
             ['Documents', 'Documents de conformité uploadés (KYC, UBO, bilans)', 'Exécution du contrat'],
             ['Paiement', 'Historique des transactions (pas de CB)', 'Obligation légale'],
+            ['Liste d\'attente', 'Email, et si vous les renseignez : nom, prénom, entreprise, profil ; langue choisie', 'Consentement'],
             ['Technique', 'Adresse IP, logs de connexion, user-agent', 'Intérêt légitime (sécurité)'],
             ['Navigation', 'Aucun cookie de tracking tiers', '—'],
           ].map(([cat, data, base]) => (
@@ -225,6 +226,7 @@ function PrivacyContent() {
         <li style={S.li}>Calcul du Trust Score (27 indicateurs)</li>
         <li style={S.li}>Envoi d'emails transactionnels (confirmation, expiration, onboarding)</li>
         <li style={S.li}>Maintien du registre public des entreprises certifiées</li>
+        <li style={S.li}>Gestion de la liste d'attente mydd.work et envoi, avec votre accord, des informations relatives au lancement de MyDD</li>
         <li style={S.li}>Obligations légales et comptables</li>
       </ul>
 
@@ -246,6 +248,7 @@ function PrivacyContent() {
             ['Resend Inc.', 'États-Unis', "Envoi d'emails transactionnels"],
             ['Cloudflare R2', 'États-Unis', 'Stockage des documents uploadés'],
             ['Sentry Inc.', 'États-Unis', 'Monitoring des erreurs (données techniques uniquement)'],
+            ['HubSpot Inc.', 'Union européenne (hébergement UE)', "Gestion de la liste d'attente et envoi des informations de lancement"],
           ].map(([name, country, purpose]) => (
             <tr key={name}>
               <td style={{ ...S.td, fontWeight: 600, color: '#e2e2e2' }}>{name}</td>
@@ -278,6 +281,7 @@ function PrivacyContent() {
             ['Documents de certification', '5 ans (obligation légale)'],
             ['Données de paiement', '7 ans (obligation comptable)'],
             ['Notifications', '90 jours (archivage automatique)'],
+            ['Liste d\'attente', 'Jusqu\'au retrait de votre consentement (lien de désinscription dans chaque email), et au plus 12 mois après le lancement de MyDD'],
           ].map(([data, duration]) => (
             <tr key={data}>
               <td style={S.td}>{data}</td>

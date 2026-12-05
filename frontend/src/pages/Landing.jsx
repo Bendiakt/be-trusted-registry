@@ -30,7 +30,7 @@ const COPY = {
       body:    "Opéré par B&E Consult FZCO, MyDD est un service privé conçu pour améliorer la lisibilité d'un dossier commercial dans des environnements cross-border et multi-juridictions.",
       cta1:    'Demander une démo',
       cta2:    'Vérifier un profil',
-      cta3:    'Rejoindre la bêta',
+      cta3:    'Rejoindre la liste d\'attente',
     },
     deliverables: {
       title: 'Livrables clés',
@@ -118,7 +118,7 @@ const COPY = {
       body:    'Operated by B&E Consult FZCO, MyDD is a private service designed to improve the readability of a commercial file across borders and jurisdictions.',
       cta1:    'Request a demo',
       cta2:    'Verify a profile',
-      cta3:    'Join the beta',
+      cta3:    'Join the waitlist',
     },
     deliverables: {
       title: 'Core deliverables',
@@ -543,7 +543,7 @@ export default function Landing() {
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
                 <Link to="/register" style={S.btnPrimary}>{C.hero.cta1}</Link>
                 <Link to="/registry" style={S.btnSecondary}>{C.hero.cta2}</Link>
-                <Link to="/register" style={{ ...S.btnSecondary, borderColor: T.teal20, color: T.primary }}>{C.hero.cta3}</Link>
+                <Link to={`/waitlist?lang=${lang === 'en' ? 'en' : 'fr'}`} style={{ ...S.btnSecondary, borderColor: T.teal20, color: T.primary }}>{C.hero.cta3}</Link>
               </div>
               {/* Live stat */}
               {certCount !== null && (
