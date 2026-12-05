@@ -152,7 +152,7 @@ test.describe('Trader — registry tab', () => {
     const starBtn = page.locator('button').filter({ hasText: /^[☆★]$/ }).first()
     if (await starBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await starBtn.click()
-      expect(postCalled).toBe(true)
+      await expect.poll(() => postCalled, { timeout: 5000 }).toBe(true)
     }
   })
 })
