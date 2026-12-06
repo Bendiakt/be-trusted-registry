@@ -88,7 +88,11 @@
     "submitting": "Entrando…",
     "no_account": "Não tem conta?",
     "register_link": "Cadastre-se aqui",
-    "error_default": "Falha ao entrar."
+    "error_default": "Falha ao entrar.",
+    "email_not_verified": "O seu e-mail ainda não foi verificado. Clique no link recebido no registo ou peça um novo.",
+    "resend_verification": "Reenviar e-mail de verificação",
+    "resend_verification_sending": "A enviar…",
+    "resend_verification_sent": "Se existir uma conta não verificada com este endereço, foi enviado um novo link. Verifique a pasta de spam."
   },
   "register": {
     "title": "Criar sua conta",

@@ -88,7 +88,11 @@
     "submitting": "Signing in…",
     "no_account": "No account?",
     "register_link": "Register here",
-    "error_default": "Login failed."
+    "error_default": "Login failed.",
+    "email_not_verified": "Your email is not verified yet. Click the link we sent when you signed up, or request a new one.",
+    "resend_verification": "Resend verification email",
+    "resend_verification_sending": "Sending…",
+    "resend_verification_sent": "If an unverified account exists for this address, a new link has been sent. Check your spam folder."
   },
   "register": {
     "title": "Create your account",

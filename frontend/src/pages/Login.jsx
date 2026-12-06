@@ -22,6 +22,9 @@ export default function Login() {
   const [form,      setForm]      = useState({ email: '', password: '' })
   const [error,     setError]     = useState('')
   const [loading,   setLoading]   = useState(false)
+  // Unverified email: offer to resend the verification link
+  const [unverified, setUnverified] = useState(false)
+  const [resend,     setResend]     = useState('idle') // 'idle' | 'sending' | 'sent'
   // 2FA state
   const [step,      setStep]      = useState('password') // 'password' | 'totp'
   const [tempToken, setTempToken] = useState('')
@@ -38,6 +41,7 @@ export default function Login() {
   const handlePasswordSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setUnverified(false)
     setLoading(true)
     try {
       const res = await api.post('/api/auth/login', form)
@@ -49,8 +53,23 @@ export default function Login() {
       saveSession(res.data.user)
       navigate(getDestination(res.data.user))
     } catch (err) {
-      setError(err.response?.data?.error || t('login.error_default'))
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        setUnverified(true)
+        setResend('idle')
+        setError(t('login.email_not_verified'))
+      } else {
+        setError(err.response?.data?.error || t('login.error_default'))
+      }
     } finally { setLoading(false) }
+  }
+
+  // ── Resend the verification email (answer is the same whether or not the account exists)
+  const handleResend = async () => {
+    setResend('sending')
+    try {
+      await api.post('/api/auth/resend-verification-public', { email: form.email })
+    } catch { /* rate-limited or offline: same neutral message */ }
+    setResend('sent')
   }
 
   // ── Step 2: TOTP ───────────────────────────────────────────────────────────
@@ -114,6 +133,23 @@ export default function Login() {
         {error && (
           <div style={{ background: 'rgba(231,76,60,0.12)', border: '1px solid rgba(231,76,60,0.4)', color: '#ff6b6b', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem', fontSize: '0.875rem' }}>
             {error}
+            {unverified && step === 'password' && (
+              <div style={{ marginTop: '0.6rem' }}>
+                {resend === 'sent' ? (
+                  <span data-testid="resend-verification-sent" style={{ color: '#2ecc71' }}>{t('login.resend_verification_sent')}</span>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="resend-verification"
+                    onClick={handleResend}
+                    disabled={resend === 'sending' || !form.email}
+                    style={{ background: 'none', border: '1px solid rgba(201,168,76,0.5)', color: '#C9A84C', borderRadius: '6px', padding: '0.35rem 0.75rem', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer' }}
+                  >
+                    {resend === 'sending' ? t('login.resend_verification_sending') : t('login.resend_verification')}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
