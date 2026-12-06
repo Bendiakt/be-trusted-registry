@@ -735,6 +735,7 @@
       "low_risk": "低风险",
       "medium_risk": "中等风险",
       "high_risk": "高风险",
+      "no_data": "暂无数据",
       "rules": {
         "disposable_email": "临时邮箱",
         "no_company_profile": "无公司资料",

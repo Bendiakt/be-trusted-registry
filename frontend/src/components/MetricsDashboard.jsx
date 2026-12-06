@@ -127,11 +127,13 @@ const KpiCard = ({ label, value, format = 'int', color = '#C9A84C', subtitle, de
 // ---------------------------------------------------------------------------
 // Trust score gauge (0-100)
 // ---------------------------------------------------------------------------
-const TrustGauge = ({ score, lowRisk, medRisk, highRisk }) => {
-  const animated = useAnimatedValue(score || 0)
+const TrustGauge = ({ score, lowRisk, medRisk, highRisk, noData }) => {
+  // null = no company has a score yet: show "no data", not a 0 / "high risk".
+  const hasScore = score !== null && score !== undefined && Number.isFinite(Number(score))
+  const animated = useAnimatedValue(hasScore ? Number(score) : 0)
   const pct = Math.min(Math.max(animated, 0), 100)
-  const color = pct >= 70 ? '#4CAF50' : pct >= 40 ? '#f39c12' : '#e74c3c'
-  const label = pct >= 70 ? lowRisk : pct >= 40 ? medRisk : highRisk
+  const color = !hasScore ? '#555' : pct >= 70 ? '#4CAF50' : pct >= 40 ? '#f39c12' : '#e74c3c'
+  const label = !hasScore ? noData : pct >= 70 ? lowRisk : pct >= 40 ? medRisk : highRisk
 
   return (
     <div style={{ textAlign: 'center' }}>
@@ -149,7 +151,7 @@ const TrustGauge = ({ score, lowRisk, medRisk, highRisk }) => {
           style={{ transition: 'stroke-dasharray 0.8s ease-out, stroke 0.4s' }}
         />
         <text x="60" y="58" textAnchor="middle" fill={color} fontSize="18" fontWeight="900" fontFamily="sans-serif">
-          {Math.round(pct)}
+          {hasScore ? Math.round(pct) : '—'}
         </text>
         <text x="60" y="72" textAnchor="middle" fill="#555" fontSize="8" fontFamily="sans-serif" letterSpacing="1">
           {label}
@@ -365,10 +367,11 @@ export default function MetricsDashboard() {
                   {t('metrics.trust.avg_score')}
                 </div>
                 <TrustGauge
-                  score={parseFloat(metrics.avg_trust_score) || 0}
+                  score={metrics.avg_trust_score}
                   lowRisk={t('metrics.trust.low_risk')}
                   medRisk={t('metrics.trust.medium_risk')}
                   highRisk={t('metrics.trust.high_risk')}
+                  noData={t('metrics.trust.no_data')}
                 />
                 <div style={{ color: '#444', fontSize: '0.7rem', marginTop: '0.5rem' }}>{t('metrics.trust.indicators')}</div>
               </div>

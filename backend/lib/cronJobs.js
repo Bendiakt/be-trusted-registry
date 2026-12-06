@@ -465,6 +465,18 @@ const runPacRenewalReminders = async () => {
   }
 }
 
+// Trust scores depend on time (account age, recent activity, 30-day alerts):
+// recompute every company daily so the registry and the admin metrics stay current.
+const runTrustScoreRefresh = async () => {
+  try {
+    const { refreshAllTrustScores } = require('./trustScore')
+    const { ok, failed } = await refreshAllTrustScores()
+    console.log(JSON.stringify({ event: 'cron.trust_scores.refreshed', ok, failed }))
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'cron.trust_scores.error', err: err.message }))
+  }
+}
+
 const startCronJobs = () => {
   // Token cleanup — runs immediately, then every hour
   runTokenCleanup()
@@ -486,6 +498,10 @@ const startCronJobs = () => {
   setTimeout(runPiiRetention,  15 * 60 * 1000)
   setInterval(runPiiRetention, 24 * 60 * 60 * 1000)
 
+  // Trust scores — delayed 12 min from boot, then every 24 h
+  setTimeout(runTrustScoreRefresh,  12 * 60 * 1000)
+  setInterval(runTrustScoreRefresh, 24 * 60 * 60 * 1000)
+
   // PAC bonus M+1 — scheduled for 1st of next month at 02:00 UTC
   const { schedulePacBonusCron } = require('./pacBonusCron')
   schedulePacBonusCron()
@@ -502,4 +518,4 @@ const startCronJobs = () => {
   setInterval(runPacRenewalReminders, 24 * 60 * 60 * 1000)
 }
 
-module.exports = { startCronJobs, runPiiRetention }
+module.exports = { startCronJobs, runPiiRetention, runTrustScoreRefresh }

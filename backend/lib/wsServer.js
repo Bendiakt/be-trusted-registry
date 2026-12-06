@@ -19,6 +19,7 @@ const jwt                 = require('jsonwebtoken')
 const { query }           = require('../db')
 const { SECRET }          = require('./auth')
 const { getRuntimeMetrics } = require('./runtimeMetrics')
+const { AVG_LATEST_TRUST_SQL, parseAvgTrust } = require('./trustScore')
 // Canonical user-notification registry shared with admin routes
 const { userWsClients, notifyUser } = require('./wsNotify')
 
@@ -32,9 +33,7 @@ const getBusinessMetrics = async () => {
          (SELECT COUNT(*) FROM companies)                                      AS companies_total,
          (SELECT COUNT(*) FROM companies WHERE certification_level > 0)        AS certified_total,
          (SELECT COUNT(*) FROM fraud_alerts WHERE resolved = FALSE)            AS fraud_alerts_active,
-         (SELECT ROUND(AVG(score), 1)
-            FROM trust_scores
-           WHERE computed_at > NOW() - INTERVAL '7 days')                     AS avg_trust_score,
+         ${AVG_LATEST_TRUST_SQL}                                                AS avg_trust_score,
          (SELECT COALESCE(SUM(
            CASE certification_level
              WHEN 1 THEN 490
@@ -57,7 +56,7 @@ const getBusinessMetrics = async () => {
       certified_total:     certTotal,
       cert_rate_pct:       compTotal > 0 ? Math.round((certTotal / compTotal) * 100) : 0,
       fraud_alerts_active: parseInt(row.fraud_alerts_active || '0', 10),
-      avg_trust_score:     parseFloat(row.avg_trust_score || 0),
+      avg_trust_score:     parseAvgTrust(row.avg_trust_score),
       revenue_total_usd:   parseFloat(row.revenue_total_usd || 0),
       requests_total:      requestCount,
     }

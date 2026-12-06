@@ -735,6 +735,7 @@
       "low_risk": "خطر منخفض",
       "medium_risk": "خطر متوسط",
       "high_risk": "خطر مرتفع",
+      "no_data": "لا توجد بيانات",
       "rules": {
         "disposable_email": "بريد مؤقت",
         "no_company_profile": "لا ملف شركة",
