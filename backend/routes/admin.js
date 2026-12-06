@@ -20,6 +20,7 @@ const { sendCertGranted,
         sendDisputeResolved }    = require('../lib/mailer')
 const { dispatchWebhook }        = require('../lib/webhookDispatch')
 const { isBlockedCompany }       = require('../lib/blocklist')
+const { checkCertificationEligibility, PRO_DOMAIN_MIN_LEVEL } = require('../lib/certEligibility')
 const { validate, schemas }      = require('../lib/validators')
 
 // ── Rate limiters ────────────────────────────────────────────────────────────
@@ -266,6 +267,22 @@ router.patch('/companies/:id/level', auth, requireAdminMFA, adminWriteLimiter, v
     if (Number.isNaN(companyId) || Number.isNaN(level) || level < 0 || level > 3) {
       return res.status(400).json({ error: 'Invalid company id or level (0-3)' })
     }
+
+    // Level 2+ requires the professional-domain rule (or a recorded exception),
+    // the same as a paid checkout — an admin cannot grant it around the rule.
+    if (level >= PRO_DOMAIN_MIN_LEVEL) {
+      const current = await query('SELECT * FROM companies WHERE id = $1 LIMIT 1', [companyId])
+      if (!current.rows.length) return res.status(404).json({ error: 'Company not found' })
+      const elig = await checkCertificationEligibility(current.rows[0], { level })
+      if (!elig.ok) {
+        const { ok, status, ...body } = elig
+        return res.status(status >= 500 ? status : 409).json({
+          ...body,
+          error: `Cannot grant level ${level}: ${elig.error} Record a domain exception first if this is justified.`,
+        })
+      }
+    }
+
     const result = await query(
       `UPDATE companies SET certification_level = $1, updated_at = NOW()
        WHERE id = $2 RETURNING id, company_name, certification_level, user_id`,

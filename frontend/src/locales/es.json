@@ -478,7 +478,8 @@
       "domain_override_body": "Permitir la certificación pese a la regla correo / sitio web para",
       "domain_override_placeholder": "Motivo (mín. 10 caracteres), p. ej. filial que usa el dominio del grupo",
       "domain_override_save": "Guardar excepción",
-      "domain_override_error": "No se pudo guardar la excepción."
+      "domain_override_error": "No se pudo guardar la excepción.",
+      "level_error": "No se pudo cambiar el nivel."
     },
     "missions": {
       "title": "Misiones PAC",
@@ -839,12 +840,12 @@
     }
   },
   "certification_rules": {
-    "onboarding_notice": "La certificación exige un correo y un sitio web en el dominio propio de su empresa (p. ej. contacto@suempresa.com y suempresa.com). No se aceptan direcciones de Gmail, Outlook, Yahoo, etc.",
-    "free_email_warning": "Su cuenta usa una dirección {{domain}}. Para certificarse, cree una cuenta con el correo de su empresa.",
+    "onboarding_notice": "El nivel 1 está abierto a todos. Los niveles 2 y 3 exigen un correo y un sitio web en el dominio propio de su empresa (p. ej. contacto@suempresa.com y suempresa.com); no se aceptan direcciones de Gmail, Outlook, Yahoo, etc.",
+    "free_email_warning": "Su cuenta usa una dirección {{domain}}: podrá obtener el nivel 1, pero no los niveles 2 y 3 sin un correo en el dominio de su empresa.",
     "domain_mismatch_warning": "El sitio web debe estar en el mismo dominio que su correo ({{domain}}).",
-    "free_email_banner": "Su cuenta usa una dirección {{domain}}: la certificación exige un correo en el dominio de su empresa. Contacte con soporte para cambiar el correo de la cuenta.",
+    "free_email_banner": "Su cuenta usa una dirección {{domain}}: el nivel 1 sigue disponible, pero los niveles 2 y 3 exigen un correo en el dominio de su empresa. Contacte con soporte para cambiar el correo de la cuenta.",
     "errors": {
-      "EMAIL_FREE_PROVIDER": "La certificación exige un correo en el dominio de su empresa (no Gmail, Outlook, Yahoo…).",
+      "EMAIL_FREE_PROVIDER": "Los niveles 2 y 3 exigen un correo en el dominio de su empresa (no Gmail, Outlook, Yahoo…). El nivel 1 sigue disponible.",
       "EMAIL_DOMAIN_INVALID": "El correo de la cuenta no es válido.",
       "WEBSITE_REQUIRED": "Añada el sitio web de la empresa, en el mismo dominio que su correo.",
       "WEBSITE_INVALID": "El sitio web debe ser una dirección http(s) válida.",
@@ -853,6 +854,7 @@
       "DOMAIN_CHECK_UNAVAILABLE": "Verificación del dominio no disponible. Inténtelo de nuevo en un minuto.",
       "WEBSITE_UNREACHABLE": "No se pudo acceder a su sitio web.",
       "WEBSITE_REDIRECTS_ELSEWHERE": "Su sitio web redirige a otro dominio."
-    }
+    },
+    "level_hint": "Nivel 1 disponible; niveles 2 y 3: correo y sitio web en su dominio."
   }
 }

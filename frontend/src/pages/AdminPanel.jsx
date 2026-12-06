@@ -30,6 +30,7 @@ export default function AdminPanel() {
   const [suspendModal, setSuspendModal]     = useState(null)
   const [suspendReason, setSuspendReason]   = useState('')
   const [suspending, setSuspending]         = useState({})
+  const [levelErrors, setLevelErrors]       = useState({})
   const [domainModal, setDomainModal]       = useState(null)   // { companyId, companyName }
   const [domainReason, setDomainReason]     = useState('')
   const [domainError, setDomainError]       = useState('')
@@ -213,8 +214,12 @@ export default function AdminPanel() {
     try {
       await api.patch(`/api/admin/companies/${companyId}/level`, { level: parseInt(level, 10) })
       setCompanies(prev => prev.map(c => c.id === companyId ? { ...c, certification_level: parseInt(level, 10) } : c))
+      setLevelErrors(e => ({ ...e, [companyId]: '' }))
       fetchStats()
-    } catch { /* silent */ }
+    } catch (err) {
+      // e.g. 409 — level 2+ refused by the professional-domain rule
+      setLevelErrors(e => ({ ...e, [companyId]: err.response?.data?.error || t('admin.companies.level_error') }))
+    }
     finally { setSaving(s => ({ ...s, [companyId]: false })) }
   }
 
@@ -715,6 +720,9 @@ export default function AdminPanel() {
                               {saving[c.id] ? t('admin.saving') : t('admin.save')}
                             </button>
                           </div>
+                          {levelErrors[c.id] && (
+                            <div data-testid={`level-error-${c.id}`} style={{ color: '#ff6b6b', fontSize: '0.7rem', marginTop: '0.3rem', maxWidth: '260px' }}>{levelErrors[c.id]}</div>
+                          )}
                         </td>
                         <td style={{ ...G.td }}>
                           <button

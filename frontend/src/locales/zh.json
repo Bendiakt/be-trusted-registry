@@ -478,7 +478,8 @@
       "domain_override_body": "允许以下公司在不满足邮箱/网站规则的情况下认证：",
       "domain_override_placeholder": "原因（至少 10 个字符），例如使用集团域名的子公司",
       "domain_override_save": "保存例外",
-      "domain_override_error": "无法保存例外。"
+      "domain_override_error": "无法保存例外。",
+      "level_error": "无法修改等级。"
     },
     "missions": {
       "title": "PAC 任务",
@@ -839,12 +840,12 @@
     }
   },
   "certification_rules": {
-    "onboarding_notice": "认证要求使用公司自有域名的邮箱和网站（例如 contact@yourcompany.com 和 yourcompany.com）。不接受 Gmail、Outlook、Yahoo 等邮箱。",
-    "free_email_warning": "您的账户使用 {{domain}} 邮箱。如需认证，请使用公司邮箱创建账户。",
+    "onboarding_notice": "1 级对所有人开放。2 级和 3 级要求使用公司自有域名的邮箱和网站（例如 contact@yourcompany.com 和 yourcompany.com）；不接受 Gmail、Outlook、Yahoo 等邮箱。",
+    "free_email_warning": "您的账户使用 {{domain}} 邮箱：可获得 1 级认证，但没有公司域名邮箱无法获得 2 级和 3 级。",
     "domain_mismatch_warning": "网站必须与您的邮箱使用同一域名（{{domain}}）。",
-    "free_email_banner": "您的账户使用 {{domain}} 邮箱：认证要求使用公司域名邮箱。请联系客服更改账户邮箱。",
+    "free_email_banner": "您的账户使用 {{domain}} 邮箱：1 级仍可申请，但 2 级和 3 级要求公司域名邮箱。请联系客服更改账户邮箱。",
     "errors": {
-      "EMAIL_FREE_PROVIDER": "认证要求使用公司域名邮箱（不接受 Gmail、Outlook、Yahoo 等）。",
+      "EMAIL_FREE_PROVIDER": "2 级和 3 级要求使用公司域名邮箱（不接受 Gmail、Outlook、Yahoo 等）。1 级仍可申请。",
       "EMAIL_DOMAIN_INVALID": "账户邮箱无效。",
       "WEBSITE_REQUIRED": "请填写与邮箱同域名的公司网站。",
       "WEBSITE_INVALID": "网站必须是有效的 http(s) 地址。",
@@ -853,6 +854,7 @@
       "DOMAIN_CHECK_UNAVAILABLE": "域名检查暂时不可用，请一分钟后重试。",
       "WEBSITE_UNREACHABLE": "无法访问您的网站。",
       "WEBSITE_REDIRECTS_ELSEWHERE": "您的网站重定向到其他域名。"
-    }
+    },
+    "level_hint": "可申请 1 级；2 级和 3 级需要您域名下的邮箱和网站。"
   }
 }
