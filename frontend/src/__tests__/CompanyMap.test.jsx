@@ -3,8 +3,21 @@ import { vi } from 'vitest'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k) => k }) }))
 vi.mock('../lib/api', () => ({ default: { get: vi.fn() } }))
+vi.mock('leaflet/dist/leaflet.css', () => ({}))
 
-import CompanyMap from '../components/CompanyMap'
+const leaflet = vi.hoisted(() => ({ markers: [], tiles: [], fitBounds: null, setView: null }))
+vi.mock('leaflet', () => {
+  const chain = (extra = {}) => { const o = { addTo: () => o, bindTooltip: () => o, bindPopup: () => o, ...extra }; return o }
+  return {
+    default: {
+      map: () => ({ fitBounds: leaflet.fitBounds, setView: leaflet.setView, remove: () => {} }),
+      tileLayer: (url, opts) => { leaflet.tiles.push({ url, opts }); return chain() },
+      circleMarker: (latLng, opts) => { leaflet.markers.push({ latLng, opts }); return chain() },
+    },
+  }
+})
+
+import CompanyMap, { tileUrl } from '../components/CompanyMap'
 import api from '../lib/api'
 
 const MAP_DATA = {
@@ -20,7 +33,10 @@ const MAP_DATA = {
 describe('CompanyMap', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    delete window.google
+    leaflet.markers.length = 0
+    leaflet.tiles.length = 0
+    leaflet.fitBounds = vi.fn()
+    leaflet.setView = vi.fn()
     api.get.mockResolvedValue(MAP_DATA)
   })
 
@@ -37,23 +53,15 @@ describe('CompanyMap', () => {
     expect(screen.queryByTestId('company-map-canvas')).toBeNull()
   })
 
-  it('with a key, draws one marker per company and fits the bounds', async () => {
-    const markers = []
-    const fitBounds = vi.fn()
-    window.google = {
-      maps: {
-        Map: vi.fn(function () { this.fitBounds = fitBounds; this.setCenter = vi.fn(); this.setZoom = vi.fn() }),
-        Marker: vi.fn(function (opts) { markers.push(opts); this.addListener = vi.fn() }),
-        InfoWindow: vi.fn(function () { this.setContent = vi.fn(); this.open = vi.fn() }),
-        LatLngBounds: vi.fn(function () { this.extend = vi.fn(); this.getCenter = vi.fn() }),
-        SymbolPath: { CIRCLE: 0 },
-      },
-    }
-    render(<CompanyMap apiKey="AIzaTest" />)
-    await waitFor(() => expect(markers.length).toBe(2))
-    expect(markers[0].title).toBe('Acme Trading')
-    expect(markers[0].position).toEqual({ lat: 25.12, lng: 55.38 })
-    expect(fitBounds).toHaveBeenCalled()
+  it('with a key, draws Geoapify tiles and one marker per company, then fits the bounds', async () => {
+    render(<CompanyMap apiKey="geo-test-key" />)
+    await waitFor(() => expect(leaflet.markers.length).toBe(2))
+    expect(leaflet.markers[0].latLng).toEqual([25.12, 55.38])
+    expect(leaflet.markers[0].opts.fillColor).toBe('#A8A9AD')
+    expect(leaflet.tiles[0].url).toBe(tileUrl('geo-test-key'))
+    expect(leaflet.tiles[0].url).toMatch(/^https:\/\/maps\.geoapify\.com\/v1\/tile\//)
+    expect(leaflet.tiles[0].opts.attribution).toContain('OpenStreetMap')
+    expect(leaflet.fitBounds).toHaveBeenCalled()
   })
 
   it('shows an error when the endpoint fails', async () => {

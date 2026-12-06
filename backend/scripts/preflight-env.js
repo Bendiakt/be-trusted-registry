@@ -90,9 +90,9 @@ check(isProd ? 'critical' : 'warn', 'RESEND_FROM',
   present('RESEND_FROM'), 'sender identity (verified domain)')
 
 // ── Geocoding (company address checks + admin map) ──────────────────────────
-check('warn', 'GOOGLE_MAPS_SERVER_KEY',
-  (env('GOOGLE_MAPS_SERVER_KEY') || '').startsWith('AIza'),
-  present('GOOGLE_MAPS_SERVER_KEY') ? 'must start with AIza' : 'missing — company addresses are not located or checked')
+check('warn', 'GEOAPIFY_SERVER_KEY',
+  /^[A-Za-z0-9]{20,64}$/.test(env('GEOAPIFY_SERVER_KEY') || ''),
+  present('GEOAPIFY_SERVER_KEY') ? 'does not look like a Geoapify key' : 'missing — company addresses are not located or checked')
 
 // ── URLs / CORS ──────────────────────────────────────────────────────────────
 function urlCheck(name, level) {

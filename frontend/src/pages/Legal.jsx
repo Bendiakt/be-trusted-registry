@@ -249,7 +249,7 @@ function PrivacyContent() {
             ['Cloudflare R2', 'États-Unis', 'Stockage des documents uploadés'],
             ['Sentry Inc.', 'États-Unis', 'Monitoring des erreurs (données techniques uniquement)'],
             ['HubSpot Inc.', 'Union européenne (hébergement UE)', "Gestion de la liste d'attente et envoi des informations de lancement"],
-            ['Google LLC (Google Maps Platform)', 'États-Unis', "Géolocalisation et vérification de l'adresse des entreprises"],
+            ['Geoapify GmbH (données © OpenStreetMap)', 'Allemagne (UE)', "Géolocalisation et vérification de l'adresse des entreprises, carte d'administration"],
           ].map(([name, country, purpose]) => (
             <tr key={name}>
               <td style={{ ...S.td, fontWeight: 600, color: '#e2e2e2' }}>{name}</td>
