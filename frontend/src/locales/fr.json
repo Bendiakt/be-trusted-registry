@@ -531,9 +531,8 @@
       "located": "Localisées",
       "pending": "En attente (géolocalisation indisponible)",
       "not_located": "Non localisées",
-      "no_key": "Clé Geoapify du navigateur non configurée (VITE_GEOAPIFY_BROWSER_KEY) : liste affichée à la place de la carte.",
       "load_error": "Impossible de charger les entreprises localisées.",
-      "maps_error": "La carte n'a pas pu se charger (clé Geoapify ou restrictions)."
+      "maps_error": "La carte n'a pas pu se charger."
     }
   },
   "metrics": {
