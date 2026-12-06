@@ -200,8 +200,6 @@ describe('TraderPortal — compare feature', () => {
     render(<TraderPortal />)
     await waitFor(() => expect(screen.getByText('Gamma Inc')).toBeInTheDocument())
 
-    // "Compare" bar button should not exist before any selection
-    const compareBtn = document.querySelector('button[disabled]')
     // The compare bar itself should not be visible (compareList.length === 0)
     expect(screen.queryByText(/Compare \(need/)).not.toBeInTheDocument()
   })

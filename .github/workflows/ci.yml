@@ -140,6 +140,10 @@ jobs:
         working-directory: frontend
         run: npm audit --audit-level=high
 
+      - name: Lint frontend (errors fail the build, warnings are reported)
+        working-directory: frontend
+        run: npm run lint
+
       - name: Run frontend unit tests
         working-directory: frontend
         run: npm test

@@ -14,7 +14,7 @@
  *  - Country select rendered after countries preload
  *  - Login and Register nav links present
  */
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 
 vi.mock('react-router-dom', () => ({

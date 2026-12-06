@@ -190,7 +190,7 @@ export default function SectorPage() {
       setMeta('meta[property="og:url"]',           { property: 'og:url',  content: `${BASE}/sectors/${sector}` }),
       setMeta('meta[name="robots"]',              { name: 'robots',       content: 'index, follow' }),
     ]
-    return () => added.forEach(el => { try { el.remove() } catch {} })
+    return () => added.forEach(el => { try { el.remove() } catch { /* already removed */ } })
   }, [C, sector])
 
   /* Structured data injection */
@@ -240,7 +240,7 @@ export default function SectorPage() {
     el.type = 'application/ld+json'
     el.textContent = JSON.stringify(schema)
     if (!el.parentNode) document.head.appendChild(el)
-    return () => { try { el.remove() } catch {} }
+    return () => { try { el.remove() } catch { /* already removed */ } }
   }, [C, companies, total, sector])
 
   /* Fetch companies */

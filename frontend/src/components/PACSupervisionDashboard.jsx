@@ -80,7 +80,7 @@ function MonthlyReportModal ({ taskType, pacTier, onClose, onSubmit }) {
 
       await api.post(`/api/pac/supervision/tasks/${taskType}`, { notes })
       onSubmit()
-    } catch (e) {
+    } catch {
       setError('Erreur lors de la soumission. Réessayez.')
     } finally {
       setSubmitting(false)
@@ -282,7 +282,6 @@ function S2Dashboard () {
   if (loading) return <div style={{ color: '#555', textAlign: 'center', padding: 40 }}>Chargement…</div>
 
   const preview = team?.preview
-  const summary = tasks?.summary
 
   return (
     <div>
@@ -466,7 +465,6 @@ function S3Dashboard () {
   if (loading) return <div style={{ color: '#555', textAlign: 'center', padding: 40 }}>Chargement…</div>
 
   const totalL1Cents = (org?.estimated_bonus_l1_cents || 0) + (org?.estimated_bonus_l2_cents || 0)
-  const summary = tasks?.summary
 
   return (
     <div>

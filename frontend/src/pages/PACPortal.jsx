@@ -71,7 +71,7 @@ export default function PACPortal() {
         }
       })
       .catch(() => {})
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- runs once on mount: reads the Stripe return params, then cleans the URL
 
   const saveProfile = async (e) => {
     e.preventDefault()

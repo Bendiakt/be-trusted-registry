@@ -12,7 +12,7 @@
  *   - Onboarding redirect: company without mydd_onboarding_done → /onboarding
  *   - Onboarding redirect: company with  mydd_onboarding_done → /dashboard
  */
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 
 // ── Stubs ────────────────────────────────────────────────────────────────────
