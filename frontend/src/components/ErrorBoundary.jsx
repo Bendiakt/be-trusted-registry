@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { isStaleChunkError, reloadOnceForNewDeploy } from '../lib/staleChunk'
 
 /**
  * React ErrorBoundary — catches rendering / lifecycle errors anywhere below it
@@ -19,7 +20,13 @@ export default class ErrorBoundary extends Component {
     return { hasError: true, error }
   }
 
+
   componentDidCatch(error, info) {
+    // A page chunk from before the last deployment: reload once to get the new build
+    if (isStaleChunkError(error) && reloadOnceForNewDeploy()) {
+      this.setState({ reloading: true })
+      return
+    }
     // Emit structured error to console — visible in Railway logs
     console.error(JSON.stringify({
       event: 'react_render_error',
@@ -35,6 +42,9 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (!this.state.hasError) return this.props.children
+    if (this.state.reloading) {
+      return <div style={{ minHeight: '100vh', background: '#0a0a0a' }} aria-busy="true" />
+    }
 
     const msg = this.state.error?.message || 'An unexpected error occurred.'
 

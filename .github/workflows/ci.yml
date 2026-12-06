@@ -29,41 +29,8 @@ jobs:
 
       - name: Run unit tests
         working-directory: backend
-        run: |
-          node --test tests/unit.test.js
-          node --test tests/encryption.test.js
-          node --test tests/fraud.test.js
-          node --test tests/webhook.test.js
-          node --test tests/validators.test.js
-          node --test tests/lib.test.js
-          node --test tests/pac.test.js
-          node --test tests/pacSupervision.test.js
-          node --test tests/pacEarnings.test.js
-          node --test tests/payments.test.js
-          node --test tests/disputes.test.js
-          node --test tests/earnings.test.js
-          node --test tests/mailer.test.js
-          node --test tests/rateLimiter.test.js
-          node --test tests/admin.test.js
-          node --test tests/preflight.test.js
-          node --test tests/cronRetention.test.js
-          node --test tests/pacBonusCron.test.js
-          node --test tests/waitlist.test.js
-          node --test tests/migrations.test.js
-          node --test tests/companyContact.test.js
-          node --test tests/proDomain.test.js
-          node --test tests/geocode.test.js
-          node --test tests/mapTiles.test.js
-          node --test tests/adminCompaniesList.test.js
-          node --test tests/adminMfa.test.js
-          node --test tests/totpStatus.test.js
-          node --test tests/dbCircuit.test.js
-          node --test tests/missionsSchema.test.js
-          node --test tests/smokeAutoVerify.test.js
-          node --test tests/trustScoreMetric.test.js
-          node --test tests/pacMissionKyc.test.js
-          node --test tests/pricesAligned.test.js
-          node --test tests/pacTiers.test.js
+        # Every tests/*.test.js except smoke (staging job) — see scripts/run-unit-tests.js
+        run: npm test
 
   test:
     name: Backend lint & health check
