@@ -4,11 +4,16 @@
  * for (or renew) a certification. Checked server-side right before the Stripe
  * Checkout session is created, so nobody pays and is refused afterwards.
  *
- *   1. complete contact block (phone matching the country, address, city)
- *   2. professional domain: account email not on a free provider, website on
- *      the same domain, domain has MX, website reachable — unless an admin
- *      recorded an exception on the company (domain_override_reason).
+ *   1. every level: complete contact block (phone matching the country,
+ *      address, city).
+ *   2. level 2 and above only: professional domain — account email not on a
+ *      free provider, website on the same domain, domain has MX, website
+ *      reachable — unless an admin recorded an exception on the company
+ *      (domain_override_reason). Level 1 stays open to everyone.
  */
+
+/** Lowest certification level that requires a professional domain. */
+const PRO_DOMAIN_MIN_LEVEL = 2
 
 const { query } = require('../db')
 const { missingContactFields } = require('./companyContact')
@@ -16,7 +21,8 @@ const { checkProfessionalDomain } = require('./proDomain')
 
 /**
  * @param {object} company  full companies row
- * @param {object} [deps]   { email?, domainDeps? } — email defaults to the owner's users.email
+ * @param {object} [deps]   { level, email?, domainDeps? } — level is the certification
+ *                          level requested (1-3); email defaults to the owner's users.email
  */
 async function checkCertificationEligibility (company, deps = {}) {
   const missing = missingContactFields(company)
@@ -30,6 +36,8 @@ async function checkCertificationEligibility (company, deps = {}) {
     }
   }
 
+  const level = Number(deps.level) || 1
+  if (level < PRO_DOMAIN_MIN_LEVEL) return { ok: true }
   if (company.domain_override_reason) return { ok: true, domainOverride: true }
 
   let email = deps.email
@@ -38,7 +46,7 @@ async function checkCertificationEligibility (company, deps = {}) {
     email = u.rows[0]?.email
   }
   const domain = await checkProfessionalDomain({ email, website: company.website }, deps.domainDeps)
-  if (!domain.ok) return domain
+  if (!domain.ok) return { ...domain, level, maxLevelWithoutDomain: PRO_DOMAIN_MIN_LEVEL - 1 }
   return { ok: true, domain: domain.domain }
 }
 
@@ -51,4 +59,4 @@ async function refuseIfNotEligible (res, company, deps) {
   return true
 }
 
-module.exports = { checkCertificationEligibility, refuseIfNotEligible }
+module.exports = { checkCertificationEligibility, refuseIfNotEligible, PRO_DOMAIN_MIN_LEVEL }

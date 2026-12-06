@@ -28,6 +28,7 @@ const fakeQuery = async (q, params = []) => {
   if (sql.startsWith('SELECT totp_secret FROM users')) return { rows: [{ totp_secret: state.totp }] }
   if (sql.startsWith('SELECT email FROM users')) return { rows: [{ email: state.ownerEmail }] }
   if (sql.startsWith('SELECT * FROM companies WHERE user_id')) return { rows: state.company ? [state.company] : [] }
+  if (sql.startsWith('SELECT * FROM companies WHERE id')) return { rows: state.company ? [state.company] : [] }
   if (sql.includes('INSERT INTO audit_log')) { state.audit.push(params); return { rows: [] } }
   if (sql.startsWith('UPDATE companies SET domain_override')) {
     state.updates.push({ sql, params })
@@ -135,27 +136,42 @@ const COMPLETE = {
 describe('certification eligibility', () => {
   beforeEach(() => { state.ownerEmail = 'owner@acme-trading.ae' })
 
-  test('contact block is checked before the domain', async () => {
-    const r = await checkCertificationEligibility({ ...COMPLETE, phone: null }, { domainDeps: okDeps })
-    assert.equal(r.code, 'COMPANY_CONTACT_INCOMPLETE')
+  test('contact block is checked before the domain, at every level', async () => {
+    assert.equal((await checkCertificationEligibility({ ...COMPLETE, phone: null }, { level: 1 })).code, 'COMPANY_CONTACT_INCOMPLETE')
+    assert.equal((await checkCertificationEligibility({ ...COMPLETE, phone: null }, { level: 2, domainDeps: okDeps })).code, 'COMPANY_CONTACT_INCOMPLETE')
   })
 
-  test('uses the owner account email from the database', async () => {
+  test('level 1 is open to a free-email account (no domain rule)', async () => {
     state.ownerEmail = 'acme@gmail.com'
-    const r = await checkCertificationEligibility(COMPLETE, { domainDeps: okDeps })
-    assert.equal(r.code, 'EMAIL_FREE_PROVIDER')
+    const r = await checkCertificationEligibility({ ...COMPLETE, website: '' }, { level: 1, domainDeps: okDeps })
+    assert.deepEqual(r, { ok: true })
   })
 
-  test('eligible company passes', async () => {
-    const r = await checkCertificationEligibility(COMPLETE, { domainDeps: okDeps })
+  test('level 2 and 3 use the owner account email from the database', async () => {
+    state.ownerEmail = 'acme@gmail.com'
+    for (const level of [2, 3]) {
+      const r = await checkCertificationEligibility(COMPLETE, { level, domainDeps: okDeps })
+      assert.equal(r.code, 'EMAIL_FREE_PROVIDER')
+      assert.equal(r.level, level)
+      assert.equal(r.maxLevelWithoutDomain, 1)
+    }
+  })
+
+  test('level defaults to 1 when not given', async () => {
+    state.ownerEmail = 'acme@gmail.com'
+    assert.equal((await checkCertificationEligibility(COMPLETE)).ok, true)
+  })
+
+  test('eligible company passes level 3', async () => {
+    const r = await checkCertificationEligibility(COMPLETE, { level: 3, domainDeps: okDeps })
     assert.equal(r.ok, true)
   })
 
   test('admin override bypasses the domain rule but not the contact rule', async () => {
     state.ownerEmail = 'acme@gmail.com'
     const withOverride = { ...COMPLETE, domain_override_reason: 'Subsidiary uses the parent group domain' }
-    assert.equal((await checkCertificationEligibility(withOverride)).ok, true)
-    assert.equal((await checkCertificationEligibility({ ...withOverride, city: null })).code, 'COMPANY_CONTACT_INCOMPLETE')
+    assert.equal((await checkCertificationEligibility(withOverride, { level: 3 })).ok, true)
+    assert.equal((await checkCertificationEligibility({ ...withOverride, city: null }, { level: 3 })).code, 'COMPANY_CONTACT_INCOMPLETE')
   })
 })
 
@@ -184,16 +200,33 @@ describe('routes', () => {
   after(async () => { await new Promise((r) => server.close(r)) })
   beforeEach(() => { state.audit = []; state.updates = []; state.totp = 'SECRET'; state.ownerEmail = 'owner@acme-trading.ae' })
 
-  test('checkout refused for a gmail owner with EMAIL_FREE_PROVIDER, before Stripe', async () => {
+  test('level 2 checkout refused for a gmail owner with EMAIL_FREE_PROVIDER, before Stripe', async () => {
     state.company = { ...COMPLETE }
     state.ownerEmail = 'acme.trading@gmail.com'
     const res = await fetch(`${base}/api/payments/create-checkout-session`, {
-      method: 'POST', headers: headers('company'), body: JSON.stringify({ planId: 'level1' }),
+      method: 'POST', headers: headers('company'), body: JSON.stringify({ planId: 'level2' }),
     })
     assert.equal(res.status, 400)
     const body = await res.json()
     assert.equal(body.code, 'EMAIL_FREE_PROVIDER')
     assert.equal(body.emailDomain, 'gmail.com')
+  })
+
+  test('admin cannot grant level 2 to a gmail company without an exception (409)', async () => {
+    state.company = { ...COMPLETE }
+    state.ownerEmail = 'acme.trading@gmail.com'
+    const res = await fetch(`${base}/api/admin/companies/1/level`, { method: 'PATCH', headers: headers('admin', 1), body: JSON.stringify({ level: 2 }) })
+    assert.equal(res.status, 409)
+    const body = await res.json()
+    assert.equal(body.code, 'EMAIL_FREE_PROVIDER')
+    assert.match(body.error, /domain exception/)
+  })
+
+  test('admin can grant level 2 when an exception is recorded (passes the domain gate)', async () => {
+    state.company = { ...COMPLETE, domain_override_reason: 'Subsidiary uses the parent group domain' }
+    state.ownerEmail = 'acme.trading@gmail.com'
+    const res = await fetch(`${base}/api/admin/companies/1/level`, { method: 'PATCH', headers: headers('admin', 1), body: JSON.stringify({ level: 2 }) })
+    assert.notEqual(res.status, 409) // stub has no UPDATE row → 404, i.e. it went past the gate
   })
 
   test('domain override: company user → 403', async () => {
