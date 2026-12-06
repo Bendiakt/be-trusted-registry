@@ -537,9 +537,8 @@
       "located": "Localizadas",
       "pending": "Pendente (geolocalização indisponível)",
       "not_located": "Não localizadas",
-      "no_key": "Chave Geoapify do navegador não configurada (VITE_GEOAPIFY_BROWSER_KEY): é mostrada uma lista.",
       "load_error": "Não foi possível carregar as empresas localizadas.",
-      "maps_error": "O mapa não carregou (chave Geoapify ou restrições)."
+      "maps_error": "O mapa não carregou."
     }
   },
   "metrics": {
