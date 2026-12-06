@@ -61,7 +61,8 @@ router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSes
       return res.status(403).json({ error: 'This company cannot be certified on this platform.' })
     }
 
-    if (await refuseIfNotEligible(res, userCompany)) return
+    const requestedLevel = parseInt(String(planId).replace('level', ''), 10) || 1
+    if (await refuseIfNotEligible(res, userCompany, { level: requestedLevel })) return
 
     const resolvedCompanyId = String(userCompany.id)
 
@@ -1020,8 +1021,6 @@ router.post('/renewal-checkout', auth, validate(schemas.renewalCheckout), async 
       return res.status(403).json({ error: 'This company cannot be certified on this platform.' })
     }
 
-    if (await refuseIfNotEligible(res, company)) return
-
     // Find the most recent cert that is active or expired (reneweable)
     const certResult = await query(
       `SELECT id, level, status, expires_at
@@ -1034,6 +1033,8 @@ router.post('/renewal-checkout', auth, validate(schemas.renewalCheckout), async 
     )
     const cert = certResult.rows[0]
     if (!cert) return res.status(404).json({ error: 'No certification eligible for renewal' })
+
+    if (await refuseIfNotEligible(res, company, { level: cert.level })) return
 
     const planMap = { 1: 'level1', 2: 'level2', 3: 'level3' }
     const planId  = planMap[cert.level]

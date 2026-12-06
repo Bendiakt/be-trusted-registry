@@ -256,6 +256,26 @@ describe('Onboarding — Step 1: Profile', () => {
     await waitFor(() => expect(screen.getByText('Phone number does not look real.')).toBeInTheDocument())
   })
 
+  it('always explains the professional-domain rule', async () => {
+    setup()
+    await waitFor(() => expect(screen.getByTestId('ob-domain-notice')).toBeInTheDocument())
+    expect(screen.queryByTestId('ob-free-email-warning')).toBeNull()
+  })
+
+  it('warns a gmail account that it cannot be certified', async () => {
+    setup({ ...COMPANY_USER, email: 'alice.corp@gmail.com' })
+    await waitFor(() => expect(screen.getByTestId('ob-free-email-warning')).toBeInTheDocument())
+  })
+
+  it('warns when the website is not on the email domain', async () => {
+    setup({ ...COMPANY_USER, email: 'ceo@alice-corp.com' })
+    await waitFor(() => expect(document.querySelector('#ob-website')).toBeInTheDocument())
+    fireEvent.change(document.querySelector('#ob-website'), { target: { value: 'https://another-site.com' } })
+    expect(screen.getByTestId('ob-domain-mismatch-warning')).toBeInTheDocument()
+    fireEvent.change(document.querySelector('#ob-website'), { target: { value: 'https://www.alice-corp.com' } })
+    expect(screen.queryByTestId('ob-domain-mismatch-warning')).toBeNull()
+  })
+
   it('"Skip for now" sets localStorage and navigates to /dashboard', async () => {
     const lsSpy = vi.spyOn(Storage.prototype, 'setItem')
     setup()
