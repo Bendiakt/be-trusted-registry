@@ -301,6 +301,12 @@ router.post('/missions/:id/accept', auth, pacWriteLimiter, async (req, res) => {
     const missionId = parseInt(req.params.id, 10)
     if (Number.isNaN(missionId)) return res.status(400).json({ error: 'Invalid mission id' })
 
+    // Same rule as the public directory and supervision: only KYC-approved agents work missions.
+    const kyc = await query('SELECT kyc_status FROM pac_profiles WHERE user_id = $1 LIMIT 1', [req.user.id])
+    if (kyc.rows[0]?.kyc_status !== 'approved') {
+      return res.status(403).json({ error: 'KYC must be approved before accepting missions', code: 'KYC_NOT_APPROVED' })
+    }
+
     const result  = await query(
       `UPDATE missions SET assigned_to = $1, status = 'assigned'
        WHERE id = $2 AND status = 'available' RETURNING *`,

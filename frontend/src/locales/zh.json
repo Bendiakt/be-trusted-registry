@@ -323,6 +323,7 @@
       "assigned": "已接单",
       "mission_accepted": "任务已接受！",
       "error_accept": "接受任务失败",
+      "kyc_required": "您的 KYC 审核通过后才能接受任务。",
       "submit_report": "检查报告",
       "submit_report_btn": "提交报告",
       "cancel_report": "取消",
