@@ -2,6 +2,7 @@
 
 const express   = require('express')
 const rateLimit = require('express-rate-limit')
+const { PAC_TIERS } = require('../lib/pacTiers')
 const router    = express.Router()
 
 const { query }                  = require('../db')
@@ -1062,8 +1063,7 @@ router.patch('/pac/agents/:id/kyc', auth, requireAdminMFA, adminWriteLimiter, as
     if (pac_tier && !VALID_TIER.includes(pac_tier)) return res.status(400).json({ error: 'Invalid pac_tier' })
 
     // Set commission_rate and max_supervised based on tier
-    const tierConfig = { S1: { commission_rate: 0.10, max_supervised: 0 }, S2: { commission_rate: 0.15, max_supervised: 10 }, S3: { commission_rate: 0.20, max_supervised: 5 } }
-    const cfg = pac_tier ? tierConfig[pac_tier] : null
+    const cfg = pac_tier ? PAC_TIERS[pac_tier] : null
 
     const { rows } = await query(`
       UPDATE pac_profiles SET
@@ -1074,7 +1074,7 @@ router.patch('/pac/agents/:id/kyc', auth, requireAdminMFA, adminWriteLimiter, as
         updated_at      = NOW()
       WHERE id = $5
       RETURNING *
-    `, [kyc_status, pac_tier || null, cfg?.commission_rate || null, cfg?.max_supervised || null, pacId])
+    `, [kyc_status, pac_tier || null, cfg?.commission_rate ?? null, cfg?.max_supervised ?? null, pacId])
 
     if (!rows.length) return res.status(404).json({ error: 'PAC agent not found' })
 
@@ -1154,11 +1154,8 @@ router.patch('/pac/:id/approve-upgrade', auth, requireAdminMFA, adminWriteLimite
     }
 
     // Tier config
-    const tierConfig = {
-      S2: { commission_rate: 0.15, max_supervised: 10, priceEnvKey: 'STRIPE_PAC_S2_PRICE_ID', amountUsd: 399 },
-      S3: { commission_rate: 0.20, max_supervised: 5,  priceEnvKey: 'STRIPE_PAC_S3_PRICE_ID', amountUsd: 799 },
-    }
-    const cfg = tierConfig[tier]
+    const t   = PAC_TIERS[tier]
+    const cfg = { commission_rate: t.commission_rate, max_supervised: t.max_supervised, priceEnvKey: t.stripe_price_env, amountUsd: t.annual_fee_usd }
 
     // Create Stripe subscription with 365-day free trial
     let stripeSubId = null
@@ -1213,11 +1210,11 @@ router.patch('/pac/:id/approve-upgrade', auth, requireAdminMFA, adminWriteLimite
          membership_active         = TRUE,
          membership_expires        = $4,
          membership_stripe_sub_id  = COALESCE($5, membership_stripe_sub_id),
-         promotion_date_s2         = CASE WHEN $1 IN ('S2','s2') THEN NOW() ELSE promotion_date_s2 END,
-         promotion_date_s3         = CASE WHEN $1 IN ('S3','s3') THEN NOW() ELSE promotion_date_s3 END,
+         promotion_date_s2         = CASE WHEN $1 = 'S2' THEN NOW() ELSE promotion_date_s2 END,
+         promotion_date_s3         = CASE WHEN $1 = 'S3' THEN NOW() ELSE promotion_date_s3 END,
          tier_anniversary          = $6,
-         eligible_for_s2           = CASE WHEN $1 IN ('S2','s2') THEN FALSE ELSE eligible_for_s2 END,
-         eligible_for_s3           = CASE WHEN $1 IN ('S3','s3') THEN FALSE ELSE eligible_for_s3 END,
+         eligible_for_s2           = CASE WHEN $1 = 'S2' THEN FALSE ELSE eligible_for_s2 END,
+         eligible_for_s3           = CASE WHEN $1 = 'S3' THEN FALSE ELSE eligible_for_s3 END,
          updated_at                = NOW()
        WHERE user_id = $7`,
       [tier, cfg.commission_rate, cfg.max_supervised, anniversary.toISOString(),
@@ -1256,7 +1253,7 @@ router.patch('/pac/:id/approve-upgrade', auth, requireAdminMFA, adminWriteLimite
 // PATCH /api/admin/pac/:id/founder — grant S3 Founder status (B&E mgmt only)
 // Body: { region: 'west_africa'|'central_east_africa'|'mena'|'europe'|'asia' }
 // - Caps active founders at 5
-// - Sets pac_tier='s3', membership_active=true, membership_expires=+1yr, kyc_status='pending'
+// - Sets pac_tier='S3', membership_active=true, membership_expires=+1yr, kyc_status='pending'
 // - Bypasses Stripe entirely — no charge for Y1
 router.patch('/pac/:id/founder', auth, requireAdminMFA, adminWriteLimiter, async (req, res) => {
   const VALID_REGIONS = ['west_africa', 'central_east_africa', 'mena', 'europe', 'asia']
@@ -1306,7 +1303,7 @@ router.patch('/pac/:id/founder', auth, requireAdminMFA, adminWriteLimiter, async
          is_founder               = TRUE,
          founder_exemption_expires = $1,
          founder_region           = $2,
-         pac_tier                 = 's3',
+         pac_tier                 = 'S3',
          membership_active        = TRUE,
          membership_expires       = $1,
          kyc_status               = 'pending',
@@ -1333,7 +1330,7 @@ router.patch('/pac/:id/founder', auth, requireAdminMFA, adminWriteLimiter, async
 
     res.json({
       message:          'Founder status granted',
-      tier:             's3',
+      tier:             'S3',
       region,
       exemption_expires: exemptionExpires,
       kyc_status:       'pending',

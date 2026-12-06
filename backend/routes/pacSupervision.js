@@ -25,19 +25,22 @@ const { query } = require('../db')
 const { auth, requireAdmin } = require('../lib/auth')
 const rateLimit = require('express-rate-limit')
 const { logAudit } = require('../lib/audit')
+const { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig } = require('../lib/pacTiers')
 
 const pacLimiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false })
 
 // ── Helper: get PAC profile for current user ─────────────────────────────────
 async function getPacProfile (userId) {
   const r = await query('SELECT * FROM pac_profiles WHERE user_id = $1 LIMIT 1', [userId])
-  return r.rows[0] || null
+  const row = r.rows[0] || null
+  // Tier codes are compared upper-case everywhere below
+  if (row) row.pac_tier = normalizeTier(row.pac_tier) || row.pac_tier
+  return row
 }
 
-// ── Tier capacities ───────────────────────────────────────────────────────────
-const MAX_SUPERVISED = { S2: 10, S3: 5 }  // S3 supervises max 5 S2s directly
-const BONUS_RATE     = { L1: 0.05, L2: 0.02 }
-const COMMISSION_RATE = { S1: 0.10, S2: 0.15, S3: 0.20 }
+// ── Tier capacities (lib/pacTiers.js) ─────────────────────────────────────────
+const MAX_SUPERVISED  = { S2: PAC_TIERS.S2.max_supervised, S3: PAC_TIERS.S3.max_supervised }
+const COMMISSION_RATE = { S1: PAC_TIERS.S1.commission_rate, S2: PAC_TIERS.S2.commission_rate, S3: PAC_TIERS.S3.commission_rate }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/pac/supervise
@@ -61,7 +64,7 @@ router.post('/supervise', auth, pacLimiter, async (req, res) => {
     if (!supervised) return res.status(404).json({ error: 'Target PAC profile not found' })
 
     // Tier validation: S2 can only supervise S1, S3 can only supervise S2
-    const allowedTarget = supervisor.pac_tier === 'S2' ? 'S1' : 'S2'
+    const allowedTarget = PAC_TIERS[supervisor.pac_tier].supervises
     if (supervised.pac_tier !== allowedTarget) {
       return res.status(400).json({ error: `${supervisor.pac_tier} can only supervise ${allowedTarget} agents` })
     }
@@ -382,10 +385,10 @@ router.get('/supervision/simulator', auth, pacLimiter, async (req, res) => {
     }
 
     const {
-      supervisees    = pac.pac_tier === 'S2' ? 10 : 5,
+      supervisees    = MAX_SUPERVISED[pac.pac_tier],
       missions_month = pac.pac_tier === 'S2' ? 4  : 8,
       avg_fee_usd    = pac.pac_tier === 'S2' ? 499 : 999,
-      supervisee_tier = pac.pac_tier === 'S2' ? 'S1' : 'S2'
+      supervisee_tier = PAC_TIERS[pac.pac_tier].supervises
     } = req.query
 
     const n         = Math.min(parseInt(supervisees, 10), MAX_SUPERVISED[pac.pac_tier])
@@ -571,11 +574,11 @@ router.post('/upgrade-request', auth, pacLimiter, async (req, res) => {
     const pac = await getPacProfile(req.user.id)
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })
 
-    const nextTier = pac.pac_tier === 'S1' ? 'S2' : pac.pac_tier === 'S2' ? 'S3' : null
+    const nextTier = tierConfig(pac.pac_tier)?.next ?? null
     if (!nextTier) return res.status(400).json({ error: 'Already at maximum tier (S3)' })
 
-    // Require minimum completed missions: S1→S2: 5, S2→S3: 10
-    const MIN_MISSIONS = { S2: 5, S3: 10 }
+    // Require minimum completed missions (lib/pacTiers.js: S1→S2: 5, S2→S3: 10)
+    const MIN_MISSIONS = { S2: PAC_TIERS.S2.min_missions_to_reach, S3: PAC_TIERS.S3.min_missions_to_reach }
     const { rows: mRows } = await query(
       `SELECT COUNT(*) AS cnt FROM missions WHERE assigned_to = $1 AND status = 'completed'`,
       [req.user.id]

@@ -32,6 +32,7 @@ const getStripe = () => {
 }
 
 const { PLANS, TRADER_PLANS } = require('../lib/plans')
+const { PAC_TIERS, normalizeTier, tierConfig, tierBelow } = require('../lib/pacTiers')
 
 router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSession), async (req, res) => {
   try {
@@ -523,9 +524,9 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 
       // On attempt 3+ (Stripe default max is 4) — downgrade the agent
       if (attemptCount >= 3) {
-        const downTier = (pac.pac_tier === 'S3' || pac.pac_tier === 's3') ? 'S2' : 'S1'
-        const downCommission = downTier === 'S2' ? 0.15 : 0.10
-        const downMaxSup     = downTier === 'S2' ? 10 : 0
+        const downTier = tierBelow(pac.pac_tier)
+        const downCommission = PAC_TIERS[downTier].commission_rate
+        const downMaxSup     = PAC_TIERS[downTier].max_supervised
 
         await query(
           `UPDATE pac_profiles SET
@@ -616,12 +617,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
         }
 
         const isReinstatement = !pac.membership_active && pac.license_suspended_at
-        const reinstatedTier  = pac.license_suspended_tier || pac.pac_tier
-        const tierCfg = (reinstatedTier === 'S3' || reinstatedTier === 's3')
-          ? { commission_rate: 0.20, max_supervised: 5 }
-          : (reinstatedTier === 'S2' || reinstatedTier === 's2')
-            ? { commission_rate: 0.15, max_supervised: 10 }
-            : null
+        const reinstatedTier  = normalizeTier(pac.license_suspended_tier || pac.pac_tier)
+        const tierCfg = reinstatedTier && reinstatedTier !== 'S1' ? PAC_TIERS[reinstatedTier] : null
 
         await query(
           `UPDATE pac_profiles
@@ -1173,14 +1170,14 @@ router.get('/trader-subscription', auth, async (req, res) => {
 // kyc_status='pending' and notifies admins.
 // ─────────────────────────────────────────────────────────────────────────────
 const PAC_PRICE_IDS = {
-  S2: process.env.STRIPE_PAC_S2_PRICE_ID,
-  S3: process.env.STRIPE_PAC_S3_PRICE_ID,
+  S2: process.env[PAC_TIERS.S2.stripe_price_env],
+  S3: process.env[PAC_TIERS.S3.stripe_price_env],
 }
 const PAC_UPGRADE_NAMES = {
-  S2: 'MyDD PAC Certified S2 — Annual Membership ($399/yr)',
-  S3: 'MyDD PAC Senior S3 — Annual Membership ($799/yr)',
+  S2: `MyDD PAC Certified S2 — Annual Membership ($${PAC_TIERS.S2.annual_fee_usd}/yr)`,
+  S3: `MyDD PAC Senior S3 — Annual Membership ($${PAC_TIERS.S3.annual_fee_usd}/yr)`,
 }
-const MIN_MISSIONS_UPGRADE = { S2: 5, S3: 10 }
+const MIN_MISSIONS_UPGRADE = { S2: PAC_TIERS.S2.min_missions_to_reach, S3: PAC_TIERS.S3.min_missions_to_reach }
 
 router.post('/pac-upgrade-checkout', auth, async (req, res) => {
   try {
@@ -1199,14 +1196,14 @@ router.post('/pac-upgrade-checkout', auth, async (req, res) => {
     const pac = pacRows[0]
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })
 
-    const nextTier = pac.pac_tier === 'S1' ? 'S2' : pac.pac_tier === 'S2' ? 'S3' : null
+    const nextTier = tierConfig(pac.pac_tier)?.next ?? null
     if (!nextTier) return res.status(400).json({ error: 'Already at maximum tier (S3)' })
 
     // ── Founder bypass — skip Stripe for S3 if active Y1 exemption ───────────
     if (nextTier === 'S3' && pac.is_founder && pac.founder_exemption_expires > new Date()) {
       await query(
         `UPDATE pac_profiles SET
-           pac_tier          = 's3',
+           pac_tier          = 'S3',
            membership_active = TRUE,
            membership_expires = founder_exemption_expires,
            kyc_status        = 'pending',
