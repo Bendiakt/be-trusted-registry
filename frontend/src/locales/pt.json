@@ -108,7 +108,8 @@
     "submitting": "Criando conta…",
     "already_registered": "Já está cadastrado?",
     "sign_in": "Entrar",
-    "error_default": "Falha no cadastro"
+    "error_default": "Falha no cadastro",
+    "must_accept_terms": "Tem de aceitar os termos de utilização para continuar."
   },
   "dashboard": {
     "tabs": {
@@ -210,6 +211,8 @@
       "title": "Começando",
       "step_account": "Conta criada",
       "step_profile": "Perfil da empresa",
+      "step_docs": "Documentos enviados",
+      "step_kyc": "KYC validado",
       "step_certified": "Certificação"
     },
     "billing": "Faturação",
@@ -252,7 +255,10 @@
       "loading": "Carregando…",
       "error": "Falha ao carregar notificações",
       "mark_read": "Marcar como lido",
-      "all_caught_up": "Tudo em dia!"
+      "all_caught_up": "Tudo em dia!",
+      "clear_read": "Limpar lidas",
+      "clearing": "A limpar…",
+      "delete": "Eliminar"
     },
     "settings": {
       "title": "Definições da empresa",
@@ -869,5 +875,24 @@
       "WEBSITE_REDIRECTS_ELSEWHERE": "O seu site redireciona para outro domínio."
     },
     "level_hint": "Nível 1 disponível; níveis 2 e 3: e-mail e site no seu domínio."
+  },
+  "legal": {
+    "cgu_tab": "Termos de utilização",
+    "privacy_tab": "Privacidade"
+  },
+  "notifications": {
+    "title": "Notificações",
+    "mark_all_read": "Marcar tudo como lido",
+    "empty": "Sem notificações",
+    "just_now": "Agora mesmo",
+    "minutes_ago": "há {{n}} min",
+    "hours_ago": "há {{n}} h",
+    "days_ago": "há {{n}} d"
+  },
+  "offline": {
+    "message": "Está offline. Algumas funcionalidades estão indisponíveis."
+  },
+  "pagination": {
+    "total_count": "{{count}} no total"
   }
 }

@@ -108,7 +108,8 @@
     "submitting": "创建中…",
     "already_registered": "已有账户？",
     "sign_in": "立即登录",
-    "error_default": "注册失败"
+    "error_default": "注册失败",
+    "must_accept_terms": "您必须接受使用条款才能继续。"
   },
   "dashboard": {
     "tabs": {
@@ -210,6 +211,8 @@
       "title": "开始使用",
       "step_account": "账户已创建",
       "step_profile": "公司资料",
+      "step_docs": "文件已上传",
+      "step_kyc": "KYC 已通过",
       "step_certified": "认证"
     },
     "billing": "账单",
@@ -252,7 +255,10 @@
       "loading": "加载中…",
       "error": "加载通知失败",
       "mark_read": "标为已读",
-      "all_caught_up": "您已全部阅读！"
+      "all_caught_up": "您已全部阅读！",
+      "clear_read": "清除已读",
+      "clearing": "正在清除…",
+      "delete": "删除"
     },
     "settings": {
       "title": "公司设置",
@@ -869,5 +875,24 @@
       "WEBSITE_REDIRECTS_ELSEWHERE": "您的网站重定向到其他域名。"
     },
     "level_hint": "可申请 1 级；2 级和 3 级需要您域名下的邮箱和网站。"
+  },
+  "legal": {
+    "cgu_tab": "使用条款",
+    "privacy_tab": "隐私"
+  },
+  "notifications": {
+    "title": "通知",
+    "mark_all_read": "全部标为已读",
+    "empty": "暂无通知",
+    "just_now": "刚刚",
+    "minutes_ago": "{{n}} 分钟前",
+    "hours_ago": "{{n}} 小时前",
+    "days_ago": "{{n}} 天前"
+  },
+  "offline": {
+    "message": "您已离线，部分功能不可用。"
+  },
+  "pagination": {
+    "total_count": "共 {{count}} 条"
   }
 }

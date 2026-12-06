@@ -108,7 +108,8 @@
     "submitting": "Creando cuenta…",
     "already_registered": "¿Ya estás registrado?",
     "sign_in": "Inicia sesión",
-    "error_default": "Error en el registro"
+    "error_default": "Error en el registro",
+    "must_accept_terms": "Debe aceptar las condiciones de uso para continuar."
   },
   "dashboard": {
     "tabs": {
@@ -210,6 +211,8 @@
       "title": "Empezando",
       "step_account": "Cuenta creada",
       "step_profile": "Perfil empresa",
+      "step_docs": "Documentos enviados",
+      "step_kyc": "KYC validado",
       "step_certified": "Certificación"
     },
     "billing": "Facturación",
@@ -252,7 +255,10 @@
       "loading": "Cargando…",
       "error": "Error al cargar notificaciones",
       "mark_read": "Marcar como leído",
-      "all_caught_up": "¡Todo al día!"
+      "all_caught_up": "¡Todo al día!",
+      "clear_read": "Borrar leídas",
+      "clearing": "Borrando…",
+      "delete": "Eliminar"
     },
     "settings": {
       "title": "Configuración de la empresa",
@@ -869,5 +875,24 @@
       "WEBSITE_REDIRECTS_ELSEWHERE": "Su sitio web redirige a otro dominio."
     },
     "level_hint": "Nivel 1 disponible; niveles 2 y 3: correo y sitio web en su dominio."
+  },
+  "legal": {
+    "cgu_tab": "Condiciones de uso",
+    "privacy_tab": "Privacidad"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "mark_all_read": "Marcar todo como leído",
+    "empty": "Sin notificaciones",
+    "just_now": "Ahora mismo",
+    "minutes_ago": "hace {{n}} min",
+    "hours_ago": "hace {{n}} h",
+    "days_ago": "hace {{n}} d"
+  },
+  "offline": {
+    "message": "Estás sin conexión. Algunas funciones no están disponibles."
+  },
+  "pagination": {
+    "total_count": "{{count}} en total"
   }
 }
