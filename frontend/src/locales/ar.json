@@ -108,7 +108,8 @@
     "submitting": "جارٍ الإنشاء…",
     "already_registered": "لديك حساب بالفعل؟",
     "sign_in": "تسجيل الدخول",
-    "error_default": "فشل التسجيل"
+    "error_default": "فشل التسجيل",
+    "must_accept_terms": "يجب قبول شروط الاستخدام للمتابعة."
   },
   "dashboard": {
     "tabs": {
@@ -210,6 +211,8 @@
       "title": "البدء",
       "step_account": "تم إنشاء الحساب",
       "step_profile": "ملف الشركة",
+      "step_docs": "تم رفع المستندات",
+      "step_kyc": "تم اعتماد KYC",
       "step_certified": "الشهادة"
     },
     "billing": "الفواتير",
@@ -252,7 +255,10 @@
       "loading": "جارٍ التحميل…",
       "error": "فشل تحميل الإشعارات",
       "mark_read": "تحديد كمقروء",
-      "all_caught_up": "أنت على اطلاع بكل شيء!"
+      "all_caught_up": "أنت على اطلاع بكل شيء!",
+      "clear_read": "مسح المقروءة",
+      "clearing": "جارٍ المسح…",
+      "delete": "حذف"
     },
     "settings": {
       "title": "إعدادات الشركة",
@@ -868,5 +874,24 @@
       "WEBSITE_REDIRECTS_ELSEWHERE": "موقعك يعيد التوجيه إلى نطاق آخر."
     },
     "level_hint": "المستوى 1 متاح؛ المستويان 2 و3 يتطلبان بريدًا وموقعًا على نطاقك."
+  },
+  "legal": {
+    "cgu_tab": "شروط الاستخدام",
+    "privacy_tab": "الخصوصية"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "mark_all_read": "تحديد الكل كمقروء",
+    "empty": "لا توجد إشعارات",
+    "just_now": "الآن",
+    "minutes_ago": "منذ {{n}} دقيقة",
+    "hours_ago": "منذ {{n}} ساعة",
+    "days_ago": "منذ {{n}} يوم"
+  },
+  "offline": {
+    "message": "أنت غير متصل بالإنترنت. بعض الميزات غير متاحة."
+  },
+  "pagination": {
+    "total_count": "{{count}} إجمالًا"
   }
 }

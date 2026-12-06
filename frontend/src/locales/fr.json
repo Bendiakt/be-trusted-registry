@@ -108,7 +108,8 @@
     "submitting": "Création en cours…",
     "already_registered": "Déjà inscrit ?",
     "sign_in": "Se connecter",
-    "error_default": "Échec de l'inscription"
+    "error_default": "Échec de l'inscription",
+    "must_accept_terms": "Vous devez accepter les CGU pour continuer."
   },
   "dashboard": {
     "tabs": {
@@ -210,6 +211,8 @@
       "title": "Pour commencer",
       "step_account": "Compte créé",
       "step_profile": "Profil entreprise",
+      "step_docs": "Documents déposés",
+      "step_kyc": "KYC validé",
       "step_certified": "Certification"
     },
     "billing": "Facturation",
@@ -252,7 +255,10 @@
       "loading": "Chargement…",
       "error": "Impossible de charger les notifications",
       "mark_read": "Marquer comme lu",
-      "all_caught_up": "Tout est à jour !"
+      "all_caught_up": "Tout est à jour !",
+      "clear_read": "Effacer les lues",
+      "clearing": "Suppression…",
+      "delete": "Supprimer"
     },
     "settings": {
       "title": "Paramètres de l'entreprise",
@@ -868,5 +874,24 @@
       "WEBSITE_REDIRECTS_ELSEWHERE": "Votre site web redirige vers un autre domaine."
     },
     "level_hint": "Niveau 1 possible ; niveaux 2 et 3 : e-mail et site web sur votre domaine requis."
+  },
+  "legal": {
+    "cgu_tab": "Conditions d'utilisation",
+    "privacy_tab": "Confidentialité"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "mark_all_read": "Tout marquer comme lu",
+    "empty": "Aucune notification",
+    "just_now": "À l'instant",
+    "minutes_ago": "il y a {{n}} min",
+    "hours_ago": "il y a {{n}} h",
+    "days_ago": "il y a {{n}} j"
+  },
+  "offline": {
+    "message": "Vous êtes hors ligne. Certaines fonctions sont indisponibles."
+  },
+  "pagination": {
+    "total_count": "{{count}} au total"
   }
 }
