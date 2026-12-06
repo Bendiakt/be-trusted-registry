@@ -17,13 +17,19 @@ const { sendWelcome, sendPasswordReset,
 const { validate, schemas }                      = require('../lib/validators')
 
 // ── Rate limiters ─────────────────────────────────────────────────────────────
+// Each limiter needs its own _prefix: with Redis, limiters keyed by IP and sharing
+// a prefix share one counter (register, forgot-password, profile… all counted
+// together). tests/rateLimiterPrefixes.test.js enforces it.
 const registerLimiter = makeRateLimiter({
-  windowMs: 60 * 60 * 1000, max: 5,
+  _prefix: 'rl:auth:register:',
+  // Default 5/hour per IP. REGISTER_RATE_LIMIT_MAX lets staging allow the CI smoke runs.
+  windowMs: 60 * 60 * 1000, max: Math.max(1, parseInt(process.env.REGISTER_RATE_LIMIT_MAX || '5', 10) || 5),
   standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many registration attempts. Try again later.' },
 })
 
 const loginLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:login:',
   windowMs: 15 * 60 * 1000, max: 10,
   standardHeaders: true, legacyHeaders: false,
   keyGenerator: (req, _res) => {
@@ -36,23 +42,27 @@ const loginLimiter = makeRateLimiter({
 })
 
 const resendVerifyLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:resend:',
   windowMs: 15 * 60 * 1000, max: 3,
   standardHeaders: true, legacyHeaders: false,
 })
 
 const forgotLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:forgot:',
   windowMs: 15 * 60 * 1000, max: 5,
   standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many password reset requests. Try again later.' },
 })
 
 const resetPasswordLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:reset:',
   windowMs: 15 * 60 * 1000, max: 10,
   standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many reset attempts. Try again later.' },
 })
 
 const profileLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:profile:',
   windowMs: 15 * 60 * 1000, max: 10,
   standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many profile update attempts. Try again later.' },
@@ -529,6 +539,7 @@ router.get('/csrf-token', (req, res) => {
 // ── GDPR — right of access (Art. 15 GDPR) ────────────────────────────────────
 // GET /api/auth/me/export — download a JSON file of all personal data we hold.
 const gdprLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:gdpr:',
   windowMs: 60 * 60 * 1000, max: 5,
   standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many export requests. Try again in an hour.' },

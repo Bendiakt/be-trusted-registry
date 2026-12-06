@@ -54,6 +54,7 @@ const router = express.Router()
 
 // ── Rate limiters ─────────────────────────────────────────────────────────────
 const readLimiter = makeRateLimiter({
+  _prefix: 'rl:trader:read:',
   windowMs: 60 * 1000, max: 120,
   standardHeaders: true, legacyHeaders: false,
   keyGenerator: (req) => `trader:read:${req.user?.id || ipKeyGenerator(req)}`,
@@ -62,6 +63,7 @@ const readLimiter = makeRateLimiter({
 })
 
 const writeLimiter = makeRateLimiter({
+  _prefix: 'rl:trader:write:',
   windowMs: 60 * 1000, max: 60,
   standardHeaders: true, legacyHeaders: false,
   keyGenerator: (req) => `trader:write:${req.user?.id || ipKeyGenerator(req)}`,
