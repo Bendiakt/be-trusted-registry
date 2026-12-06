@@ -22,7 +22,6 @@ export default function AdminPanel() {
   // Audit log state
   const [auditLog, setAuditLog] = useState([])
   const [auditQ, setAuditQ] = useState('')
-  const [auditPage, setAuditPage] = useState(1)
   const [q, setQ] = useState('')
   const [saving, setSaving]                 = useState({})
   const [levelInputs, setLevelInputs]       = useState({})
@@ -149,7 +148,6 @@ export default function AdminPanel() {
       const res = await api.get(`/api/admin/audit-log?${qs}`)
       setAuditLog(res.data.data || [])
       setPagination(p => ({ ...p, audit: res.data.pagination }))
-      setAuditPage(page)
     } catch { /* silent */ }
   }, [])
 
@@ -1913,7 +1911,7 @@ export default function AdminPanel() {
   )
 }
 
-function PaginationBar({ pag, onPage, G }) {
+function PaginationBar({ pag, onPage }) {
   if (!pag || pag.pages <= 1) return null
   return (
     <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', marginTop: '1rem', flexWrap: 'wrap' }}>

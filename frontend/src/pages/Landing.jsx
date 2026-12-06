@@ -363,7 +363,7 @@ export default function Landing() {
       if (!el.parentNode) document.head.appendChild(el)
       return el
     })
-    return () => { added.forEach(el => { try { if (!el.getAttribute('data-static')) el.remove() } catch {} }) }
+    return () => { added.forEach(el => { try { if (!el.getAttribute('data-static')) el.remove() } catch { /* already removed */ } }) }
   }, [lang])
 
   // DeepL auto-translate when non-FR/EN language selected

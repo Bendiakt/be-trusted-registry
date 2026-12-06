@@ -1497,7 +1497,7 @@ function RegisterCompanyForm({ company, onSaved, onError }) {
 }
 
 // ── MissionCard — company audit view ─────────────────────────────────────────
-function MissionCard({ m, sc, oc, G }) {
+function MissionCard({ m, sc, oc }) {
   const { t } = useTranslation()
   const [open, setOpen]             = useState(false)
   const [rateModal, setRateModal]   = useState(false)
@@ -1514,7 +1514,7 @@ function MissionCard({ m, sc, oc, G }) {
   const [disputeSubmitted, setDisputeSubmitted] = useState(false)
   // Mission fee payment
   const [feeLoading, setFeeLoading]   = useState(false)
-  const [feePaid, setFeePaid]         = useState(!!m.paymentConfirmedAt)
+  const feePaid = !!m.paymentConfirmedAt
 
   const TIER_COLOR = { S1: '#4a90e2', S2: '#C9A84C', S3: '#e056fd' }
   const tc = TIER_COLOR[m.tierRequired] || '#555'
@@ -1813,7 +1813,7 @@ function MissionCard({ m, sc, oc, G }) {
 }
 
 // ── NotificationsPanel ────────────────────────────────────────────────────────
-function NotificationsPanel({ G, t }) {
+function NotificationsPanel({ t }) {
   const [notifs, setNotifs]       = useState(null)   // null = loading
   const [unread, setUnread]       = useState(0)
   const [err, setErr]             = useState('')
