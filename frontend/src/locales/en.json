@@ -112,7 +112,8 @@
     "submitting": "Creating account…",
     "already_registered": "Already registered?",
     "sign_in": "Sign in",
-    "error_default": "Registration failed"
+    "error_default": "Registration failed",
+    "must_accept_terms": "You must accept the Terms of Use to continue."
   },
   "dashboard": {
     "tabs": {
@@ -214,6 +215,8 @@
       "title": "Getting started",
       "step_account": "Account created",
       "step_profile": "Company profile",
+      "step_docs": "Documents uploaded",
+      "step_kyc": "KYC approved",
       "step_certified": "Certification"
     },
     "billing": "Billing",
@@ -256,7 +259,10 @@
       "loading": "Loading…",
       "error": "Failed to load notifications",
       "mark_read": "Mark as read",
-      "all_caught_up": "You're all caught up!"
+      "all_caught_up": "You're all caught up!",
+      "clear_read": "Clear read",
+      "clearing": "Clearing…",
+      "delete": "Delete"
     },
     "settings": {
       "title": "Company Settings",
@@ -535,9 +541,8 @@
       "located": "Located",
       "pending": "Pending (geolocation unavailable)",
       "not_located": "Not located",
-      "no_key": "Browser Geoapify key not configured (VITE_GEOAPIFY_BROWSER_KEY): showing a list instead of the map.",
       "load_error": "Could not load located companies.",
-      "maps_error": "The map failed to load (Geoapify key or restrictions)."
+      "maps_error": "The map failed to load."
     }
   },
   "not_found": {
@@ -873,5 +878,24 @@
       "WEBSITE_REDIRECTS_ELSEWHERE": "Your website redirects to another domain."
     },
     "level_hint": "Level 1 available; levels 2 and 3 need an email and website on your domain."
+  },
+  "legal": {
+    "cgu_tab": "Terms of use",
+    "privacy_tab": "Privacy"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "mark_all_read": "Mark all as read",
+    "empty": "No notifications",
+    "just_now": "Just now",
+    "minutes_ago": "{{n}} min ago",
+    "hours_ago": "{{n}} h ago",
+    "days_ago": "{{n}} d ago"
+  },
+  "offline": {
+    "message": "You are offline. Some features are unavailable."
+  },
+  "pagination": {
+    "total_count": "{{count}} total"
   }
 }

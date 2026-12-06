@@ -53,6 +53,8 @@ jobs:
           node --test tests/companyContact.test.js
           node --test tests/proDomain.test.js
           node --test tests/geocode.test.js
+          node --test tests/mapTiles.test.js
+          node --test tests/adminCompaniesList.test.js
 
   test:
     name: Backend lint & health check

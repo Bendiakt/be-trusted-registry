@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k) => k }) }))
-vi.mock('../lib/api', () => ({ default: { get: vi.fn() } }))
+vi.mock('../lib/api', () => ({ default: { get: vi.fn() }, apiUrl: (path) => 'https://api.example' + path }))
 vi.mock('leaflet/dist/leaflet.css', () => ({}))
 
 const leaflet = vi.hoisted(() => ({ markers: [], tiles: [], fitBounds: null, setView: null }))
@@ -41,32 +41,25 @@ describe('CompanyMap', () => {
   })
 
   it('loads located companies from the admin endpoint and shows the counts', async () => {
-    render(<CompanyMap apiKey="" />)
+    render(<CompanyMap />)
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/admin/companies/map'))
     await waitFor(() => expect(screen.getByTestId('company-map-counts').textContent).toContain('2'))
   })
 
-  it('without a browser key, lists the companies instead of the map', async () => {
-    render(<CompanyMap apiKey="" />)
-    await waitFor(() => expect(screen.getByTestId('company-map-no-key')).toBeInTheDocument())
-    expect(screen.getByText('Acme Trading')).toBeInTheDocument()
-    expect(screen.queryByTestId('company-map-canvas')).toBeNull()
-  })
-
-  it('with a key, draws Geoapify tiles and one marker per company, then fits the bounds', async () => {
-    render(<CompanyMap apiKey="geo-test-key" />)
+  it('loads tiles through the API (no Geoapify key in the browser), one marker per company, fits bounds', async () => {
+    render(<CompanyMap />)
     await waitFor(() => expect(leaflet.markers.length).toBe(2))
     expect(leaflet.markers[0].latLng).toEqual([25.12, 55.38])
     expect(leaflet.markers[0].opts.fillColor).toBe('#A8A9AD')
-    expect(leaflet.tiles[0].url).toBe(tileUrl('geo-test-key'))
-    expect(leaflet.tiles[0].url).toMatch(/^https:\/\/maps\.geoapify\.com\/v1\/tile\//)
+    expect(leaflet.tiles[0].url).toBe('https://api.example/api/admin/map-tiles/{z}/{x}/{y}{r}.png')
+    expect(tileUrl()).not.toMatch(/apiKey|geoapify/)
     expect(leaflet.tiles[0].opts.attribution).toContain('OpenStreetMap')
     expect(leaflet.fitBounds).toHaveBeenCalled()
   })
 
   it('shows an error when the endpoint fails', async () => {
     api.get.mockRejectedValueOnce(new Error('403'))
-    render(<CompanyMap apiKey="" />)
+    render(<CompanyMap />)
     await waitFor(() => expect(screen.getByText('admin.map.load_error')).toBeInTheDocument())
   })
 })

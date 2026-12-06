@@ -22,6 +22,7 @@ const { dispatchWebhook }        = require('../lib/webhookDispatch')
 const { isBlockedCompany }       = require('../lib/blocklist')
 const { checkCertificationEligibility, PRO_DOMAIN_MIN_LEVEL } = require('../lib/certEligibility')
 const { validate, schemas }      = require('../lib/validators')
+const { parseTile, getTile }     = require('../lib/mapTiles')
 
 // ── Rate limiters ────────────────────────────────────────────────────────────
 // Admin reads: generous since admins are few and trusted
@@ -227,6 +228,27 @@ router.get('/companies/map', auth, requireAdmin, adminReadLimiter, async (req, r
 })
 
 // ── GET /api/admin/companies/:id — full company detail ───────────────────────
+// ── GET /api/admin/map-tiles/:z/:x/:y.png ─────────────────────────────────────
+// Admin map tiles, fetched with the server key so no Geoapify key reaches the browser.
+// Loaded by <img> tags from mydd.work: the SameSite=Strict session cookie is sent (same site).
+const tileLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 1200,
+  standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `admin:tiles:${req.user?.id || req.ip}`,
+  validate: { keyGeneratorIpFallback: false },
+  message: { error: 'Too many requests.' },
+})
+router.get('/map-tiles/:z/:x/:y', auth, requireAdmin, tileLimiter, async (req, res) => {
+  const tile = parseTile(req.params.z, req.params.x, req.params.y)
+  if (!tile) return res.status(400).json({ error: 'Invalid tile.' })
+  const out = await getTile(tile)
+  if (out.status !== 200) return res.status(out.status).end()
+  res.setHeader('Content-Type', 'image/png')
+  res.setHeader('Cache-Control', 'private, max-age=86400')
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-site')
+  return res.end(out.body)
+})
+
 router.get('/companies/:id', auth, requireAdmin, adminReadLimiter, async (req, res) => {
   try {
     const companyId = parseInt(req.params.id, 10)
@@ -274,10 +296,10 @@ router.get('/companies', auth, requireAdmin, adminReadLimiter, async (req, res) 
     let rowsResult, totalResult
     if (search) {
       const like   = `%${search}%`
-      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, c.website, c.domain_override_reason, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id WHERE c.company_name ILIKE $1 OR c.name ILIKE $1 OR u.email ILIKE $1 ORDER BY c.id DESC LIMIT $2 OFFSET $3`, [like, limit, offset])
+      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, c.website, c.domain_override_reason, c.suspended_at, c.suspended_reason, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id WHERE c.company_name ILIKE $1 OR c.name ILIKE $1 OR u.email ILIKE $1 ORDER BY c.id DESC LIMIT $2 OFFSET $3`, [like, limit, offset])
       totalResult  = await query(`SELECT COUNT(*)::int AS total FROM companies c LEFT JOIN users u ON u.id = c.user_id WHERE c.company_name ILIKE $1 OR c.name ILIKE $1 OR u.email ILIKE $1`, [like])
     } else {
-      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, c.website, c.domain_override_reason, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT $1 OFFSET $2`, [limit, offset])
+      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, c.website, c.domain_override_reason, c.suspended_at, c.suspended_reason, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT $1 OFFSET $2`, [limit, offset])
       totalResult  = await query(`SELECT COUNT(*)::int AS total FROM companies`)
     }
     const total = totalResult.rows[0]?.total || 0
