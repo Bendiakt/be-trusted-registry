@@ -36,11 +36,18 @@ const SLOW_QUERY_WARN_MS = parseInt(process.env.SLOW_QUERY_WARN_MS || '1000', 10
 // Prevents request pile-up that starves all workers under sudden traffic spikes.
 const POOL_CIRCUIT_THRESHOLD = parseInt(process.env.PG_CIRCUIT_THRESHOLD || '5', 10)
 
+/** True when every connection is in use AND requests are piling up behind them. */
+const isSaturated = (p, threshold = POOL_CIRCUIT_THRESHOLD) =>
+  p.totalCount >= (p.options?.max ?? Infinity) && p.waitingCount > threshold
+
 const query = async (text, params = []) => {
   const p = getPool()
 
-  // Check pool saturation before acquiring a connection
-  if (p.waitingCount > POOL_CIRCUIT_THRESHOLD) {
+  // Check pool saturation before acquiring a connection. Only a FULL pool counts:
+  // pg-pool also queues requests for one tick whenever an idle client exists, so a
+  // Promise.all of 7 queries (GET /api/admin/stats) used to trip the breaker on an
+  // almost empty pool.
+  if (isSaturated(p)) {
     const err = new Error('Database pool saturated — circuit breaker open')
     err.status = 503
     err.code    = 'POOL_SATURATED'
@@ -82,7 +89,8 @@ const query = async (text, params = []) => {
 }
 
 // Log pool health every 5 minutes — detects connection exhaustion early.
-setInterval(() => {
+// unref'd like the cleanup timers below: it must not keep a process (or a test) alive.
+const _poolHealthInterval = setInterval(() => {
   if (!pool) return
   const { totalCount, idleCount, waitingCount } = pool
   if (waitingCount > 0 || totalCount >= (parseInt(process.env.PG_POOL_MAX || '20', 10) * 0.8)) {
@@ -94,6 +102,7 @@ setInterval(() => {
     }))
   }
 }, 5 * 60 * 1000)
+if (typeof _poolHealthInterval.unref === 'function') _poolHealthInterval.unref()
 
 // ── Expired token cleanup ─────────────────────────────────────────────────────
 // Runs once at startup (after a short delay) then every 6 hours.
@@ -429,4 +438,5 @@ module.exports = {
   getPool,
   query,
   initDb,
+  isSaturated,
 }

@@ -57,6 +57,7 @@ jobs:
           node --test tests/adminCompaniesList.test.js
           node --test tests/adminMfa.test.js
           node --test tests/totpStatus.test.js
+          node --test tests/dbCircuit.test.js
 
   test:
     name: Backend lint & health check
