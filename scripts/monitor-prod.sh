@@ -4,7 +4,10 @@ set -euo pipefail
 backend="${BACKEND_URL:-https://be-trusted-registry-production.up.railway.app}"
 backend="${backend%/}"
 max_ms="${MAX_HEALTH_MS:-1500}"
-run_stripe_check="${RUN_STRIPE_CHECK:-1}"
+# The Stripe check REGISTERS an account and a company: off by default, and refused against
+# production unless ALLOW_PROD_WRITES=1 (it used to fill the production registry with
+# "Monitor Bot" / "Monitor Co" rows).
+run_stripe_check="${RUN_STRIPE_CHECK:-0}"
 stripe_check_mode="${STRIPE_CHECK_MODE:-live}"
 curl_max_time="${CURL_MAX_TIME:-15}"
 curl_retry_count="${CURL_RETRY_COUNT:-2}"
@@ -132,6 +135,12 @@ if [[ "${business_http_code}" != "401" ]]; then
   exit 1
 fi
 echo "PASS: business metrics refuse anonymous callers"
+
+if [[ "${run_stripe_check}" == "1" && "${ALLOW_PROD_WRITES:-0}" != "1" ]] \
+   && [[ "${backend}" == *"api.mydd.work"* || "${backend}" == *"be-trusted-registry-production"* ]]; then
+    echo "SKIP: Stripe check creates accounts; refused against production (set ALLOW_PROD_WRITES=1 to force)"
+    run_stripe_check="0"
+fi
 
 if [[ "${run_stripe_check}" == "1" ]]; then
     echo "Running Stripe end-to-end check"
