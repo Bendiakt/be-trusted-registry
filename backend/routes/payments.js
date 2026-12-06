@@ -31,17 +31,7 @@ const getStripe = () => {
   return _stripe
 }
 
-const PLANS = {
-  level1: { name: 'B&E Level 1 — Document Verification',    price: 49900  }, // $499/year
-  level2: { name: 'B&E Level 2 — KYC Full Validation',      price: 99900  }, // $999/year
-  level3: { name: 'B&E Level 3 — Physical Site Inspection', price: 249900 }, // $2,499/year
-}
-
-// Trader Portal subscriptions — recurring
-const TRADER_PLANS = {
-  trader_monthly: { name: 'MyDD Trader Portal — Monthly', price: 4900,  interval: 'month' },
-  trader_annual:  { name: 'MyDD Trader Portal — Annual',  price: 49900, interval: 'year'  },
-}
+const { PLANS, TRADER_PLANS } = require('../lib/plans')
 
 router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSession), async (req, res) => {
   try {
