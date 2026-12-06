@@ -10,6 +10,7 @@ const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecisi
         sendMissionFeeReceipt, sendMissionCommissionEarned } = require('../lib/mailer')
 const { dispatchWebhook } = require('../lib/webhookDispatch')
 const { isBlockedCompany } = require('../lib/blocklist')
+const { refuseIfNotEligible } = require('../lib/certEligibility')
 
 const levelFromPlanId = (planId) => {
   const map = { level1: 1, level2: 2, level3: 3 }
@@ -49,7 +50,7 @@ router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSes
     if (!plan) return res.status(400).json({ error: 'Invalid plan' })
 
     // Resolve companyId from authenticated user (req.user set by auth middleware)
-    const companyResult = await query('SELECT id, name FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const companyResult = await query('SELECT * FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
     const userCompany = companyResult.rows[0]
     if (!userCompany) {
       return res.status(400).json({ error: 'Register your company profile before checkout' })
@@ -59,6 +60,8 @@ router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSes
     if (isBlockedCompany(userCompany.name)) {
       return res.status(403).json({ error: 'This company cannot be certified on this platform.' })
     }
+
+    if (await refuseIfNotEligible(res, userCompany)) return
 
     const resolvedCompanyId = String(userCompany.id)
 
@@ -1007,7 +1010,7 @@ router.post('/portal', auth, async (req, res) => {
 router.post('/renewal-checkout', auth, validate(schemas.renewalCheckout), async (req, res) => {
   try {
     const companyResult = await query(
-      'SELECT id, name FROM companies WHERE user_id = $1 LIMIT 1',
+      'SELECT * FROM companies WHERE user_id = $1 LIMIT 1',
       [req.user.id]
     )
     const company = companyResult.rows[0]
@@ -1016,6 +1019,8 @@ router.post('/renewal-checkout', auth, validate(schemas.renewalCheckout), async 
     if (isBlockedCompany(company.name)) {
       return res.status(403).json({ error: 'This company cannot be certified on this platform.' })
     }
+
+    if (await refuseIfNotEligible(res, company)) return
 
     // Find the most recent cert that is active or expired (reneweable)
     const certResult = await query(

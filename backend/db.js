@@ -198,6 +198,9 @@ const initDb = async () => {
 
   await query('ALTER TABLE users     ADD COLUMN IF NOT EXISTS last_login  TIMESTAMPTZ')
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS phone       TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS address     TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS city        TEXT')
     await query(`
       CREATE TABLE IF NOT EXISTS audit_log (
         id SERIAL PRIMARY KEY,

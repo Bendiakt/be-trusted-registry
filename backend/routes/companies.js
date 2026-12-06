@@ -6,13 +6,31 @@ const router    = express.Router()
 
 const { query }              = require('../db')
 const { auth }               = require('../lib/authUtils')
-const { mapCompanyRow }      = require('../lib/mappers')
+const { mapCompanyRow, mapPublicCompanyRow } = require('../lib/mappers')
 const { logAudit }           = require('../lib/audit')
 const { AUDIT }              = require('../lib/auditActions')
 const { checkFraud }         = require('../lib/fraudDetection')
 const { computeTrustScore }  = require('../lib/trustScore')
 const { validate, schemas }  = require('../lib/validators')
 const { sendDisputeSubmitted } = require('../lib/mailer')
+const { validateContact }    = require('../lib/companyContact')
+
+/**
+ * Merge the contact fields sent in the request with the stored company row and
+ * validate the result. Fields omitted from the request keep their stored value,
+ * so a partial update still has to leave a complete, valid contact block.
+ */
+function resolveContact (body, existing) {
+  const pick = (k) => (body[k] !== undefined && body[k] !== '' ? body[k] : existing?.[k])
+  return validateContact({
+    phone:   pick('phone'),
+    address: pick('address'),
+    city:    pick('city'),
+    country: pick('country'),
+  })
+}
+
+const contactError = (res, r) => res.status(400).json({ error: r.error, code: r.code, field: r.field })
 
 const publicReadLimiter = rateLimit({
   windowMs: 60 * 1000, max: 30,
@@ -67,7 +85,7 @@ router.get('/', auth, companyReadLimiter, async (req, res) => {
 
     const total = totalResult.rows[0]?.total || 0
     res.json({
-      data:       rowsResult.rows.map(mapCompanyRow),
+      data:       rowsResult.rows.map(req.user.role === 'admin' ? mapCompanyRow : mapPublicCompanyRow),
       pagination: { page, limit, total, pages: Math.max(Math.ceil(total / limit), 1) },
     })
   } catch (err) {
@@ -139,7 +157,7 @@ router.patch('/me', auth, companyWriteLimiter, validate(schemas.updateCompany), 
   try {
     if (req.user.role !== 'company') return res.status(403).json({ error: 'Only company accounts can update their profile.' })
 
-    const { companyName, country, sector, website } = req.body
+    const { companyName, sector, website } = req.body
 
     let cleanWebsite = null
     if (website) {
@@ -150,20 +168,28 @@ router.patch('/me', auth, companyWriteLimiter, validate(schemas.updateCompany), 
       cleanWebsite = w || null
     }
 
+    const existingRes = await query('SELECT phone, address, city, country FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const contact     = resolveContact(req.body, existingRes.rows[0])
+    if (!contact.ok) return contactError(res, contact)
+    const { phone, address, city, country } = contact.value
+
     // Upsert: update if company exists, insert if not
     const result = await query(
-      `INSERT INTO companies (user_id, name, company_name, industry, sector, country, website, status, certification_level)
-         VALUES ($1, $2, $2, $3, $3, $4, $5, 'pending', 0)
+      `INSERT INTO companies (user_id, name, company_name, industry, sector, country, website, phone, address, city, status, certification_level)
+         VALUES ($1, $2, $2, $3, $3, $4, $5, $6, $7, $8, 'pending', 0)
        ON CONFLICT (user_id) DO UPDATE
          SET company_name = COALESCE($2, companies.company_name),
              name         = COALESCE($2, companies.name),
              sector       = COALESCE($3, companies.sector),
              industry     = COALESCE($3, companies.industry),
-             country      = COALESCE($4, companies.country),
+             country      = $4,
              website      = COALESCE($5, companies.website),
+             phone        = $6,
+             address      = $7,
+             city         = $8,
              updated_at   = NOW()
        RETURNING *`,
-      [req.user.id, companyName || null, sector || null, country || null, cleanWebsite],
+      [req.user.id, companyName || null, sector || null, country, cleanWebsite, phone, address, city],
     )
 
     // Also update the user.name to match company name if provided
@@ -195,7 +221,7 @@ router.get('/mine', auth, companyReadLimiter, async (req, res) => {
 // ── POST /api/companies/register — create or update company profile ───────────
 router.post('/register', auth, companyWriteLimiter, validate(schemas.createCompany), async (req, res) => {
   try {
-    const { name, industry, sector, country, description, website } = req.body
+    const { name, industry, sector, description, website } = req.body
     if (!name) return res.status(400).json({ error: 'Company name is required' })
 
     const userVerifyRow = await query('SELECT email_verified FROM users WHERE id = $1 LIMIT 1', [req.user.id])
@@ -218,20 +244,26 @@ router.post('/register', auth, companyWriteLimiter, validate(schemas.createCompa
       cleanWebsite = w || null
     }
 
+    const existingRes = await query('SELECT phone, address, city, country FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const contact     = resolveContact(req.body, existingRes.rows[0])
+    if (!contact.ok) return contactError(res, contact)
+
     const result = await query(
-      `INSERT INTO companies (user_id, name, company_name, industry, sector, country, description, website, status, certification_level)
-       VALUES ($1, $2, $2, $3, $4, $5, $6, $7, 'pending', 0)
+      `INSERT INTO companies (user_id, name, company_name, industry, sector, country, description, website, phone, address, city, status, certification_level)
+       VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', 0)
        ON CONFLICT (user_id) DO UPDATE SET
          name = EXCLUDED.name, company_name = EXCLUDED.company_name,
          industry = EXCLUDED.industry, sector = EXCLUDED.sector,
          country = EXCLUDED.country, description = EXCLUDED.description,
-         website = EXCLUDED.website, updated_at = NOW()
+         website = EXCLUDED.website, phone = EXCLUDED.phone,
+         address = EXCLUDED.address, city = EXCLUDED.city, updated_at = NOW()
        RETURNING *`,
-      [req.user.id, companyName, cleanIndustry, cleanSector, clean(country), clean(description, 2000), cleanWebsite],
+      [req.user.id, companyName, cleanIndustry, cleanSector, contact.value.country, clean(description, 2000), cleanWebsite,
+       contact.value.phone, contact.value.address, contact.value.city],
     )
 
     res.json({ company: mapCompanyRow(result.rows[0]) })
-    logAudit(req.user.id, 'company_profile_update', 'companies', req.ip, { name, industry: cleanIndustry, sector: cleanSector, country })
+    logAudit(req.user.id, 'company_profile_update', 'companies', req.ip, { name, industry: cleanIndustry, sector: cleanSector, country: contact.value.country })
     checkFraud({ userId: req.user.id, email: req.user.email, ip: req.ip, action: 'company_profile_update', companyId: result.rows[0].id }).catch(() => {})
     computeTrustScore(req.user.id).catch(() => {})
   } catch (err) {
@@ -243,7 +275,7 @@ router.post('/register', auth, companyWriteLimiter, validate(schemas.createCompa
 // ── POST /api/companies/apply — legacy endpoint ───────────────────────────────
 router.post('/apply', auth, companyWriteLimiter, validate(schemas.updateCompany), async (req, res) => {
   try {
-    const { companyName, country, sector, website } = req.body
+    const { companyName, sector, website } = req.body
 
     const userVerifyRow = await query('SELECT email_verified FROM users WHERE id = $1 LIMIT 1', [req.user.id])
     if (!userVerifyRow.rows[0]?.email_verified) {
@@ -260,10 +292,14 @@ router.post('/apply', auth, companyWriteLimiter, validate(schemas.updateCompany)
       applyWebsite = w || null
     }
 
+    const contact = resolveContact(req.body, null)
+    if (!contact.ok) return contactError(res, contact)
+
     const result = await query(
-      `INSERT INTO companies (user_id, name, company_name, industry, sector, country, website, status, certification_level)
-       VALUES ($1, $2, $2, $3, $3, $4, $5, 'pending', 0) RETURNING *`,
-      [req.user.id, companyName || null, sector || null, country || null, applyWebsite],
+      `INSERT INTO companies (user_id, name, company_name, industry, sector, country, website, phone, address, city, status, certification_level)
+       VALUES ($1, $2, $2, $3, $3, $4, $5, $6, $7, $8, 'pending', 0) RETURNING *`,
+      [req.user.id, companyName || null, sector || null, contact.value.country, applyWebsite,
+       contact.value.phone, contact.value.address, contact.value.city],
     )
     res.json(mapCompanyRow(result.rows[0]))
   } catch (err) {
@@ -279,7 +315,7 @@ router.get('/verify/:id', publicReadLimiter, async (req, res) => {
     if (Number.isNaN(companyId)) return res.status(400).json({ error: 'Invalid company id' })
 
     const result  = await query('SELECT * FROM companies WHERE id = $1 LIMIT 1', [companyId])
-    const company = mapCompanyRow(result.rows[0])
+    const company = mapPublicCompanyRow(result.rows[0])
     if (!company) return res.status(404).json({ error: 'Company not found' })
 
     let certInfo = null

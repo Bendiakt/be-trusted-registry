@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api, { wsUrl } from '../lib/api'
+import CompanyContactFields from '../components/CompanyContactFields'
+import { contactError, contactErrorMessage } from '../lib/companyContact'
 import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
@@ -450,7 +452,13 @@ export default function Dashboard() {
       const res = await api.post('/api/payments/create-checkout-session', { planId })
       window.location.href = res.data.url
     } catch (err) {
-      setPaymentError(err.response?.data?.error || 'Payment initialization failed. Please try again.')
+      const data = err.response?.data
+      if (data?.code === 'COMPANY_CONTACT_INCOMPLETE') {
+        setPaymentError(contactErrorMessage(t, data.code, data.error))
+        setTab('settings')
+      } else {
+        setPaymentError(data?.error || 'Payment initialization failed. Please try again.')
+      }
     } finally {
       setCheckoutPlanId('')
     }
@@ -543,6 +551,16 @@ export default function Dashboard() {
         {/* ── Email verification banner ─────────────────────────────────────── */}
         {user && user.emailVerified === false && (
           <EmailVerifyBanner t={t} />
+        )}
+
+        {/* ── Company contact incomplete (phone / address / city required) ─── */}
+        {company && contactError(company) && (
+          <div data-testid="contact-incomplete-banner" style={{ margin: '0 0 1rem', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.875rem', background: 'rgba(201,168,76,0.1)', border: '1px solid rgba(201,168,76,0.35)', color: '#C9A84C', display: 'flex', gap: '1rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <span>{t('company_contact.incomplete_banner')}</span>
+            <button type="button" onClick={() => setTab('settings')} style={{ ...G.outlineBtn, padding: '0.35rem 0.9rem', fontSize: '0.8rem' }}>
+              {t('company_contact.incomplete_cta')}
+            </button>
+          </div>
         )}
 
         <div style={G.tabs} className="scroll-x">
@@ -1264,33 +1282,45 @@ function ProfileSettingsTab({ company, G, t, onSaved }) {
   const [form, setForm] = useState({
     companyName: company?.companyName || company?.name || '',
     sector:      company?.sector      || '',
-    country:     company?.country     || '',
+    country:     /^[A-Z]{2}$/.test(company?.country || '') ? company.country : '',
     website:     company?.website     || '',
+    phone:       company?.phone       || '',
+    address:     company?.address     || '',
+    city:        company?.city        || '',
   })
   const [saving, setSaving]   = useState(false)
   const [success, setSuccess] = useState(false)
   const [errMsg, setErrMsg]   = useState('')
+  const [errField, setErrField] = useState(null)
 
   // Re-sync when company prop updates (e.g. after a parent re-fetch)
   useEffect(() => {
     setForm({
       companyName: company?.companyName || company?.name || '',
       sector:      company?.sector      || '',
-      country:     company?.country     || '',
+      country:     /^[A-Z]{2}$/.test(company?.country || '') ? company.country : '',
       website:     company?.website     || '',
+      phone:       company?.phone       || '',
+      address:     company?.address     || '',
+      city:        company?.city        || '',
     })
   }, [company?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setSaving(true); setErrMsg(''); setSuccess(false)
+    setErrMsg(''); setSuccess(false); setErrField(null)
+    const ce = contactError(form)
+    if (ce) { setErrMsg(contactErrorMessage(t, ce.code)); setErrField(ce.field); return }
+    setSaving(true)
     try {
       const res = await api.patch('/api/companies/me', form)
       onSaved(res.data.company)
       setSuccess(true)
       setTimeout(() => setSuccess(false), 3000)
     } catch (err) {
-      setErrMsg(err.response?.data?.error || t('dashboard.settings.save_error', 'Save failed.'))
+      const data = err.response?.data
+      setErrMsg(data?.code ? contactErrorMessage(t, data.code, data.error) : (data?.error || t('dashboard.settings.save_error', 'Save failed.')))
+      setErrField(data?.field || null)
     } finally { setSaving(false) }
   }
 
@@ -1340,17 +1370,15 @@ function ProfileSettingsTab({ company, G, t, onSaved }) {
               data-testid="settings-sector"
             />
           </div>
-          <div>
-            <label style={S.lbl}>{t('dashboard.settings.country', 'Country')}</label>
-            <input
-              style={S.inp}
-              placeholder={t('dashboard.settings.country_placeholder', 'e.g. France')}
-              value={form.country}
-              onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
-              data-testid="settings-country"
-            />
-          </div>
         </div>
+
+        <CompanyContactFields
+          idPrefix="settings"
+          value={form}
+          onChange={patch => setForm(f => ({ ...f, ...patch }))}
+          styles={{ label: S.lbl, input: S.inp, select: S.inp, row: S.grid }}
+          fieldError={errField}
+        />
 
         <label style={S.lbl}>{t('dashboard.settings.website', 'Website')}</label>
         <input
@@ -1381,22 +1409,31 @@ function RegisterCompanyForm({ company, onSaved, onError }) {
   const [form, setForm] = useState({
     name:        company?.companyName  || company?.name        || '',
     sector:      company?.sector       || company?.industry    || '',
-    country:     company?.country      || '',
+    country:     /^[A-Z]{2}$/.test(company?.country || '') ? company.country : '',
     description: company?.description  || '',
     website:     company?.website      || '',
+    phone:       company?.phone        || '',
+    address:     company?.address      || '',
+    city:        company?.city         || '',
   })
   const [saving, setSaving] = useState(false)
   const [errMsg, setErrMsg] = useState('')
+  const [errField, setErrField] = useState(null)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setSaving(true); setErrMsg('')
+    setErrMsg(''); setErrField(null)
+    const ce = contactError(form)
+    if (ce) { setErrMsg(contactErrorMessage(t, ce.code)); setErrField(ce.field); return }
+    setSaving(true)
     try {
       const res = await api.post('/api/companies/register', form)
       onSaved(res.data.company)
     } catch (err) {
-      const msg = err.response?.data?.error || 'Save failed'
+      const data = err.response?.data
+      const msg  = data?.code ? contactErrorMessage(t, data.code, data.error) : (data?.error || 'Save failed')
       setErrMsg(msg)
+      setErrField(data?.field || null)
       if (onError) onError(msg)
     } finally { setSaving(false) }
   }
@@ -1426,11 +1463,15 @@ function RegisterCompanyForm({ company, onSaved, onError }) {
             <label style={G.lbl}>{t('dashboard.company_form.sector')}</label>
             <input style={G.inp} placeholder={t('dashboard.company_form.sector_placeholder')} value={form.sector} onChange={e => setForm({ ...form, sector: e.target.value })} />
           </div>
-          <div>
-            <label style={G.lbl}>{t('dashboard.company_form.country')}</label>
-            <input style={G.inp} placeholder={t('dashboard.company_form.country_placeholder')} value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} />
-          </div>
         </div>
+
+        <CompanyContactFields
+          idPrefix="company"
+          value={form}
+          onChange={patch => setForm(f => ({ ...f, ...patch }))}
+          styles={{ label: G.lbl, input: G.inp, select: G.inp, row: G.grid }}
+          fieldError={errField}
+        />
 
         <label style={G.lbl}>{t('dashboard.company_form.website')}</label>
         <input style={G.inp} type="url" placeholder="https://" value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} />

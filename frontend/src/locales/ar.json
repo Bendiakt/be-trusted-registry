@@ -806,5 +806,29 @@
     "doc_privacy": "سياسة الخصوصية",
     "doc_registry": "السجل العام للشركات المعتمدة",
     "back_home": "الرئيسية"
+  },
+  "company_contact": {
+    "country": "الدولة",
+    "country_placeholder": "اختر دولة",
+    "phone": "هاتف الشركة",
+    "phone_placeholder": "مثال: 04 331 8842",
+    "address": "العنوان",
+    "address_placeholder": "الرقم، الشارع، المبنى، المكتب",
+    "city": "المدينة",
+    "city_placeholder": "مثال: دبي",
+    "incomplete_banner": "أضف هاتف شركتك وعنوانها ومدينتها: هذه البيانات مطلوبة لطلب الشهادة.",
+    "incomplete_cta": "أكمل الآن",
+    "errors": {
+      "COUNTRY_INVALID": "اختر دولة شركتك.",
+      "PHONE_REQUIRED": "رقم الهاتف مطلوب.",
+      "PHONE_INVALID": "رقم الهاتف غير صالح.",
+      "PHONE_COUNTRY_MISMATCH": "رمز الدولة في الرقم لا يطابق دولة الشركة.",
+      "PHONE_TYPE_REFUSED": "لا تُقبل الأرقام ذات التعرفة المميزة أو المشتركة أو الشخصية.",
+      "PHONE_LOOKS_FAKE": "يبدو أن هذا الرقم غير حقيقي. أدخل رقم الشركة.",
+      "ADDRESS_REQUIRED": "العنوان مطلوب.",
+      "CITY_REQUIRED": "المدينة مطلوبة.",
+      "COMPANY_CONTACT_INCOMPLETE": "أكمل هاتف الشركة وعنوانها ومدينتها ودولتها قبل طلب الشهادة.",
+      "GENERIC": "بيانات الاتصال غير صالحة."
+    }
   }
 }

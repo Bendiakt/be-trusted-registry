@@ -74,11 +74,11 @@ test.describe('Company — registration form', () => {
       await nameInput.fill('My New Company')
     }
 
-    // Country is the third input (after name, sector) — fill if present
-    const countryInput = formInputs.nth(2)
-    if (await countryInput.isVisible()) {
-      await countryInput.fill('France')
-    }
+    // Contact block (required): country select, phone matching its dial code, address, city
+    await page.getByTestId('company-country').selectOption('FR')
+    await page.getByTestId('company-phone').fill('01 45 67 89 21')
+    await page.getByTestId('company-address').fill('12 rue de la Paix')
+    await page.getByTestId('company-city').fill('Paris')
 
     // Submit — use type="submit" so we don't accidentally click a tab button
     const submitBtn = page.locator('form button[type="submit"]').first()
@@ -109,7 +109,7 @@ test.describe('Company — onboarding wizard', () => {
         await route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({
-            company: { id: 10, companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', website: '' },
+            company: { id: 10, companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris', website: '' },
             user: { id: 1, name: 'Acme Corp', email: 'alice@acme.com', role: 'company' },
           }),
         })
@@ -517,7 +517,7 @@ test.describe('Company — settings tab', () => {
       return route.fulfill({
         status: 200, contentType: 'application/json',
         body: JSON.stringify({
-          company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', status: 'active', certificationLevel: 2 },
+          company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris', status: 'active', certificationLevel: 2 },
           user: { id: 1, name: 'Test User', email: 'test@example.com', role: 'company' },
         }),
       })
@@ -529,7 +529,7 @@ test.describe('Company — settings tab', () => {
 
     await page.getByTestId('settings-company-name').fill('New Name')
     await page.getByTestId('settings-sector').fill('Technology')
-    await page.getByTestId('settings-country').fill('DE')
+    await page.getByTestId('settings-phone').fill('01 45 67 89 21')
     await page.getByTestId('settings-save-btn').click()
 
     await expect(async () => {
@@ -544,14 +544,14 @@ test.describe('Company — settings tab', () => {
         return route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({
-            company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', status: 'active', certificationLevel: 2 },
+            company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris', status: 'active', certificationLevel: 2 },
           }),
         })
       }
       return route.fulfill({
         status: 200, contentType: 'application/json',
         body: JSON.stringify({
-          company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', status: 'active', certificationLevel: 2 },
+          company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris', status: 'active', certificationLevel: 2 },
           user: { id: 1, name: 'Test User', email: 'test@example.com', role: 'company' },
         }),
       })
@@ -578,7 +578,7 @@ test.describe('Company — settings tab', () => {
       return route.fulfill({
         status: 200, contentType: 'application/json',
         body: JSON.stringify({
-          company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', status: 'active', certificationLevel: 2 },
+          company: { id: 10, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris', status: 'active', certificationLevel: 2 },
           user: { id: 1, name: 'Test User', email: 'test@example.com', role: 'company' },
         }),
       })

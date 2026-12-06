@@ -12,6 +12,9 @@ const mapCompanyRow = (row) => {
     country:         row.country,
     description:     row.description,
     website:         row.website,
+    phone:           row.phone   || null,
+    address:         row.address || null,
+    city:            row.city    || null,
     status:          row.status,
     certificationLevel: row.certification_level || 0,
     level:           row.certification_level || 0,
@@ -43,4 +46,13 @@ const mapMissionRow = (row) => {
   }
 }
 
-module.exports = { mapCompanyRow, mapMissionRow }
+/** Public view of a company: never exposes the phone number or street address. */
+const mapPublicCompanyRow = (row) => {
+  const c = mapCompanyRow(row)
+  if (!c) return null
+  delete c.phone
+  delete c.address
+  return c
+}
+
+module.exports = { mapCompanyRow, mapPublicCompanyRow, mapMissionRow }

@@ -5,7 +5,8 @@
  * have not yet completed their profile.
  *
  * Steps:
- *  1. Company profile (name, sector, country, website)
+ *  1. Company profile (name, sector, website + required country, phone,
+ *     address, city — phone must match the country's dial code)
  *  2. Document checklist (informational — links to Dashboard docs tab)
  *  3. Choose certification level + CTA
  *
@@ -17,6 +18,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
 import { getSession } from '../lib/session'
+import CompanyContactFields from '../components/CompanyContactFields'
+import { contactError, contactErrorMessage } from '../lib/companyContact'
 
 const ONBOARDING_KEY = 'mydd_onboarding_done'
 
@@ -25,21 +28,6 @@ const SECTORS = [
   'Trade Finance', 'Construction', 'Energy', 'Healthcare',
   'Retail', 'Services', 'Other',
 ]
-
-const COUNTRIES = [
-  'AE', 'FR', 'DE', 'GB', 'US', 'CN', 'IN', 'BR', 'NG', 'ZA',
-  'MA', 'EG', 'SN', 'CI', 'GH', 'KE', 'TN', 'DZ', 'SG', 'HK',
-  'TR', 'PK', 'BD', 'TH', 'VN', 'ID', 'PH', 'MX', 'AR', 'CO',
-]
-
-const COUNTRY_NAMES = {
-  AE:'United Arab Emirates', FR:'France', DE:'Germany', GB:'United Kingdom',
-  US:'United States', CN:'China', IN:'India', BR:'Brazil', NG:'Nigeria',
-  ZA:'South Africa', MA:'Morocco', EG:'Egypt', SN:'Senegal', CI:"Côte d'Ivoire",
-  GH:'Ghana', KE:'Kenya', TN:'Tunisia', DZ:'Algeria', SG:'Singapore', HK:'Hong Kong',
-  TR:'Turkey', PK:'Pakistan', BD:'Bangladesh', TH:'Thailand', VN:'Vietnam',
-  ID:'Indonesia', PH:'Philippines', MX:'Mexico', AR:'Argentina', CO:'Colombia',
-}
 
 const LEVEL_INFO = [
   { n: 1, label: 'Bronze · Level 1', color: '#CD7F32', bg: 'rgba(205,127,50,0.08)', border: 'rgba(205,127,50,0.3)',
@@ -68,8 +56,9 @@ export default function Onboarding() {
   const [step, setStep] = useState(1)
   const [saving, setSaving] = useState(false)
   const [error, setError]   = useState('')
+  const [errorField, setErrorField] = useState(null)
   const [profile, setProfile] = useState({
-    name: '', sector: '', country: '', website: '',
+    name: '', sector: '', country: '', website: '', phone: '', address: '', city: '',
   })
   const [chosenLevel, setChosenLevel] = useState(null)
 
@@ -86,8 +75,11 @@ export default function Onboarding() {
       if (c) setProfile(p => ({
         name:    c.companyName || c.name || p.name,
         sector:  c.sector  || '',
-        country: c.country || '',
+        country: /^[A-Z]{2}$/.test(c.country || '') ? c.country : '',
         website: c.website || '',
+        phone:   c.phone   || '',
+        address: c.address || '',
+        city:    c.city    || '',
       }))
     }).catch(() => {})
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,18 +88,28 @@ export default function Onboarding() {
 
   // Step 1 save
   const saveProfile = async () => {
-    if (!profile.name.trim()) { setError(t('onboarding.error_name_required')); return }
-    setSaving(true); setError('')
+    if (!profile.name.trim()) { setError(t('onboarding.error_name_required')); setErrorField('name'); return }
+    const ce = contactError(profile)
+    if (ce) { setError(contactErrorMessage(t, ce.code)); setErrorField(ce.field); return }
+    setSaving(true); setError(''); setErrorField(null)
     try {
       await api.patch('/api/companies/me', {
         companyName: profile.name.trim(),
         sector:      profile.sector,
         country:     profile.country,
         website:     profile.website.trim(),
+        phone:       profile.phone.trim(),
+        address:     profile.address.trim(),
+        city:        profile.city.trim(),
       })
       setStep(2)
-    } catch {
-      setError(t('onboarding.error_save_failed'))
+    } catch (err) {
+      const data = err?.response?.data
+      if (data?.code) {
+        setError(contactErrorMessage(t, data.code, data.error)); setErrorField(data.field || null)
+      } else {
+        setError(data?.error || t('onboarding.error_save_failed'))
+      }
     } finally {
       setSaving(false)
     }
@@ -191,24 +193,22 @@ export default function Onboarding() {
                   placeholder={t('onboarding.placeholder_name')} />
               </div>
 
-              <div style={G.row}>
-                <div>
-                  <label style={G.label} htmlFor="ob-sector">{t('onboarding.label_sector')}</label>
-                  <select id="ob-sector" style={G.select} value={profile.sector}
-                    onChange={e => setProfile(p => ({ ...p, sector: e.target.value }))}>
-                    <option value="">{t('onboarding.placeholder_sector')}</option>
-                    {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={G.label} htmlFor="ob-country">{t('onboarding.label_country')}</label>
-                  <select id="ob-country" style={G.select} value={profile.country}
-                    onChange={e => setProfile(p => ({ ...p, country: e.target.value }))}>
-                    <option value="">{t('onboarding.placeholder_country')}</option>
-                    {COUNTRIES.map(c => <option key={c} value={c}>{COUNTRY_NAMES[c] || c}</option>)}
-                  </select>
-                </div>
+              <div>
+                <label style={G.label} htmlFor="ob-sector">{t('onboarding.label_sector')}</label>
+                <select id="ob-sector" style={G.select} value={profile.sector}
+                  onChange={e => setProfile(p => ({ ...p, sector: e.target.value }))}>
+                  <option value="">{t('onboarding.placeholder_sector')}</option>
+                  {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
               </div>
+
+              <CompanyContactFields
+                idPrefix="ob"
+                value={profile}
+                onChange={patch => setProfile(p => ({ ...p, ...patch }))}
+                styles={{ label: G.label, input: G.input, select: G.select, row: G.row }}
+                fieldError={errorField}
+              />
 
               <div>
                 <label style={G.label} htmlFor="ob-website">{t('onboarding.label_website')}</label>
