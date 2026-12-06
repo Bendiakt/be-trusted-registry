@@ -529,11 +529,11 @@
     },
     "map": {
       "located": "Located",
-      "pending": "Pending (Google unavailable)",
+      "pending": "Pending (geolocation unavailable)",
       "not_located": "Not located",
-      "no_key": "Browser Google Maps key not configured (VITE_GOOGLE_MAPS_BROWSER_KEY): showing a list instead of the map.",
+      "no_key": "Browser Geoapify key not configured (VITE_GEOAPIFY_BROWSER_KEY): showing a list instead of the map.",
       "load_error": "Could not load located companies.",
-      "maps_error": "Google Maps failed to load (key or restrictions)."
+      "maps_error": "The map failed to load (Geoapify key or restrictions)."
     }
   },
   "not_found": {

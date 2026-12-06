@@ -529,11 +529,11 @@
     },
     "map": {
       "located": "已定位",
-      "pending": "待定位（Google 不可用）",
+      "pending": "待处理（定位服务不可用）",
       "not_located": "未定位",
-      "no_key": "未配置浏览器 Google Maps 密钥（VITE_GOOGLE_MAPS_BROWSER_KEY）：以列表代替地图显示。",
+      "no_key": "未配置浏览器 Geoapify 密钥（VITE_GEOAPIFY_BROWSER_KEY）：以列表代替地图显示。",
       "load_error": "无法加载已定位的公司。",
-      "maps_error": "Google Maps 加载失败（密钥或限制）。"
+      "maps_error": "地图加载失败（Geoapify 密钥或限制）。"
     }
   },
   "metrics": {
