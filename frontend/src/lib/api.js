@@ -14,6 +14,11 @@ export function wsUrl (path, { base = baseURL, location = window.location } = {}
   return `${proto}//${location.host}${path}`
 }
 
+/** Absolute URL of an API path, for resources the browser loads directly (e.g. map tiles). */
+export function apiUrl (path, { base = baseURL } = {}) {
+  return base.replace(/\/+$/, '') + path
+}
+
 // ── Axios instance — cookies sent automatically via withCredentials ───────────
 // httpOnly cookies (token, refresh_token) are managed by the browser.
 // The frontend never reads or writes them — they are invisible to JS.

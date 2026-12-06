@@ -46,7 +46,7 @@
          worker-src:  Sentry Replay compresses in a blob: worker
          img-src:     self + data URIs (inline SVGs) + HTTPS for OG/partner logos
          style-src:   unsafe-inline needed for Tailwind JIT-injected styles
-         admin company map: Leaflet is bundled; Geoapify tiles load as https: images
+         admin company map: Leaflet is bundled; tiles load as https: images from api.mydd.work (proxied, no key in the browser)
     -->
     <meta http-equiv="Content-Security-Policy"
       content="default-src 'self';
