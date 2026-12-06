@@ -543,6 +543,21 @@
       "not_located": "Non localisées",
       "load_error": "Impossible de charger les entreprises localisées.",
       "maps_error": "La carte n'a pas pu se charger."
+    },
+    "twofa": {
+      "title": "Authentification à deux facteurs requise",
+      "required": "Les actions d'administration (validations, suspensions, rôles…) sont bloquées tant que la 2FA n'est pas activée sur ce compte.",
+      "start": "Activer la 2FA",
+      "loading": "Patientez…",
+      "scan": "Scannez ce QR code avec votre application d'authentification (Google Authenticator, 1Password, Authy…).",
+      "qr_alt": "QR code d'activation 2FA",
+      "manual_key": "Ou saisissez cette clé manuellement :",
+      "code_label": "Code à 6 chiffres affiché par l'application",
+      "confirm": "Confirmer et activer",
+      "code_format": "Saisissez les 6 chiffres du code.",
+      "invalid_code": "Code invalide. Vérifiez l'heure de votre téléphone et réessayez.",
+      "setup_error": "Impossible de préparer la 2FA. Réessayez.",
+      "enabled": "2FA activée. Elle sera demandée à chaque connexion."
     }
   },
   "metrics": {

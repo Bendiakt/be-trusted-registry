@@ -543,6 +543,21 @@
       "not_located": "Not located",
       "load_error": "Could not load located companies.",
       "maps_error": "The map failed to load."
+    },
+    "twofa": {
+      "title": "Two-factor authentication required",
+      "required": "Admin actions (validations, suspensions, roles…) are blocked until 2FA is enabled on this account.",
+      "start": "Enable 2FA",
+      "loading": "Please wait…",
+      "scan": "Scan this QR code with your authenticator app (Google Authenticator, 1Password, Authy…).",
+      "qr_alt": "2FA activation QR code",
+      "manual_key": "Or enter this key manually:",
+      "code_label": "6-digit code shown in the app",
+      "confirm": "Confirm and enable",
+      "code_format": "Enter the 6 digits of the code.",
+      "invalid_code": "Invalid code. Check your phone's clock and try again.",
+      "setup_error": "Could not prepare 2FA. Please try again.",
+      "enabled": "2FA enabled. It will be required at every sign-in."
     }
   },
   "not_found": {

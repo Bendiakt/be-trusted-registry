@@ -7,6 +7,7 @@ import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import MetricsDashboard from '../components/MetricsDashboard'
 import LiveTestPaymentCard from '../components/LiveTestPaymentCard'
+import AdminTwoFactor from '../components/AdminTwoFactor'
 
 export default function AdminPanel() {
   const { t } = useTranslation()
@@ -532,6 +533,9 @@ export default function AdminPanel() {
             }}>{label}</button>
           ))}
         </div>
+
+        {/* Shown on every tab until 2FA is on: admin write routes require it */}
+        <AdminTwoFactor />
 
         {/* Business metrics (admin-only: includes revenue) */}
         {tab === 'map' && <CompanyMap />}
