@@ -471,7 +471,14 @@
       "suspend_title": "Suspend company",
       "suspend_confirm": "You are about to suspend",
       "suspend_reason_placeholder": "Reason for suspension (optional)",
-      "confirm_suspend": "Confirm Suspension"
+      "confirm_suspend": "Confirm Suspension",
+      "domain_override": "Domain exception",
+      "domain_override_active": "Domain exception active",
+      "domain_override_title": "Exception to the professional-domain rule",
+      "domain_override_body": "Allow certification despite the email / website rule for",
+      "domain_override_placeholder": "Reason (min. 10 characters), e.g. subsidiary using the group domain",
+      "domain_override_save": "Save exception",
+      "domain_override_error": "Could not save the exception."
     },
     "missions": {
       "title": "PAC Missions",
@@ -829,6 +836,23 @@
       "CITY_REQUIRED": "City is required.",
       "COMPANY_CONTACT_INCOMPLETE": "Complete the company phone, address, city and country before requesting a certification.",
       "GENERIC": "Invalid contact details."
+    }
+  },
+  "certification_rules": {
+    "onboarding_notice": "Certification requires an email and a website on your company's own domain (e.g. contact@yourcompany.com and yourcompany.com). Gmail, Outlook, Yahoo, etc. addresses are not accepted.",
+    "free_email_warning": "Your account uses a {{domain}} address. To be certified, create an account with your company email.",
+    "domain_mismatch_warning": "The website must be on the same domain as your email ({{domain}}).",
+    "free_email_banner": "Your account uses a {{domain}} address: certification requires an email on your company's domain. Contact support to change the account email.",
+    "errors": {
+      "EMAIL_FREE_PROVIDER": "Certification requires an email on your company's domain (not Gmail, Outlook, Yahoo…).",
+      "EMAIL_DOMAIN_INVALID": "The account email address is not valid.",
+      "WEBSITE_REQUIRED": "Add the company website, on the same domain as your email.",
+      "WEBSITE_INVALID": "The website must be a valid http(s) address.",
+      "DOMAIN_MISMATCH": "The website must be on the same domain as your email.",
+      "DOMAIN_NO_MX": "This domain does not receive email (no MX record).",
+      "DOMAIN_CHECK_UNAVAILABLE": "Domain check temporarily unavailable. Please retry in a minute.",
+      "WEBSITE_UNREACHABLE": "Your website could not be reached.",
+      "WEBSITE_REDIRECTS_ELSEWHERE": "Your website redirects to another domain."
     }
   }
 }

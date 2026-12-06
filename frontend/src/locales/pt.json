@@ -471,7 +471,14 @@
       "suspend_title": "Suspend company",
       "suspend_confirm": "You are about to suspend",
       "suspend_reason_placeholder": "Reason for suspension (optional)",
-      "confirm_suspend": "Confirm Suspension"
+      "confirm_suspend": "Confirm Suspension",
+      "domain_override": "Exceção de domínio",
+      "domain_override_active": "Exceção de domínio ativa",
+      "domain_override_title": "Exceção à regra do domínio profissional",
+      "domain_override_body": "Permitir a certificação apesar da regra e-mail / site para",
+      "domain_override_placeholder": "Motivo (mín. 10 caracteres), ex. filial que usa o domínio do grupo",
+      "domain_override_save": "Guardar exceção",
+      "domain_override_error": "Não foi possível guardar a exceção."
     },
     "missions": {
       "title": "Missões PAC",
@@ -829,6 +836,23 @@
       "CITY_REQUIRED": "A cidade é obrigatória.",
       "COMPANY_CONTACT_INCOMPLETE": "Complete o telefone, o endereço, a cidade e o país da empresa antes de solicitar uma certificação.",
       "GENERIC": "Dados de contacto inválidos."
+    }
+  },
+  "certification_rules": {
+    "onboarding_notice": "A certificação exige um e-mail e um site no domínio próprio da sua empresa (ex. contacto@suaempresa.com e suaempresa.com). Endereços Gmail, Outlook, Yahoo, etc. não são aceites.",
+    "free_email_warning": "A sua conta usa um endereço {{domain}}. Para ser certificado, crie uma conta com o e-mail da empresa.",
+    "domain_mismatch_warning": "O site deve estar no mesmo domínio que o seu e-mail ({{domain}}).",
+    "free_email_banner": "A sua conta usa um endereço {{domain}}: a certificação exige um e-mail no domínio da sua empresa. Contacte o suporte para alterar o e-mail da conta.",
+    "errors": {
+      "EMAIL_FREE_PROVIDER": "A certificação exige um e-mail no domínio da sua empresa (não Gmail, Outlook, Yahoo…).",
+      "EMAIL_DOMAIN_INVALID": "O e-mail da conta não é válido.",
+      "WEBSITE_REQUIRED": "Adicione o site da empresa, no mesmo domínio que o seu e-mail.",
+      "WEBSITE_INVALID": "O site deve ser um endereço http(s) válido.",
+      "DOMAIN_MISMATCH": "O site deve estar no mesmo domínio que o seu e-mail.",
+      "DOMAIN_NO_MX": "Este domínio não recebe e-mails (sem registo MX).",
+      "DOMAIN_CHECK_UNAVAILABLE": "Verificação do domínio indisponível. Tente novamente dentro de um minuto.",
+      "WEBSITE_UNREACHABLE": "Não foi possível aceder ao seu site.",
+      "WEBSITE_REDIRECTS_ELSEWHERE": "O seu site redireciona para outro domínio."
     }
   }
 }

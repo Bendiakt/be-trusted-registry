@@ -265,6 +265,56 @@ describe('AdminPanel — Companies tab', () => {
   })
 })
 
+describe('AdminPanel — professional-domain exception', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  async function openCompanies (companies = COMPANIES_DATA) {
+    mockAdminFull({ companies })
+    render(<AdminPanel />)
+    await waitFor(() => screen.getByText('admin.title'))
+    fireEvent.click(screen.getByText('admin.tabs.companies'))
+    await waitFor(() => screen.getByText('Acme Corp'))
+  }
+
+  it('requires a reason of at least 10 characters before saving', async () => {
+    await openCompanies()
+    fireEvent.click(screen.getByTestId('domain-override-open-1'))
+    const save = screen.getByTestId('domain-override-save')
+    fireEvent.change(screen.getByTestId('domain-override-reason'), { target: { value: 'too short' } })
+    expect(save).toBeDisabled()
+    fireEvent.change(screen.getByTestId('domain-override-reason'), { target: { value: 'Subsidiary uses the group domain' } })
+    expect(save).not.toBeDisabled()
+  })
+
+  it('PATCH /api/admin/companies/:id/domain-override with the reason', async () => {
+    api.patch.mockResolvedValueOnce({ data: { company: { id: 1, domain_override_reason: 'Subsidiary uses the group domain' } } })
+    await openCompanies()
+    fireEvent.click(screen.getByTestId('domain-override-open-1'))
+    fireEvent.change(screen.getByTestId('domain-override-reason'), { target: { value: 'Subsidiary uses the group domain' } })
+    fireEvent.click(screen.getByTestId('domain-override-save'))
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith(
+      '/api/admin/companies/1/domain-override', { reason: 'Subsidiary uses the group domain' },
+    ))
+    await waitFor(() => expect(screen.getByTestId('domain-override-clear-1')).toBeInTheDocument())
+  })
+
+  it('clearing an active exception sends a null reason', async () => {
+    api.patch.mockResolvedValueOnce({ data: { company: { id: 1, domain_override_reason: null } } })
+    await openCompanies(COMPANIES_DATA.map(c => (c.id === 1 ? { ...c, domain_override_reason: 'Group domain' } : c)))
+    fireEvent.click(screen.getByTestId('domain-override-clear-1'))
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/api/admin/companies/1/domain-override', { reason: null }))
+  })
+
+  it('shows the server error (e.g. admin 2FA missing)', async () => {
+    api.patch.mockRejectedValueOnce({ response: { data: { error: 'MFA required.' } } })
+    await openCompanies()
+    fireEvent.click(screen.getByTestId('domain-override-open-1'))
+    fireEvent.change(screen.getByTestId('domain-override-reason'), { target: { value: 'Subsidiary uses the group domain' } })
+    fireEvent.click(screen.getByTestId('domain-override-save'))
+    await waitFor(() => expect(screen.getByText('MFA required.')).toBeInTheDocument())
+  })
+})
+
 // ── Users tab ─────────────────────────────────────────────────────────────────
 
 describe('AdminPanel — Users tab', () => {

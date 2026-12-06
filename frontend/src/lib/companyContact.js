@@ -44,9 +44,11 @@ export function contactError ({ country, phone, address, city }) {
 /** Translated message for a backend/client error code, falling back to the server text. */
 export function contactErrorMessage (t, code, fallback) {
   if (code) {
-    const key = `company_contact.errors.${code}`
-    const msg = t(key)
-    if (msg && msg !== key) return msg
+    for (const ns of ['company_contact', 'certification_rules']) {
+      const key = `${ns}.errors.${code}`
+      const msg = t(key)
+      if (msg && msg !== key) return msg
+    }
   }
   return fallback || t('company_contact.errors.GENERIC')
 }

@@ -51,6 +51,7 @@ jobs:
           node --test tests/waitlist.test.js
           node --test tests/migrations.test.js
           node --test tests/companyContact.test.js
+          node --test tests/proDomain.test.js
 
   test:
     name: Backend lint & health check

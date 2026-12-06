@@ -471,7 +471,14 @@
       "suspend_title": "Suspend company",
       "suspend_confirm": "You are about to suspend",
       "suspend_reason_placeholder": "Reason for suspension (optional)",
-      "confirm_suspend": "Confirm Suspension"
+      "confirm_suspend": "Confirm Suspension",
+      "domain_override": "استثناء النطاق",
+      "domain_override_active": "استثناء النطاق مفعّل",
+      "domain_override_title": "استثناء من قاعدة النطاق المهني",
+      "domain_override_body": "السماح بالشهادة رغم قاعدة البريد / الموقع لـ",
+      "domain_override_placeholder": "السبب (10 أحرف على الأقل)، مثل شركة تابعة تستخدم نطاق المجموعة",
+      "domain_override_save": "حفظ الاستثناء",
+      "domain_override_error": "تعذّر حفظ الاستثناء."
     },
     "missions": {
       "title": "مهام PAC",
@@ -829,6 +836,23 @@
       "CITY_REQUIRED": "المدينة مطلوبة.",
       "COMPANY_CONTACT_INCOMPLETE": "أكمل هاتف الشركة وعنوانها ومدينتها ودولتها قبل طلب الشهادة.",
       "GENERIC": "بيانات الاتصال غير صالحة."
+    }
+  },
+  "certification_rules": {
+    "onboarding_notice": "تتطلب الشهادة بريدًا إلكترونيًا وموقعًا على نطاق شركتك الخاص (مثل contact@yourcompany.com و yourcompany.com). لا تُقبل عناوين Gmail وOutlook وYahoo وغيرها.",
+    "free_email_warning": "يستخدم حسابك عنوان {{domain}}. للحصول على الشهادة، أنشئ حسابًا ببريد شركتك.",
+    "domain_mismatch_warning": "يجب أن يكون الموقع على نفس نطاق بريدك ({{domain}}).",
+    "free_email_banner": "يستخدم حسابك عنوان {{domain}}: تتطلب الشهادة بريدًا على نطاق شركتك. تواصل مع الدعم لتغيير بريد الحساب.",
+    "errors": {
+      "EMAIL_FREE_PROVIDER": "تتطلب الشهادة بريدًا على نطاق شركتك (وليس Gmail أو Outlook أو Yahoo…).",
+      "EMAIL_DOMAIN_INVALID": "بريد الحساب غير صالح.",
+      "WEBSITE_REQUIRED": "أضف موقع الشركة على نفس نطاق بريدك.",
+      "WEBSITE_INVALID": "يجب أن يكون الموقع عنوان http(s) صالحًا.",
+      "DOMAIN_MISMATCH": "يجب أن يكون الموقع على نفس نطاق بريدك.",
+      "DOMAIN_NO_MX": "هذا النطاق لا يستقبل البريد (لا يوجد سجل MX).",
+      "DOMAIN_CHECK_UNAVAILABLE": "التحقق من النطاق غير متاح مؤقتًا. أعد المحاولة بعد دقيقة.",
+      "WEBSITE_UNREACHABLE": "تعذّر الوصول إلى موقعك.",
+      "WEBSITE_REDIRECTS_ELSEWHERE": "موقعك يعيد التوجيه إلى نطاق آخر."
     }
   }
 }
