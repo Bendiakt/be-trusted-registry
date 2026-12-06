@@ -57,9 +57,25 @@ describe('lib/geocode', () => {
     assert.equal(called, false)
   })
 
-  test('address not found → refused', async () => {
-    const r = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: fetchReturning(geo({ empty: true })) })
+  test('neither the address nor the city found → refused', async () => {
+    let calls = 0
+    const r = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: async () => { calls++; return okResponse(geo({ empty: true })) } })
     assert.equal(r.code, 'ADDRESS_NOT_FOUND')
+    assert.equal(calls, 2)
+  })
+
+  test('building unknown to OpenStreetMap → falls back to the city (precision "city")', async () => {
+    const urls = []
+    const answers = [geo({ empty: true }), geo({ resultType: 'city', matchType: 'match_by_city_or_disrict' })]
+    const r = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: async (u) => { urls.push(String(u)); return okResponse(answers.shift()) } })
+    assert.equal(r.status, 'ok')
+    assert.equal(r.precision, 'city')
+    assert.match(urls[1], /city=Dubai&filter=countrycode%3Aae/)
+  })
+
+  test('city found through the emirate name (no city field) is accepted', async () => {
+    const r = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: fetchReturning(geo({ city: null, state: 'Dubai Emirate', resultType: 'suburb' })) })
+    assert.equal(r.status, 'ok')
   })
 
   test('address in another country → refused', async () => {
@@ -74,13 +90,21 @@ describe('lib/geocode', () => {
     assert.equal(r.foundCity, 'Abu Dhabi')
   })
 
-  test('only the country or region matched → too vague', async () => {
-    for (const resultType of ['country', 'state']) {
-      const r = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: fetchReturning(geo({ resultType, city: null })) })
-      assert.equal(r.code, 'ADDRESS_TOO_VAGUE', resultType)
-    }
-    const m = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: fetchReturning(geo({ resultType: 'unknown', matchType: 'match_by_country_or_state' })) })
+  test('only the country, or a region not named like the city → too vague', async () => {
+    const c = await geocodeCompanyAddress(INPUT, { key: 'k', fetch: fetchReturning(geo({ resultType: 'country', city: null, state: null })) })
+    assert.equal(c.code, 'ADDRESS_TOO_VAGUE')
+    const paris = { address: '1 rue inconnue', city: 'Paris', country: 'FR' }
+    const s = await geocodeCompanyAddress(paris, { key: 'k', fetch: fetchReturning(geo({ country: ['fr', 'France'], resultType: 'state', city: null, state: 'Île-de-France' })) })
+    assert.equal(s.code, 'ADDRESS_TOO_VAGUE')
+    const m = await geocodeCompanyAddress(paris, { key: 'k', fetch: fetchReturning(geo({ country: ['fr', 'France'], resultType: 'unknown', matchType: 'match_by_country_or_state', city: null, state: 'Île-de-France' })) })
     assert.equal(m.code, 'ADDRESS_TOO_VAGUE')
+  })
+
+  test('region named like the city is accepted (Abidjan district)', async () => {
+    const abj = { address: 'Plateau, Avenue Chardy', city: 'Abidjan', country: 'CI' }
+    const r = await geocodeCompanyAddress(abj, { key: 'k', fetch: fetchReturning(geo({ country: ['ci', "Côte d'Ivoire"], resultType: 'state', city: null, state: 'Abidjan' })) })
+    assert.equal(r.status, 'ok')
+    assert.equal(r.precision, 'state')
   })
 
   test('city-level match is accepted, with its precision', async () => {

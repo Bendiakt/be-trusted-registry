@@ -16,7 +16,8 @@
  *
  * precision = Geoapify result_type (building, amenity, street, suburb, district, city, …).
  * A city-level match is accepted (many UAE/African addresses are not mapped street by street)
- * but visible as such on the admin map.
+ * but visible as such on the admin map. When the full address returns nothing, the city alone
+ * is located in the declared country (fallback); ADDRESS_NOT_FOUND means even the city could not be found.
  */
 
 const ENDPOINT = 'https://api.geoapify.com/v1/geocode/search'
@@ -39,7 +40,7 @@ const CITY_ALIASES = {
 
 /** Result fields that may hold the city (or the emirate / region a city-state is in). */
 const CITY_FIELDS = ['city', 'county', 'suburb', 'district', 'state']
-const TOO_VAGUE_TYPES = new Set(['country', 'state'])
+
 
 /** True when the declared city matches one of the place names returned. */
 function cityMatches (declaredCity, names) {
@@ -68,39 +69,51 @@ async function geocodeCompanyAddress ({ address, city, country }, deps = {}) {
   const doFetch = deps.fetch || fetch
   const iso = String(country).toLowerCase()
 
-  const url = new URL(ENDPOINT)
-  url.searchParams.set('text', `${address}, ${city}`)
-  url.searchParams.set('bias', `countrycode:${iso}`) // bias, not a filter: a wrong country is still detected
-  url.searchParams.set('lang', 'en')
-  url.searchParams.set('limit', '1')
-  url.searchParams.set('format', 'json')
-  url.searchParams.set('apiKey', key)
-
-  let body
-  try {
-    const res = await doFetch(url, { signal: AbortSignal.timeout(deps.timeoutMs || 5000) })
-    if (res.ok === false) return { status: 'pending', reason: `http ${res.status}` } // 401 bad key, 429 quota, 5xx
-    body = await res.json()
-  } catch (err) {
-    return { status: 'pending', reason: `network: ${err.message}` }
+  const search = async (params) => {
+    const url = new URL(ENDPOINT)
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+    url.searchParams.set('lang', 'en')
+    url.searchParams.set('limit', '1')
+    url.searchParams.set('format', 'json')
+    url.searchParams.set('apiKey', key)
+    try {
+      const res = await doFetch(url, { signal: AbortSignal.timeout(deps.timeoutMs || 8000) })
+      if (res.ok === false) return { pending: `http ${res.status}` } // 401 bad key, 429 quota, 5xx
+      const body = await res.json()
+      if (!body || !Array.isArray(body.results)) return { pending: 'unexpected response' }
+      return { result: body.results[0] || null }
+    } catch (err) {
+      return { pending: `network: ${err.message}` }
+    }
   }
-  if (!body || !Array.isArray(body.results)) return { status: 'pending', reason: 'unexpected response' }
 
-  const r = body.results[0]
+  // 1) Full address. bias, not filter: an address in another country is still detected.
+  let found = await search({ text: `${address}, ${city}`, bias: `countrycode:${iso}` })
+  if (found.pending) return { status: 'pending', reason: found.pending }
+  // 2) OpenStreetMap does not know every building (frequent in the UAE and Africa): locate the
+  //    city alone within the declared country. The result is flagged by its precision ("city").
+  if (!found.result) {
+    found = await search({ city, filter: `countrycode:${iso}` })
+    if (found.pending) return { status: 'pending', reason: found.pending }
+  }
+  const r = found.result
   if (!r) return refuse('ADDRESS_NOT_FOUND', 'This address could not be found. Check the street and city.')
 
   const foundCountry = String(r.country_code || '').toUpperCase() || null
   const names = CITY_FIELDS.map(f => r[f]).filter(Boolean)
 
-  if (TOO_VAGUE_TYPES.has(r.result_type) || r.rank?.match_type === 'match_by_country_or_state' || !names.length) {
+  // Only the country, or only a region whose name is not the declared city (e.g. "Île-de-France"
+  // for Paris). A region named like the city is accepted: Abidjan is a district, Dubai an emirate.
+  const regionOnly = r.result_type === 'state' || r.rank?.match_type === 'match_by_country_or_state'
+  if (r.result_type === 'country' || !names.length || (regionOnly && !cityMatches(city, names))) {
     return refuse('ADDRESS_TOO_VAGUE', 'The address is too vague to be located. Add the street and building.')
   }
   if (foundCountry && foundCountry !== iso.toUpperCase()) {
     return refuse('ADDRESS_COUNTRY_MISMATCH', `This address is in ${r.country || foundCountry}, not in the selected country.`, { foundCountry })
   }
   if (!cityMatches(city, names)) {
-    const found = r.city || r.county || r.state || null
-    return refuse('ADDRESS_CITY_MISMATCH', `This address is in ${found || 'another city'}, not in ${city}.`, { foundCity: found })
+    const foundCity = r.city || r.county || r.state || null
+    return refuse('ADDRESS_CITY_MISMATCH', `This address is in ${foundCity || 'another city'}, not in ${city}.`, { foundCity })
   }
 
   return {
