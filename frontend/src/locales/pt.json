@@ -438,7 +438,8 @@
       "missions": "Missões",
       "audit": "Log de auditoria",
       "disputes": "Litígios",
-      "fraud": "Fraude"
+      "fraud": "Fraude",
+      "map": "Mapa"
     },
     "stats": {
       "total_users": "Total de usuários",
@@ -525,6 +526,14 @@
       "resolved_badge": "Resolvido",
       "no_alerts": "Sem alertas nesta categoria.",
       "export_csv": "Exportar CSV"
+    },
+    "map": {
+      "located": "Localizadas",
+      "pending": "Pendentes (Google indisponível)",
+      "not_located": "Não localizadas",
+      "no_key": "Chave Google Maps do navegador não configurada (VITE_GOOGLE_MAPS_BROWSER_KEY): é mostrada uma lista.",
+      "load_error": "Não foi possível carregar as empresas localizadas.",
+      "maps_error": "O Google Maps não carregou (chave ou restrições)."
     }
   },
   "metrics": {
@@ -836,7 +845,11 @@
       "ADDRESS_REQUIRED": "O endereço é obrigatório.",
       "CITY_REQUIRED": "A cidade é obrigatória.",
       "COMPANY_CONTACT_INCOMPLETE": "Complete o telefone, o endereço, a cidade e o país da empresa antes de solicitar uma certificação.",
-      "GENERIC": "Dados de contacto inválidos."
+      "GENERIC": "Dados de contacto inválidos.",
+      "ADDRESS_NOT_FOUND": "Endereço não encontrado. Verifique a rua e a cidade.",
+      "ADDRESS_COUNTRY_MISMATCH": "Este endereço não está no país selecionado.",
+      "ADDRESS_CITY_MISMATCH": "Este endereço não está na cidade indicada.",
+      "ADDRESS_TOO_VAGUE": "Endereço demasiado vago. Adicione a rua e o edifício."
     }
   },
   "certification_rules": {

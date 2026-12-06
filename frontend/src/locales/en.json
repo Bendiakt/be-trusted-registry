@@ -438,7 +438,8 @@
       "missions": "Missions",
       "audit": "Audit Log",
       "disputes": "Disputes",
-      "fraud": "Fraud"
+      "fraud": "Fraud",
+      "map": "Map"
     },
     "stats": {
       "total_users": "Total Users",
@@ -525,6 +526,14 @@
       "resolved_badge": "Resolved",
       "no_alerts": "No fraud alerts in this category.",
       "export_csv": "Export CSV"
+    },
+    "map": {
+      "located": "Located",
+      "pending": "Pending (Google unavailable)",
+      "not_located": "Not located",
+      "no_key": "Browser Google Maps key not configured (VITE_GOOGLE_MAPS_BROWSER_KEY): showing a list instead of the map.",
+      "load_error": "Could not load located companies.",
+      "maps_error": "Google Maps failed to load (key or restrictions)."
     }
   },
   "not_found": {
@@ -836,7 +845,11 @@
       "ADDRESS_REQUIRED": "Street address is required.",
       "CITY_REQUIRED": "City is required.",
       "COMPANY_CONTACT_INCOMPLETE": "Complete the company phone, address, city and country before requesting a certification.",
-      "GENERIC": "Invalid contact details."
+      "GENERIC": "Invalid contact details.",
+      "ADDRESS_NOT_FOUND": "Address not found. Check the street and city.",
+      "ADDRESS_COUNTRY_MISMATCH": "This address is not in the selected country.",
+      "ADDRESS_CITY_MISMATCH": "This address is not in the city you entered.",
+      "ADDRESS_TOO_VAGUE": "Address too vague to be located. Add the street and building."
     }
   },
   "certification_rules": {

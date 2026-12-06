@@ -85,7 +85,7 @@ const state = { company: null, writes: [] }
 const fakeQuery = async (q, params = []) => {
   const sql = typeof q === 'string' ? q : q?.text || ''
   if (sql.includes('token_blacklist')) return { rows: [] }
-  if (sql.startsWith('SELECT phone, address, city, country FROM companies')) {
+  if (sql.startsWith('SELECT phone, address, city, country')) {
     return { rows: state.company ? [state.company] : [] }
   }
   if (sql.includes('INSERT INTO companies')) {
