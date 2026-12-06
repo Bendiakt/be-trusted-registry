@@ -195,7 +195,7 @@ describe('PACSupervisionDashboard — S2Dashboard', () => {
       if (url.includes('/simulator')) return Promise.resolve({ data: SIM })
       return Promise.resolve({ data: {} })
     })
-    const { rerender } = render(<PACSupervisionDashboard pacTier="S2" />)
+    render(<PACSupervisionDashboard pacTier="S2" />)
     await waitFor(() => expect(screen.getByText('Audit spot-check S1')).toBeInTheDocument())
     const markBtn = screen.getByRole('button', { name: /marquer fait/i })
     fireEvent.click(markBtn)

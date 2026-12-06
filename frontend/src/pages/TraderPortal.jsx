@@ -101,7 +101,7 @@ export default function TraderPortal() {
       const planId = selectedPlan === 'annual' ? 'trader_annual' : 'trader_monthly'
       const res = await api.post('/api/payments/trader-checkout', { planId })
       window.location.href = res.data.url
-    } catch (e) {
+    } catch {
       setCheckingOut(false)
     }
   }

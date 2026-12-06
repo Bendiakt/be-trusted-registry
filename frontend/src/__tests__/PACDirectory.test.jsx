@@ -20,7 +20,7 @@ vi.mock('react-router-dom', () => ({
 }))
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key, params) => key }),
+  useTranslation: () => ({ t: (key) => key }),
 }))
 
 vi.mock('../lib/api', () => ({
