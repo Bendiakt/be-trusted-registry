@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
 
 /**
@@ -7,6 +8,7 @@ import api from '../lib/api'
  * Stripe sends the admin back to /admin?payment=live_test_success|cancelled.
  */
 export default function LiveTestPaymentCard() {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const status = new URLSearchParams(window.location.search).get('payment')
@@ -17,26 +19,25 @@ export default function LiveTestPaymentCard() {
       const { data } = await api.post('/api/payments/live-test-checkout')
       window.location.assign(data.url)
     } catch (err) {
-      setError(err.response?.data?.error || 'Impossible de démarrer le paiement test.')
+      setError(err.response?.data?.error || t('admin.live_test.start_error'))
       setLoading(false)
     }
   }
 
   return (
     <div data-testid="live-test-payment" style={{ border: '1px solid #333', borderRadius: '8px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-      <div style={{ fontWeight: 700, marginBottom: '0.35rem' }}>Test de paiement live — 1,00 $ US</div>
+      <div style={{ fontWeight: 700, marginBottom: '0.35rem' }}>{t('admin.live_test.title')}</div>
       <div style={{ color: '#888', fontSize: '0.85rem', marginBottom: '0.75rem' }}>
-        Vrai paiement par carte via Stripe (mode live). N'accorde aucune certification.
-        À rembourser ensuite depuis le Dashboard Stripe.
+        {t('admin.live_test.description')}
       </div>
       {status === 'live_test_success' && (
         <div role="status" style={{ color: '#4caf50', fontSize: '0.85rem', marginBottom: '0.75rem' }}>
-          Paiement test validé par Stripe. Vous pouvez maintenant le rembourser.
+          {t('admin.live_test.success')}
         </div>
       )}
       {status === 'cancelled' && (
         <div role="status" style={{ color: '#C9A84C', fontSize: '0.85rem', marginBottom: '0.75rem' }}>
-          Paiement test annulé.
+          {t('admin.live_test.cancelled')}
         </div>
       )}
       {error && <div role="alert" style={{ color: '#e57373', fontSize: '0.85rem', marginBottom: '0.75rem' }}>{error}</div>}
@@ -44,7 +45,7 @@ export default function LiveTestPaymentCard() {
         background: '#C9A84C', color: '#111', border: 'none', borderRadius: '6px',
         padding: '0.55rem 1rem', fontWeight: 700, cursor: loading ? 'wait' : 'pointer',
       }}>
-        {loading ? 'Redirection vers Stripe…' : 'Payer 1,00 $ (test live)'}
+        {loading ? t('admin.live_test.redirecting') : t('admin.live_test.pay')}
       </button>
     </div>
   )
