@@ -88,7 +88,11 @@
     "submitting": "Connexion en cours…",
     "no_account": "Pas de compte ?",
     "register_link": "Créer un compte",
-    "error_default": "Échec de la connexion."
+    "error_default": "Échec de la connexion.",
+    "email_not_verified": "Votre e-mail n'est pas encore vérifié. Cliquez sur le lien reçu à l'inscription, ou demandez-en un nouveau.",
+    "resend_verification": "Renvoyer l'e-mail de vérification",
+    "resend_verification_sending": "Envoi…",
+    "resend_verification_sent": "Si un compte non vérifié existe pour cette adresse, un nouveau lien vient d'être envoyé. Pensez à vérifier vos spams."
   },
   "register": {
     "title": "Créer votre compte",

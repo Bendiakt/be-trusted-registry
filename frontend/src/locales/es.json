@@ -88,7 +88,11 @@
     "submitting": "Iniciando sesión…",
     "no_account": "¿No tienes cuenta?",
     "register_link": "Regístrate aquí",
-    "error_default": "Error al iniciar sesión."
+    "error_default": "Error al iniciar sesión.",
+    "email_not_verified": "Su correo aún no está verificado. Haga clic en el enlace recibido al registrarse o solicite uno nuevo.",
+    "resend_verification": "Reenviar el correo de verificación",
+    "resend_verification_sending": "Enviando…",
+    "resend_verification_sent": "Si existe una cuenta no verificada con esta dirección, se ha enviado un nuevo enlace. Revise su carpeta de spam."
   },
   "register": {
     "title": "Crear tu cuenta",

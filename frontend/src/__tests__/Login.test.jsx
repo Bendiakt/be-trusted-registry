@@ -287,3 +287,40 @@ describe('Login — onboarding redirect (company role)', () => {
     })
   })
 })
+
+describe('Login — unverified email', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('shows a resend button on EMAIL_NOT_VERIFIED and sends the link for the typed email', async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 403, data: { error: 'Please verify your email before signing in.', code: 'EMAIL_NOT_VERIFIED' } } })
+    render(<Login />)
+    fillCredentials('new@acme.com')
+    submitPasswordForm()
+    await waitFor(() => expect(screen.getByText('login.email_not_verified')).toBeInTheDocument())
+
+    api.post.mockResolvedValueOnce({ data: { message: 'ok' } })
+    fireEvent.click(screen.getByTestId('resend-verification'))
+    await waitFor(() => expect(screen.getByTestId('resend-verification-sent')).toBeInTheDocument())
+    expect(api.post).toHaveBeenLastCalledWith('/api/auth/resend-verification-public', { email: 'new@acme.com' })
+  })
+
+  it('shows the same neutral confirmation even if the resend call fails (no account enumeration)', async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 403, data: { code: 'EMAIL_NOT_VERIFIED' } } })
+    render(<Login />)
+    fillCredentials()
+    submitPasswordForm()
+    await waitFor(() => expect(screen.getByTestId('resend-verification')).toBeInTheDocument())
+    api.post.mockRejectedValueOnce({ response: { status: 429 } })
+    fireEvent.click(screen.getByTestId('resend-verification'))
+    await waitFor(() => expect(screen.getByTestId('resend-verification-sent')).toBeInTheDocument())
+  })
+
+  it('other login errors do not show the resend button', async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 401, data: { error: 'Invalid credentials' } } })
+    render(<Login />)
+    fillCredentials()
+    submitPasswordForm()
+    await waitFor(() => expect(screen.getByText('Invalid credentials')).toBeInTheDocument())
+    expect(screen.queryByTestId('resend-verification')).toBeNull()
+  })
+})
