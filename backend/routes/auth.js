@@ -130,10 +130,11 @@ router.post('/register', registerLimiter, validate(schemas.register), async (req
     const isSmokeEmail = emailStr.endsWith('@test-mydd.internal')
       && process.env.RAILWAY_ENVIRONMENT_NAME !== 'production'
 
-    await query(
+    const inserted = await query(
       `INSERT INTO users (name, email, password, role, email_verify_token, email_verify_expires,
                           email_verified, tos_version, tos_accepted_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id`,
       [nameStr, emailStr, hash, resolvedRole,
        isSmokeEmail ? null        : verifyToken,
        isSmokeEmail ? null        : verifyExpires,
@@ -141,13 +142,17 @@ router.post('/register', registerLimiter, validate(schemas.register), async (req
        tosVersion, tosVersion ? new Date() : null],
     )
 
+    // The new account's id: the audit entry and any fraud alert raised at
+    // registration must point at it (they were stored with user_id NULL).
+    const newUserId = inserted?.rows?.[0]?.id ?? null
+
     res.json({ message: 'Registered successfully. Please check your email to verify your account.' })
-    logAudit(null, AUDIT.USER_REGISTER, 'users', req.ip, { email: emailStr, role: resolvedRole })
+    logAudit(newUserId, AUDIT.USER_REGISTER, 'users', req.ip, { email: emailStr, role: resolvedRole })
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173'
     sendEmailVerification({ email: emailStr, name: nameStr, verifyUrl: `${frontendUrl}/verify-email?token=${verifyToken}` }).catch(() => {})
     sendWelcome({ email: emailStr, name: nameStr }).catch(() => {})
-    checkFraud({ userId: null, email: emailStr, ip: req.ip, action: 'user_register' }).catch(() => {})
+    checkFraud({ userId: newUserId, email: emailStr, ip: req.ip, action: 'user_register' }).catch(() => {})
   } catch (err) {
     console.error(JSON.stringify({ event: 'register_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))
     res.status(500).json({ error: 'Registration failed' })
