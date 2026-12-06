@@ -333,7 +333,7 @@ export default function AdminPanel() {
       setCreateMissionModal(false)
       setCreateMissionForm({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '500', pac_tier_required: 'S1', due_date: '' })
     } catch (e) {
-      alert(e.response?.data?.error || 'Erreur lors de la création.')
+      alert(e.response?.data?.error || t('admin.ui.err_create'))
     } finally {
       setCreateMissionSaving(false)
     }
@@ -348,20 +348,20 @@ export default function AdminPanel() {
       setAssignModal(null)
       setAssignAgentId('')
     } catch (e) {
-      alert(e.response?.data?.error || 'Erreur lors de l\'assignation.')
+      alert(e.response?.data?.error || t('admin.ui.err_assign'))
     } finally {
       setAssignSaving(prev => ({ ...prev, [missionId]: false }))
     }
   }
 
   const cancelMission = async (missionId) => {
-    if (!window.confirm('Annuler cette mission ?')) return
+    if (!window.confirm(t('admin.ui.confirm_cancel_mission'))) return
     setCancelSaving(prev => ({ ...prev, [missionId]: true }))
     try {
       await api.patch(`/api/admin/missions/${missionId}/cancel`)
       setMissions(prev => prev.map(m => m.id === missionId ? { ...m, status: 'cancelled' } : m))
     } catch (e) {
-      alert(e.response?.data?.error || 'Erreur lors de l\'annulation.')
+      alert(e.response?.data?.error || t('admin.ui.err_cancel'))
     } finally {
       setCancelSaving(prev => ({ ...prev, [missionId]: false }))
     }
@@ -376,7 +376,7 @@ export default function AdminPanel() {
       setClientScoreModal(null)
       setClientScoreVal(0)
     } catch (e) {
-      alert(e.response?.data?.error || 'Erreur lors de la notation client.')
+      alert(e.response?.data?.error || t('admin.ui.err_client_rating'))
     } finally {
       setClientScoreSaving(false)
     }
@@ -410,7 +410,7 @@ export default function AdminPanel() {
   const actionBonus = async (id, action) => {
     let body = {}
     if (action === 'pay') {
-      const ref = window.prompt('Enter payment reference (SWIFT/SEPA/transfer ref):')
+      const ref = window.prompt(t('admin.ui.prompt_payment_ref'))
       if (!ref) return
       body = { payment_reference: ref }
     }
@@ -495,8 +495,8 @@ export default function AdminPanel() {
     { id: 'users',     label: t('admin.tabs.users') },
     { id: 'companies', label: t('admin.tabs.companies') },
     { id: 'missions',  label: t('admin.tabs.missions') },
-    { id: 'pac',       label: 'PAC Network' },
-    { id: 'disputes',  label: 'Disputes' },
+    { id: 'pac',       label: t('admin.ui.pac_network') },
+    { id: 'disputes',  label: t('admin.tabs.disputes') },
     { id: 'fraud',     label: t('admin.tabs.fraud') },
     { id: 'audit',     label: t('admin.tabs.audit') },
     { id: 'metrics',   label: t('dashboard.tabs.metrics') },
@@ -506,7 +506,7 @@ export default function AdminPanel() {
   return (
     <div style={G.page}>
       <div className="admin-mobile-notice" style={{ background: '#1a1a1a', borderBottom: '2px solid #C9A84C', padding: '0.75rem 1rem', textAlign: 'center', fontSize: '0.85rem', color: '#C9A84C', fontWeight: '600' }}>
-        ⚠️ L'interface d'administration est optimisée pour desktop. Certaines fonctionnalités peuvent être limitées sur mobile.
+        ⚠️ {t('admin.ui.mobile_notice')}
       </div>
       <nav style={G.nav}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -570,14 +570,14 @@ export default function AdminPanel() {
             {/* PAC Network stats */}
             {stats.pac && (
               <div>
-                <div style={{ color: '#444', fontSize: '0.68rem', fontWeight: '700', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem' }}>PAC Network</div>
+                <div style={{ color: '#444', fontSize: '0.68rem', fontWeight: '700', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem' }}>{t('admin.ui.pac_network')}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem' }}>
                   {[
-                    { label: 'S1 Associates', value: stats.pac.s1,                  color: '#888' },
+                    { label: 'S1 Associate',  value: stats.pac.s1,                  color: '#888' },
                     { label: 'S2 Certified',  value: stats.pac.s2,                  color: '#4a90e2' },
                     { label: 'S3 Senior',     value: stats.pac.s3,                  color: '#C9A84C' },
-                    { label: '🎯 Éligibles upgrade', value: stats.pac.eligible_for_upgrade, color: '#4CAF50' },
-                    { label: '⚠️ Suspendus',  value: stats.pac.suspended,           color: '#ff6b6b' },
+                    { label: '🎯 ' + t('admin.ui.eligible_upgrade'), value: stats.pac.eligible_for_upgrade, color: '#4CAF50' },
+                    { label: '⚠️ ' + t('admin.ui.suspended'),  value: stats.pac.suspended,           color: '#ff6b6b' },
                   ].map(item => (
                     <div key={item.label} style={{ background: '#111', border: '1px solid #1e1e1e', borderRadius: '10px', padding: '0.85rem 1rem', position: 'relative', overflow: 'hidden' }}>
                       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: `linear-gradient(90deg,${item.color},transparent)` }} />
@@ -592,13 +592,13 @@ export default function AdminPanel() {
             {/* Missions stats */}
             {stats.missions && (
               <div>
-                <div style={{ color: '#444', fontSize: '0.68rem', fontWeight: '700', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Missions</div>
+                <div style={{ color: '#444', fontSize: '0.68rem', fontWeight: '700', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem' }}>{t('admin.tabs.missions')}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
                   {[
-                    { label: 'Disponibles', value: stats.missions.available,  color: '#4a90e2' },
-                    { label: 'Assignées',   value: stats.missions.assigned,   color: '#C9A84C' },
-                    { label: 'Terminées',   value: stats.missions.completed,  color: '#4CAF50' },
-                    { label: 'Annulées',    value: stats.missions.cancelled,  color: '#555' },
+                    { label: t('admin.ui.status_available'), value: stats.missions.available,  color: '#4a90e2' },
+                    { label: t('admin.ui.status_assigned'),   value: stats.missions.assigned,   color: '#C9A84C' },
+                    { label: t('admin.ui.status_completed'),   value: stats.missions.completed,  color: '#4CAF50' },
+                    { label: t('admin.ui.status_cancelled'),    value: stats.missions.cancelled,  color: '#555' },
                   ].map(item => (
                     <div key={item.label} style={{ background: '#111', border: '1px solid #1e1e1e', borderRadius: '10px', padding: '0.85rem 1rem', position: 'relative', overflow: 'hidden' }}>
                       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: `linear-gradient(90deg,${item.color},transparent)` }} />
@@ -689,7 +689,7 @@ export default function AdminPanel() {
                     <th style={G.th}>{t('admin.companies.sector')}</th>
                     <th style={G.th}>{t('admin.companies.level')}</th>
                     <th style={G.th}>{t('admin.companies.set_level')}</th>
-                    <th style={G.th}>Docs</th>
+                    <th style={G.th}>{t('admin.ui.docs')}</th>
                     <th style={G.th}>{t('admin.companies.status')}</th>
                   </tr>
                 </thead>
@@ -737,13 +737,13 @@ export default function AdminPanel() {
                             onClick={() => loadCompanyDocs(c.id)}
                             style={{ background: 'transparent', color: '#4a90e2', border: '1px solid rgba(74,144,226,0.25)', padding: '0.2rem 0.5rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.7rem' }}
                           >
-                            Docs {expandedDocs === c.id ? '▲' : '▼'}
+                            {t('admin.ui.docs')} {expandedDocs === c.id ? '▲' : '▼'}
                           </button>
                         </td>
                         <td style={{ ...G.td }}>
                           {c.suspended_at ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                              <span style={{ background: 'rgba(231,76,60,0.12)', color: '#ff6b6b', borderRadius: '4px', padding: '0.15rem 0.5rem', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.06em' }}>SUSPENDED</span>
+                              <span style={{ background: 'rgba(231,76,60,0.12)', color: '#ff6b6b', borderRadius: '4px', padding: '0.15rem 0.5rem', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.06em' }}>{t('admin.ui.suspended_badge')}</span>
                               <button
                                 onClick={() => toggleSuspend(c.id, true)}
                                 disabled={suspending[c.id]}
@@ -787,9 +787,9 @@ export default function AdminPanel() {
                       {expandedDocs === c.id && (
                         <tr key={`docs-${c.id}`}>
                           <td colSpan={9} style={{ background: 'rgba(74,144,226,0.04)', padding: '0.75rem 1rem', borderBottom: '1px solid #1a1a1a' }}>
-                            <div style={{ fontWeight: '700', fontSize: '0.75rem', color: '#4a90e2', marginBottom: '0.6rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Documents — {c.company_name || c.name}</div>
+                            <div style={{ fontWeight: '700', fontSize: '0.75rem', color: '#4a90e2', marginBottom: '0.6rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{t('admin.ui.documents')} — {c.company_name || c.name}</div>
                             {!(companyDocs[c.id]?.length) ? (
-                              <div style={{ color: '#444', fontSize: '0.8rem' }}>No documents uploaded.</div>
+                              <div style={{ color: '#444', fontSize: '0.8rem' }}>{t('admin.ui.no_documents')}</div>
                             ) : (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                                 {(companyDocs[c.id] || []).map(doc => (
@@ -807,12 +807,12 @@ export default function AdminPanel() {
                                     <a href={`/api/documents/${doc.id}/file`} target="_blank" rel="noreferrer" style={{ color: '#555', fontSize: '0.75rem', border: '1px solid #2a2a2a', padding: '0.2rem 0.5rem', borderRadius: '4px', textDecoration: 'none' }}>↗</a>
                                     {doc.status !== 'approved' && (
                                       <button disabled={docReviewing[doc.id]} onClick={() => reviewDoc(doc.id, c.id, 'approved')} style={{ ...G.btn, padding: '0.2rem 0.6rem', fontSize: '0.65rem' }}>
-                                        {docReviewing[doc.id] ? '…' : '✓ Approve'}
+                                        {docReviewing[doc.id] ? '…' : '✓ ' + t('admin.ui.approve')}
                                       </button>
                                     )}
                                     {doc.status !== 'rejected' && (
                                       <button disabled={docReviewing[doc.id]} onClick={() => reviewDoc(doc.id, c.id, 'rejected')} style={{ ...G.outline, padding: '0.2rem 0.6rem', fontSize: '0.65rem', color: '#ff6b6b', border: '1px solid rgba(231,76,60,0.3)' }}>
-                                        ✕ Reject
+                                        ✕ {t('admin.ui.reject')}
                                       </button>
                                     )}
                                   </div>
@@ -839,7 +839,7 @@ export default function AdminPanel() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div style={{ fontWeight: '700', fontSize: '1rem' }}>{t('admin.missions.title')}</div>
               <button onClick={() => setCreateMissionModal(true)} style={{ ...G.btn, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                ＋ Nouvelle mission
+                ＋ {t('admin.ui.new_mission')}
               </button>
             </div>
 
@@ -847,7 +847,7 @@ export default function AdminPanel() {
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.25rem', padding: '0.75rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid #1e1e1e' }}>
               <input
                 type="text"
-                placeholder="🔍 Rechercher…"
+                placeholder={'🔍 ' + t('admin.ui.search_placeholder')}
                 value={missionFilter.q}
                 onChange={e => setMissionFilter(f => ({ ...f, q: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && fetchMissions(1)}
@@ -858,18 +858,18 @@ export default function AdminPanel() {
                 onChange={e => setMissionFilter(f => ({ ...f, status: e.target.value }))}
                 style={{ ...G.inp, fontSize: '0.75rem' }}
               >
-                <option value="">Tous statuts</option>
-                <option value="available">Available</option>
-                <option value="assigned">Assigned</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
+                <option value="">{t('admin.ui.all_statuses')}</option>
+                <option value="available">{t('admin.ui.status_available')}</option>
+                <option value="assigned">{t('admin.ui.status_assigned')}</option>
+                <option value="completed">{t('admin.ui.status_completed')}</option>
+                <option value="cancelled">{t('admin.ui.status_cancelled')}</option>
               </select>
               <select
                 value={missionFilter.tier_required}
                 onChange={e => setMissionFilter(f => ({ ...f, tier_required: e.target.value }))}
                 style={{ ...G.inp, fontSize: '0.75rem' }}
               >
-                <option value="">Tous tiers</option>
+                <option value="">{t('admin.ui.all_tiers')}</option>
                 <option value="S1">S1</option>
                 <option value="S2">S2</option>
                 <option value="S3">S3</option>
@@ -881,13 +881,13 @@ export default function AdminPanel() {
                   onChange={e => setMissionFilter(f => ({ ...f, unassigned: e.target.checked }))}
                   style={{ accentColor: '#C9A84C' }}
                 />
-                Non assignées
+                {t('admin.ui.unassigned')}
               </label>
               <button
                 onClick={() => fetchMissions(1)}
                 style={{ ...G.btn, padding: '0.4rem 1rem', fontSize: '0.75rem' }}
               >
-                Filtrer
+                {t('admin.ui.filter')}
               </button>
               <button
                 onClick={() => {
@@ -897,7 +897,7 @@ export default function AdminPanel() {
                 }}
                 style={{ ...G.outline, padding: '0.4rem 0.8rem', fontSize: '0.75rem', color: '#555' }}
               >
-                ✕ Reset
+                ✕ {t('admin.ui.reset')}
               </button>
             </div>
 
@@ -906,17 +906,17 @@ export default function AdminPanel() {
               <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
                 <div style={{ background: '#161616', border: '1px solid #333', borderRadius: '14px', padding: '2rem', width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                    <div style={{ fontWeight: '800', fontSize: '1rem', color: '#eee' }}>Créer une mission</div>
+                    <div style={{ fontWeight: '800', fontSize: '1rem', color: '#eee' }}>{t('admin.ui.create_mission')}</div>
                     <button onClick={() => setCreateMissionModal(false)} style={{ background: 'transparent', border: 'none', color: '#555', cursor: 'pointer', fontSize: '1.2rem' }}>✕</button>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {[
-                      { key: 'title',        label: 'Titre *',            type: 'text',   ph: 'Ex: Audit Fournisseur ACME' },
-                      { key: 'company_name', label: 'Nom entreprise',     type: 'text',   ph: 'Nom du client' },
-                      { key: 'location',     label: 'Localisation',       type: 'text',   ph: 'Paris, France' },
-                      { key: 'type',         label: 'Type de mission',    type: 'text',   ph: 'supply_chain, esg, finance…' },
-                      { key: 'fee_usd',      label: 'Honoraires ($)',     type: 'number', ph: '500' },
-                      { key: 'due_date',     label: 'Date limite',        type: 'date',   ph: '' },
+                      { key: 'title',        label: t('admin.ui.f_title') + ' *', type: 'text',   ph: t('admin.ui.ph_title') },
+                      { key: 'company_name', label: t('admin.ui.f_company'), type: 'text',   ph: t('admin.ui.ph_company') },
+                      { key: 'location',     label: t('admin.ui.f_location'),       type: 'text',   ph: 'Paris, France' },
+                      { key: 'type',         label: t('admin.ui.f_type'),    type: 'text',   ph: 'supply_chain, esg, finance…' },
+                      { key: 'fee_usd',      label: t('admin.ui.f_fee'),     type: 'number', ph: '500' },
+                      { key: 'due_date',     label: t('admin.ui.f_due'),        type: 'date',   ph: '' },
                     ].map(({ key, label, type, ph }) => (
                       <div key={key}>
                         <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</label>
@@ -926,7 +926,7 @@ export default function AdminPanel() {
                       </div>
                     ))}
                     <div>
-                      <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Tier requis</label>
+                      <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('admin.ui.f_tier')}</label>
                       <select value={createMissionForm.pac_tier_required} onChange={e => setCreateMissionForm(f => ({ ...f, pac_tier_required: e.target.value }))} style={{ ...G.inp, width: '100%' }}>
                         <option value="S1">S1 Associate</option>
                         <option value="S2">S2 Certified</option>
@@ -934,15 +934,15 @@ export default function AdminPanel() {
                       </select>
                     </div>
                     <div>
-                      <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Description</label>
-                      <textarea rows={3} placeholder="Contexte et objectifs de la mission…" value={createMissionForm.description}
+                      <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('admin.ui.f_description')}</label>
+                      <textarea rows={3} placeholder={t('admin.ui.ph_description')} value={createMissionForm.description}
                         onChange={e => setCreateMissionForm(f => ({ ...f, description: e.target.value }))}
                         style={{ ...G.inp, width: '100%', resize: 'vertical', boxSizing: 'border-box' }} />
                     </div>
                     <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
-                      <button onClick={() => setCreateMissionModal(false)} style={{ ...G.outline, padding: '0.6rem 1.25rem' }}>Annuler</button>
+                      <button onClick={() => setCreateMissionModal(false)} style={{ ...G.outline, padding: '0.6rem 1.25rem' }}>{t('admin.cancel')}</button>
                       <button onClick={createMission} disabled={createMissionSaving || !createMissionForm.title.trim()} style={{ ...G.btn, padding: '0.6rem 1.5rem', opacity: createMissionSaving ? 0.7 : 1 }}>
-                        {createMissionSaving ? '…' : 'Créer'}
+                        {createMissionSaving ? '…' : t('admin.ui.create')}
                       </button>
                     </div>
                   </div>
@@ -954,19 +954,19 @@ export default function AdminPanel() {
             {assignModal && (
               <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
                 <div style={{ background: '#161616', border: '1px solid #333', borderRadius: '14px', padding: '1.75rem', width: '100%', maxWidth: '400px' }}>
-                  <div style={{ fontWeight: '800', fontSize: '1rem', color: '#eee', marginBottom: '1.25rem' }}>Assigner la mission #{assignModal.missionId}</div>
+                  <div style={{ fontWeight: '800', fontSize: '1rem', color: '#eee', marginBottom: '1.25rem' }}>{t('admin.ui.assign_mission')} #{assignModal.missionId}</div>
                   <div style={{ marginBottom: '1rem' }}>
-                    <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>User ID de l'agent PAC</label>
-                    <input type="number" placeholder="ex: 42" value={assignAgentId}
+                    <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('admin.ui.assign_agent_id')}</label>
+                    <input type="number" placeholder="42" value={assignAgentId}
                       onChange={e => setAssignAgentId(e.target.value)}
                       style={{ ...G.inp, width: '100%', boxSizing: 'border-box' }} />
-                    <div style={{ color: '#444', fontSize: '0.7rem', marginTop: '0.3rem' }}>Visible dans l'onglet PAC → Agents (colonne PAC #id → user_id = pp.user_id)</div>
+                    <div style={{ color: '#444', fontSize: '0.7rem', marginTop: '0.3rem' }}>{t('admin.ui.assign_hint')}</div>
                   </div>
                   <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-                    <button onClick={() => { setAssignModal(null); setAssignAgentId('') }} style={{ ...G.outline, padding: '0.5rem 1rem' }}>Annuler</button>
+                    <button onClick={() => { setAssignModal(null); setAssignAgentId('') }} style={{ ...G.outline, padding: '0.5rem 1rem' }}>{t('admin.cancel')}</button>
                     <button onClick={() => assignMission(assignModal.missionId)} disabled={assignSaving[assignModal.missionId] || !assignAgentId}
                       style={{ ...G.btn, padding: '0.5rem 1.25rem', opacity: assignSaving[assignModal.missionId] ? 0.7 : 1 }}>
-                      {assignSaving[assignModal.missionId] ? '…' : '✓ Assigner'}
+                      {assignSaving[assignModal.missionId] ? '…' : '✓ ' + t('admin.ui.assign')}
                     </button>
                   </div>
                 </div>
@@ -977,8 +977,8 @@ export default function AdminPanel() {
             {clientScoreModal && (
               <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
                 <div style={{ background: '#161616', border: '1px solid #333', borderRadius: '14px', padding: '1.75rem', width: '100%', maxWidth: '380px' }}>
-                  <div style={{ fontWeight: '800', fontSize: '1rem', color: '#eee', marginBottom: '0.5rem' }}>Note client — Mission #{clientScoreModal.missionId}</div>
-                  <div style={{ color: '#555', fontSize: '0.8rem', marginBottom: '1.25rem' }}>Agent : {clientScoreModal.pacName}</div>
+                  <div style={{ fontWeight: '800', fontSize: '1rem', color: '#eee', marginBottom: '0.5rem' }}>{t('admin.ui.client_rating')} — Mission #{clientScoreModal.missionId}</div>
+                  <div style={{ color: '#555', fontSize: '0.8rem', marginBottom: '1.25rem' }}>{t('admin.ui.agent')}: {clientScoreModal.pacName}</div>
                   <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', justifyContent: 'center' }}>
                     {[1,2,3,4,5].map(n => (
                       <button key={n} onClick={() => setClientScoreVal(n)}
@@ -988,10 +988,10 @@ export default function AdminPanel() {
                     ))}
                   </div>
                   <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-                    <button onClick={() => { setClientScoreModal(null); setClientScoreVal(0) }} style={{ ...G.outline, padding: '0.5rem 1rem' }}>Annuler</button>
+                    <button onClick={() => { setClientScoreModal(null); setClientScoreVal(0) }} style={{ ...G.outline, padding: '0.5rem 1rem' }}>{t('admin.cancel')}</button>
                     <button onClick={submitClientScore} disabled={clientScoreSaving || !clientScoreVal}
                       style={{ ...G.btn, padding: '0.5rem 1.25rem', opacity: clientScoreSaving ? 0.7 : 1 }}>
-                      {clientScoreSaving ? '…' : '✓ Enregistrer'}
+                      {clientScoreSaving ? '…' : '✓ ' + t('admin.save')}
                     </button>
                   </div>
                 </div>
@@ -1051,7 +1051,7 @@ export default function AdminPanel() {
                         {/* View report link (completed missions) */}
                         {m.status === 'completed' && (
                           <Link to={`/pac/missions/${m.id}/report`} target="_blank" style={{ color: '#4a90e2', fontSize: '0.7rem', border: '1px solid rgba(74,144,226,0.25)', padding: '0.2rem 0.5rem', borderRadius: '4px', textDecoration: 'none' }}>
-                            Report ↗
+                            {t('admin.ui.report')} ↗
                           </Link>
                         )}
 
@@ -1063,7 +1063,7 @@ export default function AdminPanel() {
                         )}
                         {m.payment_confirmed_at && (
                           <span style={{ background: 'rgba(46,204,113,0.1)', color: '#2ecc71', fontSize: '0.65rem', fontWeight: '700', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
-                            ✓ Paid
+                            ✓ {t('admin.ui.paid')}
                           </span>
                         )}
 
@@ -1073,7 +1073,7 @@ export default function AdminPanel() {
                             onClick={() => openMissionScore(m)}
                             style={{ ...G.outline, padding: '0.2rem 0.6rem', fontSize: '0.65rem', color: '#e056fd', border: '1px solid rgba(224,86,253,0.3)' }}
                           >
-                            ⭐ Score
+                            ⭐ {t('admin.ui.score')}
                           </button>
                         )}
 
@@ -1083,7 +1083,7 @@ export default function AdminPanel() {
                             onClick={() => { setClientScoreModal({ missionId: m.id, pacName: m.pac_name || '—' }); setClientScoreVal(0) }}
                             style={{ ...G.outline, padding: '0.2rem 0.6rem', fontSize: '0.65rem', color: '#f39c12', border: '1px solid rgba(243,156,18,0.3)' }}
                           >
-                            👤 Note client
+                            👤 {t('admin.ui.client_rating')}
                           </button>
                         )}
                         {m.client_score && (
@@ -1098,7 +1098,7 @@ export default function AdminPanel() {
                             onClick={() => setAssignModal({ missionId: m.id })}
                             style={{ ...G.btn, padding: '0.2rem 0.6rem', fontSize: '0.65rem' }}
                           >
-                            👤 Assigner
+                            👤 {t('admin.ui.assign')}
                           </button>
                         )}
 
@@ -1109,7 +1109,7 @@ export default function AdminPanel() {
                             onClick={() => cancelMission(m.id)}
                             style={{ ...G.outline, padding: '0.2rem 0.6rem', fontSize: '0.65rem', color: '#ff6b6b', border: '1px solid rgba(231,76,60,0.25)', opacity: cancelSaving[m.id] ? 0.5 : 1 }}
                           >
-                            {cancelSaving[m.id] ? '…' : '✕ Annuler'}
+                            {cancelSaving[m.id] ? '…' : '✕ ' + t('admin.cancel')}
                           </button>
                         )}
 
@@ -1175,9 +1175,9 @@ export default function AdminPanel() {
             {/* Sub-tabs */}
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
               {[
-                { id: 'agents',     label: '👤 Agents & KYC' },
-                { id: 'supervision',label: '🔗 Supervision Requests' },
-                { id: 'bonus',      label: '💰 Bonus Statements' },
+                { id: 'agents',     label: '👤 ' + t('admin.ui.agents_kyc') },
+                { id: 'supervision',label: '🔗 ' + t('admin.ui.supervision_requests') },
+                { id: 'bonus',      label: '💰 ' + t('admin.ui.bonus_statements') },
               ].map(({ id, label }) => (
                 <button key={id} onClick={() => setPacSubTab(id)} style={{
                   padding: '0.5rem 1.1rem', borderRadius: '8px', border: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: pacSubTab === id ? '700' : '500',
@@ -1192,36 +1192,36 @@ export default function AdminPanel() {
             {pacSubTab === 'agents' && (
               <div style={G.card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <div style={{ fontWeight: '700', fontSize: '1rem' }}>PAC Agents — KYC Queue</div>
+                  <div style={{ fontWeight: '700', fontSize: '1rem' }}>{t('admin.ui.kyc_queue')}</div>
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <select value={pacAgentFilter.tier} onChange={e => setPacAgentFilter(f => ({ ...f, tier: e.target.value }))} style={{ ...G.inp, fontSize: '0.75rem' }}>
-                      <option value="">All tiers</option>
+                      <option value="">{t('admin.ui.all_tiers')}</option>
                       <option value="S1">S1</option>
                       <option value="S2">S2</option>
                       <option value="S3">S3</option>
                     </select>
                     <select value={pacAgentFilter.kyc_status} onChange={e => setPacAgentFilter(f => ({ ...f, kyc_status: e.target.value }))} style={{ ...G.inp, fontSize: '0.75rem' }}>
-                      <option value="">All KYC statuses</option>
-                      <option value="pending">Pending</option>
-                      <option value="approved">Approved</option>
-                      <option value="rejected">Rejected</option>
-                      <option value="suspended">Suspended</option>
+                      <option value="">{t('admin.ui.all_kyc')}</option>
+                      <option value="pending">{t('admin.ui.kyc_pending')}</option>
+                      <option value="approved">{t('admin.ui.kyc_approved')}</option>
+                      <option value="rejected">{t('admin.ui.kyc_rejected')}</option>
+                      <option value="suspended">{t('admin.ui.kyc_suspended')}</option>
                     </select>
                     <select value={pacAgentFilter.eligible || ''} onChange={e => setPacAgentFilter(f => ({ ...f, eligible: e.target.value }))} style={{ ...G.inp, fontSize: '0.75rem' }}>
-                      <option value="">Tous</option>
-                      <option value="1">🎯 Éligibles upgrade</option>
+                      <option value="">{t('admin.ui.all')}</option>
+                      <option value="1">🎯 {t('admin.ui.eligible_upgrade')}</option>
                     </select>
-                    <button onClick={fetchPacAgents} style={G.btn}>Filter</button>
+                    <button onClick={fetchPacAgents} style={G.btn}>{t('admin.ui.filter')}</button>
                   </div>
                 </div>
                 {pacAgents.length === 0 ? (
-                  <div style={{ color: '#444', textAlign: 'center', padding: '2rem', fontSize: '0.85rem' }}>No PAC agents found.</div>
+                  <div style={{ color: '#444', textAlign: 'center', padding: '2rem', fontSize: '0.85rem' }}>{t('admin.ui.no_pac_agents')}</div>
                 ) : (
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
-                          {['Agent', 'Email', 'Tier', 'KYC Status', 'Supervisees', 'Missions', 'Pending Bonus', 'Action'].map(h => (
+                          {[t('admin.ui.agent'), t('admin.ui.email'), t('admin.ui.tier'), t('admin.ui.kyc_status'), t('admin.ui.supervisees'), t('admin.tabs.missions'), t('admin.ui.pending_bonus'), t('admin.ui.action')].map(h => (
                             <th key={h} style={G.th}>{h}</th>
                           ))}
                         </tr>
@@ -1243,7 +1243,7 @@ export default function AdminPanel() {
                                     {a.pac_tier}
                                   </span>
                                   {(a.eligible_for_s2 || a.eligible_for_s3) && (
-                                    <span title={`Éligible ${a.eligible_for_s3 ? 'S3' : 'S2'}`} style={{ fontSize: '0.65rem', background: 'rgba(201,168,76,0.15)', color: '#C9A84C', padding: '0.1rem 0.4rem', borderRadius: '4px', fontWeight: '700', border: '1px solid rgba(201,168,76,0.3)' }}>
+                                    <span title={`${t('admin.ui.eligible')} ${a.eligible_for_s3 ? 'S3' : 'S2'}`} style={{ fontSize: '0.65rem', background: 'rgba(201,168,76,0.15)', color: '#C9A84C', padding: '0.1rem 0.4rem', borderRadius: '4px', fontWeight: '700', border: '1px solid rgba(201,168,76,0.3)' }}>
                                       🎯 {a.eligible_for_s3 ? 'S3' : 'S2'}
                                     </span>
                                   )}
@@ -1265,7 +1265,7 @@ export default function AdminPanel() {
                                     onClick={() => openKycModal(a)}
                                     style={{ ...G.btn, padding: '0.25rem 0.75rem', fontSize: '0.7rem' }}
                                   >
-                                    KYC Review
+                                    {t('admin.ui.kyc_review')}
                                   </button>
                                   {(a.eligible_for_s2 || a.eligible_for_s3) && (
                                     <button
@@ -1281,7 +1281,7 @@ export default function AdminPanel() {
                                             : ag
                                           ))
                                         } catch (e) {
-                                          alert(e.response?.data?.error || 'Erreur lors de l\'approbation.')
+                                          alert(e.response?.data?.error || t('admin.ui.approve_error'))
                                         } finally {
                                           setUpgradeApproving(prev => ({ ...prev, [a.id]: false }))
                                         }
@@ -1294,7 +1294,7 @@ export default function AdminPanel() {
                                         opacity: upgradeApproving[a.id] ? 0.6 : 1,
                                       }}
                                     >
-                                      {upgradeApproving[a.id] ? '…' : `✓ Approuver ${a.eligible_for_s3 ? 'S3' : 'S2'}`}
+                                      {upgradeApproving[a.id] ? '…' : `✓ ${t('admin.ui.approve')} ${a.eligible_for_s3 ? 'S3' : 'S2'}`}
                                     </button>
                                   )}
                                 </div>
@@ -1312,9 +1312,9 @@ export default function AdminPanel() {
             {/* Supervision Requests */}
             {pacSubTab === 'supervision' && (
               <div style={G.card}>
-                <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '1.25rem' }}>Pending Supervision Requests</div>
+                <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '1.25rem' }}>{t('admin.ui.pending_supervision')}</div>
                 {pacSupervision.length === 0 ? (
-                  <div style={{ color: '#444', textAlign: 'center', padding: '2rem', fontSize: '0.85rem' }}>No pending requests.</div>
+                  <div style={{ color: '#444', textAlign: 'center', padding: '2rem', fontSize: '0.85rem' }}>{t('admin.ui.no_pending_requests')}</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     {pacSupervision.map(req => (
@@ -1323,7 +1323,7 @@ export default function AdminPanel() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
                             <span style={{ fontWeight: '700', color: '#eee' }}>{req.supervisor_name}</span>
                             <span style={{ background: `${TIER_COLORS[req.supervisor_tier_profile] || '#555'}22`, color: TIER_COLORS[req.supervisor_tier_profile] || '#555', fontSize: '0.65rem', fontWeight: '700', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>{req.supervisor_tier_profile}</span>
-                            <span style={{ color: '#444', fontSize: '0.75rem' }}>→ supervise →</span>
+                            <span style={{ color: '#444', fontSize: '0.75rem' }}>→ {t('admin.ui.supervises')} →</span>
                             <span style={{ fontWeight: '700', color: '#eee' }}>{req.supervised_name}</span>
                             <span style={{ background: `${TIER_COLORS[req.supervised_tier] || '#555'}22`, color: TIER_COLORS[req.supervised_tier] || '#555', fontSize: '0.65rem', fontWeight: '700', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>{req.supervised_tier}</span>
                           </div>
@@ -1331,7 +1331,7 @@ export default function AdminPanel() {
                             {req.supervisor_email} → {req.supervised_email}
                           </div>
                           <div style={{ color: '#444', fontSize: '0.7rem', marginTop: '0.2rem' }}>
-                            Requested: {new Date(req.requested_at).toLocaleDateString()}
+                            {t('admin.ui.requested')}: {new Date(req.requested_at).toLocaleDateString()}
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -1340,14 +1340,14 @@ export default function AdminPanel() {
                             disabled={supActioning[req.id]}
                             style={{ ...G.btn, padding: '0.35rem 0.9rem' }}
                           >
-                            {supActioning[req.id] ? '…' : '✓ Approve'}
+                            {supActioning[req.id] ? '…' : '✓ ' + t('admin.ui.approve')}
                           </button>
                           <button
                             onClick={() => actionSupervision(req.id, 'reject')}
                             disabled={supActioning[req.id]}
                             style={{ ...G.outline, padding: '0.35rem 0.9rem', color: '#ff6b6b', border: '1px solid rgba(231,76,60,0.3)' }}
                           >
-                            {supActioning[req.id] ? '…' : '✕ Reject'}
+                            {supActioning[req.id] ? '…' : '✕ ' + t('admin.ui.reject')}
                           </button>
                         </div>
                       </div>
@@ -1360,15 +1360,15 @@ export default function AdminPanel() {
             {/* Bonus Statements */}
             {pacSubTab === 'bonus' && (
               <div style={G.card}>
-                <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '1.25rem' }}>Bonus Statements</div>
+                <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '1.25rem' }}>{t('admin.ui.bonus_statements')}</div>
                 {pacBonus.length === 0 ? (
-                  <div style={{ color: '#444', textAlign: 'center', padding: '2rem', fontSize: '0.85rem' }}>No bonus statements found.</div>
+                  <div style={{ color: '#444', textAlign: 'center', padding: '2rem', fontSize: '0.85rem' }}>{t('admin.ui.no_bonus')}</div>
                 ) : (
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
-                          {['Agent', 'Period', 'Level', 'Missions', 'Net B&E Revenue', 'Rate', 'Completion', 'Multiplier', 'Final Bonus', 'Status', 'Actions'].map(h => (
+                          {[t('admin.ui.agent'), t('admin.ui.period'), t('admin.ui.level'), t('admin.tabs.missions'), t('admin.ui.net_revenue'), t('admin.ui.rate'), t('admin.ui.completion'), t('admin.ui.multiplier'), t('admin.ui.final_bonus'), t('admin.ui.status'), t('admin.ui.actions')].map(h => (
                             <th key={h} style={G.th}>{h}</th>
                           ))}
                         </tr>
@@ -1411,13 +1411,13 @@ export default function AdminPanel() {
                                   {b.status === 'draft' && (
                                     <button onClick={() => actionBonus(b.id, 'validate')} disabled={bonusActioning[b.id]}
                                       style={{ ...G.btn, padding: '0.2rem 0.6rem', fontSize: '0.65rem' }}>
-                                      {bonusActioning[b.id] ? '…' : 'Validate'}
+                                      {bonusActioning[b.id] ? '…' : t('admin.ui.validate')}
                                     </button>
                                   )}
                                   {b.status === 'validated' && (
                                     <button onClick={() => actionBonus(b.id, 'pay')} disabled={bonusActioning[b.id]}
                                       style={{ ...G.btn, padding: '0.2rem 0.6rem', fontSize: '0.65rem', background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#111' }}>
-                                      {bonusActioning[b.id] ? '…' : '✓ Mark Paid'}
+                                      {bonusActioning[b.id] ? '…' : '✓ ' + t('admin.ui.mark_paid')}
                                     </button>
                                   )}
                                 </div>
@@ -1440,7 +1440,7 @@ export default function AdminPanel() {
             {/* Header + filter */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', gap: '1rem', flexWrap: 'wrap' }}>
               <div style={{ fontWeight: '700', fontSize: '1rem' }}>
-                Mission Disputes
+                {t('admin.ui.mission_disputes')}
                 {disputePag.total != null && (
                   <span style={{ marginLeft: '0.6rem', background: '#1f1f1f', color: '#888', fontSize: '0.72rem', padding: '0.15rem 0.6rem', borderRadius: '999px' }}>
                     {disputePag.total}
@@ -1448,7 +1448,7 @@ export default function AdminPanel() {
                 )}
               </div>
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                {[{ v: 'open', label: 'Open' }, { v: 'under_review', label: 'Under Review' }, { v: 'resolved', label: 'Resolved' }, { v: '', label: 'All' }].map(({ v, label }) => (
+                {[{ v: 'open', label: t('admin.ui.d_open') }, { v: 'under_review', label: t('admin.ui.d_under_review') }, { v: 'resolved', label: t('admin.ui.d_resolved') }, { v: '', label: t('admin.ui.all') }].map(({ v, label }) => (
                   <button key={v} onClick={() => { setDisputeFilter(v); fetchDisputes(1, v) }} style={{
                     padding: '0.35rem 0.85rem', borderRadius: '999px', border: 'none', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600',
                     background: disputeFilter === v ? 'linear-gradient(135deg,#C9A84C,#9A7B2E)' : '#1a1a1a',
@@ -1461,14 +1461,14 @@ export default function AdminPanel() {
 
             {disputes.length === 0 ? (
               <div style={{ color: '#444', textAlign: 'center', padding: '3rem', fontSize: '0.85rem' }}>
-                {disputeFilter === 'open' ? 'No open disputes 🎉' : 'No disputes found.'}
+                {disputeFilter === 'open' ? t('admin.ui.no_open_disputes') + ' 🎉' : t('admin.ui.no_disputes')}
               </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      {['#', 'Mission', 'Company', 'Reason', 'Status', 'Opened', 'Resolved by', 'Actions'].map(h => (
+                      {['#', t('admin.ui.mission'), t('admin.ui.company'), t('admin.ui.reason'), t('admin.ui.status'), t('admin.ui.opened'), t('admin.ui.resolved_by'), t('admin.ui.actions')].map(h => (
                         <th key={h} style={G.th}>{h}</th>
                       ))}
                     </tr>
@@ -1520,10 +1520,10 @@ export default function AdminPanel() {
                                 onClick={() => { setResolveModal(d); setResolveForm({ resolution: 'upheld', resolution_note: '' }) }}
                                 style={{ ...G.btn, padding: '0.35rem 0.9rem', fontSize: '0.75rem' }}
                               >
-                                Resolve
+                                {t('admin.ui.resolve')}
                               </button>
                             ) : (
-                              <span style={{ color: '#333', fontSize: '0.72rem' }}>Done</span>
+                              <span style={{ color: '#333', fontSize: '0.72rem' }}>{t('admin.ui.done')}</span>
                             )}
                           </td>
                         </tr>
@@ -1546,22 +1546,22 @@ export default function AdminPanel() {
                 <input
                   value={auditQ}
                   onChange={e => setAuditQ(e.target.value)}
-                  placeholder="Search action / email…"
+                  placeholder={t('admin.ui.audit_search_ph')}
                   style={{ ...G.inp, minWidth: '220px' }}
                 />
-                <button type="submit" style={G.btn}>Search</button>
-                {auditQ && <button type="button" onClick={() => { setAuditQ(''); fetchAuditLog(1, '') }} style={G.outline}>Clear</button>}
+                <button type="submit" style={G.btn}>{t('admin.ui.search')}</button>
+                {auditQ && <button type="button" onClick={() => { setAuditQ(''); fetchAuditLog(1, '') }} style={G.outline}>{t('admin.ui.clear')}</button>}
               </form>
             </div>
 
             {auditLog.length === 0 ? (
-              <div style={{ color: '#444', fontSize: '0.85rem', textAlign: 'center', padding: '2rem' }}>No audit entries found.</div>
+              <div style={{ color: '#444', fontSize: '0.85rem', textAlign: 'center', padding: '2rem' }}>{t('admin.ui.no_audit')}</div>
             ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      {['ID', 'Action', 'Resource', 'User', 'IP Address', 'Timestamp'].map(h => (
+                      {['ID', t('admin.ui.action'), t('admin.ui.resource'), t('admin.ui.user'), t('admin.ui.ip_address'), t('admin.ui.timestamp')].map(h => (
                         <th key={h} style={G.th}>{h}</th>
                       ))}
                     </tr>
@@ -1588,7 +1588,7 @@ export default function AdminPanel() {
                               <div style={{ color: '#ccc', fontSize: '0.8rem' }}>{entry.user_name || entry.user_email}</div>
                               <div style={{ color: '#555', fontSize: '0.7rem' }}>{entry.user_email}</div>
                             </div>
-                          ) : <span style={{ color: '#444' }}>anonymous</span>}
+                          ) : <span style={{ color: '#444' }}>{t('admin.ui.anonymous')}</span>}
                         </td>
                         <td style={{ ...G.td, fontFamily: 'monospace', fontSize: '0.72rem', color: '#555' }}>{entry.ip_address || '—'}</td>
                         <td style={{ ...G.td, color: '#555', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
@@ -1687,19 +1687,19 @@ export default function AdminPanel() {
       {resolveModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div style={{ background: '#1a1a1a', border: '1px solid #333', borderRadius: '12px', padding: '2rem', maxWidth: '480px', width: '100%' }}>
-            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.3rem', color: '#C9A84C' }}>Resolve Dispute #{resolveModal.id}</div>
+            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.3rem', color: '#C9A84C' }}>{t('admin.ui.resolve_dispute')} #{resolveModal.id}</div>
             <div style={{ color: '#888', fontSize: '0.82rem', marginBottom: '1.5rem' }}>
               {resolveModal.mission_title} · <span style={{ color: '#ccc' }}>{resolveModal.company_name}</span>
             </div>
 
             {/* Resolution choice */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Decision</div>
+              <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>{t('admin.ui.decision')}</div>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 {[
-                  { v: 'upheld',       label: 'Upheld',        color: '#e74c3c', hint: 'Client complaint is valid' },
-                  { v: 'dismissed',    label: 'Dismissed',     color: '#888',    hint: 'Complaint unfounded' },
-                  { v: 'second_audit', label: 'Second Audit',  color: '#3498db', hint: 'Re-open mission' },
+                  { v: 'upheld',       label: t('admin.ui.upheld'), color: '#e74c3c', hint: t('admin.ui.upheld_hint') },
+                  { v: 'dismissed',    label: t('admin.ui.dismissed'), color: '#888',    hint: t('admin.ui.dismissed_hint') },
+                  { v: 'second_audit', label: t('admin.ui.second_audit'), color: '#3498db', hint: t('admin.ui.second_audit_hint') },
                 ].map(({ v, label, color, hint }) => (
                   <button key={v} onClick={() => setResolveForm(f => ({ ...f, resolution: v }))} title={hint} style={{
                     flex: 1, padding: '0.55rem 0.5rem', borderRadius: '8px', border: 'none', cursor: 'pointer',
@@ -1715,20 +1715,20 @@ export default function AdminPanel() {
 
             {/* Note */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>Resolution note <span style={{ color: '#333', fontWeight: '400', textTransform: 'none' }}>(optional)</span></div>
+              <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>{t('admin.ui.resolution_note')} <span style={{ color: '#333', fontWeight: '400', textTransform: 'none' }}>({t('admin.ui.optional')})</span></div>
               <textarea
                 value={resolveForm.resolution_note}
                 onChange={e => setResolveForm(f => ({ ...f, resolution_note: e.target.value }))}
-                placeholder="Explain the decision…"
+                placeholder={t('admin.ui.ph_decision')}
                 rows={3}
                 style={{ ...G.inp, width: '100%', resize: 'vertical', boxSizing: 'border-box' }}
               />
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-              <button onClick={() => setResolveModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>Cancel</button>
+              <button onClick={() => setResolveModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>{t('admin.cancel')}</button>
               <button onClick={resolveDispute} disabled={resolveSaving} style={{ ...G.btn, padding: '0.5rem 1.4rem' }}>
-                {resolveSaving ? '…' : 'Confirm Resolution'}
+                {resolveSaving ? '…' : t('admin.ui.confirm_resolution')}
               </button>
             </div>
           </div>
@@ -1739,14 +1739,14 @@ export default function AdminPanel() {
       {kycModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div style={{ background: '#1a1a1a', border: '1px solid #333', borderRadius: '12px', padding: '2rem', maxWidth: '460px', width: '100%' }}>
-            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.25rem', color: '#C9A84C' }}>PAC KYC Review</div>
+            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.25rem', color: '#C9A84C' }}>{t('admin.ui.pac_kyc_review')}</div>
             <div style={{ color: '#888', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
               {kycModal.full_name} · <span style={{ color: TIER_COLORS[kycModal.pac_tier] || '#888' }}>{kycModal.pac_tier}</span> · {kycModal.email}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>KYC Decision</div>
+                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>{t('admin.ui.kyc_decision')}</div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   {['approved', 'rejected', 'suspended'].map(s => (
                     <button key={s} onClick={() => setKycForm(f => ({ ...f, kyc_status: s }))} style={{
@@ -1754,37 +1754,37 @@ export default function AdminPanel() {
                       background: kycForm.kyc_status === s ? (s === 'approved' ? 'rgba(46,204,113,0.2)' : s === 'rejected' ? 'rgba(231,76,60,0.2)' : 'rgba(160,160,160,0.15)') : '#111',
                       color: kycForm.kyc_status === s ? (s === 'approved' ? '#2ecc71' : s === 'rejected' ? '#ff6b6b' : '#888') : '#444',
                       outline: kycForm.kyc_status === s ? `1px solid ${s === 'approved' ? '#2ecc71' : s === 'rejected' ? '#e74c3c' : '#555'}` : '1px solid #222',
-                    }}>{s}</button>
+                    }}>{{ approved: t('admin.ui.kyc_approved'), rejected: t('admin.ui.kyc_rejected'), suspended: t('admin.ui.kyc_suspended') }[s]}</button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>Tier (optional override)</div>
+                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>{t('admin.ui.tier_override')}</div>
                 <select value={kycForm.pac_tier} onChange={e => setKycForm(f => ({ ...f, pac_tier: e.target.value }))} style={{ ...G.inp, width: '100%' }}>
-                  <option value="">Keep current ({kycModal.pac_tier})</option>
-                  <option value="S1">S1 — Agent</option>
-                  <option value="S2">S2 — Certified Supervisor</option>
-                  <option value="S3">S3 — Senior Mentor</option>
+                  <option value="">{t('admin.ui.keep_current')} ({kycModal.pac_tier})</option>
+                  <option value="S1">S1 Associate</option>
+                  <option value="S2">S2 Certified</option>
+                  <option value="S3">S3 Senior</option>
                 </select>
               </div>
 
               <div>
-                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>Notes (sent to agent)</div>
+                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>{t('admin.ui.notes_to_agent')}</div>
                 <textarea
                   rows={3}
                   value={kycForm.notes}
                   onChange={e => setKycForm(f => ({ ...f, notes: e.target.value }))}
-                  placeholder="Optional note to include in the notification…"
+                  placeholder={t('admin.ui.ph_notes')}
                   style={{ ...G.inp, width: '100%', resize: 'vertical', boxSizing: 'border-box' }}
                 />
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
-              <button onClick={() => setKycModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>Cancel</button>
+              <button onClick={() => setKycModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>{t('admin.cancel')}</button>
               <button onClick={submitKyc} disabled={kycSaving} style={{ ...G.btn, padding: '0.5rem 1.25rem' }}>
-                {kycSaving ? '…' : 'Submit Decision'}
+                {kycSaving ? '…' : t('admin.ui.submit_decision')}
               </button>
             </div>
           </div>
@@ -1795,14 +1795,14 @@ export default function AdminPanel() {
       {missionScoreModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div style={{ background: '#1a1a1a', border: '1px solid #333', borderRadius: '12px', padding: '2rem', maxWidth: '440px', width: '100%' }}>
-            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.25rem', color: '#e056fd' }}>Score Mission #{missionScoreModal.id}</div>
+            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.25rem', color: '#e056fd' }}>{t('admin.ui.score_mission')} #{missionScoreModal.id}</div>
             <div style={{ color: '#888', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
               {missionScoreModal.company_name} · PAC: {missionScoreModal.pac_name}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Admin Score (1–5 stars)</div>
+                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>{t('admin.ui.admin_score')}</div>
                 <div style={{ display: 'flex', gap: '0.4rem' }}>
                   {[1,2,3,4,5].map(n => (
                     <button key={n} onClick={() => setMissionScoreForm(f => ({ ...f, admin_score: n }))} style={{
@@ -1816,7 +1816,7 @@ export default function AdminPanel() {
               </div>
 
               <div>
-                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>Stripe Invoice ID (optional)</div>
+                <div style={{ color: '#555', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>Stripe Invoice ID ({t('admin.ui.optional')})</div>
                 <input
                   value={missionScoreForm.stripe_invoice_id}
                   onChange={e => setMissionScoreForm(f => ({ ...f, stripe_invoice_id: e.target.value }))}
@@ -1833,16 +1833,16 @@ export default function AdminPanel() {
                   style={{ width: '16px', height: '16px', accentColor: '#2ecc71', cursor: 'pointer' }}
                 />
                 <div>
-                  <div style={{ fontWeight: '600', color: '#eee', fontSize: '0.85rem' }}>Confirm Client Payment</div>
-                  <div style={{ color: '#555', fontSize: '0.72rem' }}>Sets payment_confirmed_at — triggers M+1 PAC bonus calculation</div>
+                  <div style={{ fontWeight: '600', color: '#eee', fontSize: '0.85rem' }}>{t('admin.ui.confirm_client_payment')}</div>
+                  <div style={{ color: '#555', fontSize: '0.72rem' }}>{t('admin.ui.confirm_payment_hint')}</div>
                 </div>
               </label>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
-              <button onClick={() => setMissionScoreModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>Cancel</button>
+              <button onClick={() => setMissionScoreModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>{t('admin.cancel')}</button>
               <button onClick={submitMissionScore} disabled={missionScoreSaving} style={{ ...G.btn, padding: '0.5rem 1.25rem' }}>
-                {missionScoreSaving ? '…' : 'Save Score'}
+                {missionScoreSaving ? '…' : t('admin.ui.save_score')}
               </button>
             </div>
           </div>

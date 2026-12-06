@@ -385,7 +385,7 @@ describe('AdminPanel — Disputes tab', () => {
   it('fetches disputes on tab switch and renders company and mission title', async () => {
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('Disputes'))
+    fireEvent.click(screen.getByText('admin.tabs.disputes'))
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/api/admin/disputes'))
       expect(screen.getByText('Beta Ltd')).toBeInTheDocument()
@@ -396,21 +396,21 @@ describe('AdminPanel — Disputes tab', () => {
   it('clicking Resolve opens the resolve modal', async () => {
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('Disputes'))
-    await waitFor(() => screen.getByText('Resolve'))
-    fireEvent.click(screen.getByText('Resolve'))
-    expect(screen.getByText('Resolve Dispute #3')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('admin.tabs.disputes'))
+    await waitFor(() => screen.getByText('admin.ui.resolve'))
+    fireEvent.click(screen.getByText('admin.ui.resolve'))
+    expect(screen.getByText('admin.ui.resolve_dispute #3')).toBeInTheDocument()
   })
 
   it('Confirm Resolution calls PATCH /api/admin/disputes/:id/resolve', async () => {
     api.patch.mockResolvedValueOnce({})
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('Disputes'))
-    await waitFor(() => screen.getByText('Resolve'))
-    fireEvent.click(screen.getByText('Resolve'))
-    await waitFor(() => screen.getByText('Confirm Resolution'))
-    fireEvent.click(screen.getByText('Confirm Resolution'))
+    fireEvent.click(screen.getByText('admin.tabs.disputes'))
+    await waitFor(() => screen.getByText('admin.ui.resolve'))
+    fireEvent.click(screen.getByText('admin.ui.resolve'))
+    await waitFor(() => screen.getByText('admin.ui.confirm_resolution'))
+    fireEvent.click(screen.getByText('admin.ui.confirm_resolution'))
     await waitFor(() =>
       expect(api.patch).toHaveBeenCalledWith(
         '/api/admin/disputes/3/resolve',
@@ -431,7 +431,7 @@ describe('AdminPanel — PAC tab: agents', () => {
   it('fetches PAC agents on tab switch and renders agent full name', async () => {
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('PAC Network'))
+    fireEvent.click(screen.getByText('admin.ui.pac_network'))
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/api/admin/pac/agents'))
       expect(screen.getByText('Sophie Moreau')).toBeInTheDocument()
@@ -441,7 +441,7 @@ describe('AdminPanel — PAC tab: agents', () => {
   it('renders PAC agent tier badge', async () => {
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('PAC Network'))
+    fireEvent.click(screen.getByText('admin.ui.pac_network'))
     await waitFor(() => {
       // pac_tier 'S1' rendered in the tier cell; also appears in filter <option>s
       const s1els = screen.getAllByText('S1')
@@ -461,9 +461,9 @@ describe('AdminPanel — PAC tab: supervision', () => {
   it('lists pending supervision requests after switching sub-tab', async () => {
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('PAC Network'))
-    await waitFor(() => screen.getByText('👤 Agents & KYC'))
-    fireEvent.click(screen.getByText('🔗 Supervision Requests'))
+    fireEvent.click(screen.getByText('admin.ui.pac_network'))
+    await waitFor(() => screen.getByText('👤 admin.ui.agents_kyc'))
+    fireEvent.click(screen.getByText('🔗 admin.ui.supervision_requests'))
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith('/api/pac/admin/supervision/pending')
       expect(screen.getByText('Alice S2')).toBeInTheDocument()
@@ -475,11 +475,11 @@ describe('AdminPanel — PAC tab: supervision', () => {
     api.post.mockResolvedValueOnce({ data: {} })
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('PAC Network'))
-    await waitFor(() => screen.getByText('👤 Agents & KYC'))
-    fireEvent.click(screen.getByText('🔗 Supervision Requests'))
+    fireEvent.click(screen.getByText('admin.ui.pac_network'))
+    await waitFor(() => screen.getByText('👤 admin.ui.agents_kyc'))
+    fireEvent.click(screen.getByText('🔗 admin.ui.supervision_requests'))
     await waitFor(() => screen.getByText('Alice S2'))
-    fireEvent.click(screen.getByText('✓ Approve'))
+    fireEvent.click(screen.getByText('✓ admin.ui.approve'))
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/api/pac/admin/supervision/11/approve'),
     )
@@ -497,9 +497,9 @@ describe('AdminPanel — PAC tab: bonus', () => {
   it('lists bonus statements with agent name after switching sub-tab', async () => {
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('PAC Network'))
-    await waitFor(() => screen.getByText('👤 Agents & KYC'))
-    fireEvent.click(screen.getByText('💰 Bonus Statements'))
+    fireEvent.click(screen.getByText('admin.ui.pac_network'))
+    await waitFor(() => screen.getByText('👤 admin.ui.agents_kyc'))
+    fireEvent.click(screen.getByText('💰 admin.ui.bonus_statements'))
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith('/api/pac/admin/bonus/statements')
       expect(screen.getByText('Alice Superviseur')).toBeInTheDocument()
@@ -510,11 +510,11 @@ describe('AdminPanel — PAC tab: bonus', () => {
     api.post.mockResolvedValueOnce({ data: {} })
     render(<AdminPanel />)
     await waitFor(() => screen.getByText('admin.title'))
-    fireEvent.click(screen.getByText('PAC Network'))
-    await waitFor(() => screen.getByText('👤 Agents & KYC'))
-    fireEvent.click(screen.getByText('💰 Bonus Statements'))
+    fireEvent.click(screen.getByText('admin.ui.pac_network'))
+    await waitFor(() => screen.getByText('👤 admin.ui.agents_kyc'))
+    fireEvent.click(screen.getByText('💰 admin.ui.bonus_statements'))
     await waitFor(() => screen.getByText('Alice Superviseur'))
-    fireEvent.click(screen.getByText('Validate'))
+    fireEvent.click(screen.getByText('admin.ui.validate'))
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         '/api/pac/admin/bonus/20/validate',
