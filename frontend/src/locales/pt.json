@@ -543,6 +543,21 @@
       "not_located": "Não localizadas",
       "load_error": "Não foi possível carregar as empresas localizadas.",
       "maps_error": "O mapa não carregou."
+    },
+    "twofa": {
+      "title": "Autenticação de dois fatores obrigatória",
+      "required": "As ações de administração (validações, suspensões, funções…) ficam bloqueadas até a 2FA ser ativada nesta conta.",
+      "start": "Ativar a 2FA",
+      "loading": "Aguarde…",
+      "scan": "Leia este código QR com a sua aplicação de autenticação (Google Authenticator, 1Password, Authy…).",
+      "qr_alt": "Código QR de ativação 2FA",
+      "manual_key": "Ou introduza esta chave manualmente:",
+      "code_label": "Código de 6 dígitos mostrado na aplicação",
+      "confirm": "Confirmar e ativar",
+      "code_format": "Introduza os 6 dígitos do código.",
+      "invalid_code": "Código inválido. Verifique a hora do telemóvel e tente novamente.",
+      "setup_error": "Não foi possível preparar a 2FA. Tente novamente.",
+      "enabled": "2FA ativada. Será pedida em cada início de sessão."
     }
   },
   "metrics": {

@@ -272,4 +272,19 @@ router.post('/disable', auth, totpLimiter, validate(schemas.totpDisable), async 
   }
 })
 
+// ── GET /api/auth/2fa/status — is 2FA active for the current user? ─────────
+// Lets the admin area show the setup panel only while 2FA is off.
+router.get('/status', auth, totpLimiter, async (req, res) => {
+  try {
+    if (!['admin', 'pac'].includes(req.user.role)) {
+      return res.status(403).json({ error: '2FA is only available for admin and PAC accounts' })
+    }
+    const r = await query('SELECT totp_enabled FROM users WHERE id = $1 LIMIT 1', [req.user.id])
+    res.json({ enabled: r.rows[0]?.totp_enabled === true })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'totp_status_error', reqId: req.reqId, message: err.message }))
+    res.status(500).json({ error: '2FA status unavailable' })
+  }
+})
+
 module.exports = router

@@ -543,6 +543,21 @@
       "not_located": "未定位",
       "load_error": "无法加载已定位的公司。",
       "maps_error": "地图加载失败。"
+    },
+    "twofa": {
+      "title": "需要启用双重验证",
+      "required": "在此账户启用双重验证之前，管理操作（审核、暂停、角色等）将被阻止。",
+      "start": "启用双重验证",
+      "loading": "请稍候…",
+      "scan": "请使用身份验证应用（Google Authenticator、1Password、Authy 等）扫描此二维码。",
+      "qr_alt": "双重验证激活二维码",
+      "manual_key": "或手动输入此密钥：",
+      "code_label": "应用中显示的 6 位验证码",
+      "confirm": "确认并启用",
+      "code_format": "请输入 6 位验证码。",
+      "invalid_code": "验证码无效。请检查手机时间后重试。",
+      "setup_error": "无法准备双重验证，请重试。",
+      "enabled": "双重验证已启用，每次登录时都需要验证。"
     }
   },
   "metrics": {
