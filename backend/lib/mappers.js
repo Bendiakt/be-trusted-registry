@@ -15,6 +15,9 @@ const mapCompanyRow = (row) => {
     phone:           row.phone   || null,
     address:         row.address || null,
     city:            row.city    || null,
+    latitude:        row.latitude  ?? null,
+    longitude:       row.longitude ?? null,
+    geocodeStatus:   row.geocode_status || null,
     status:          row.status,
     certificationLevel: row.certification_level || 0,
     level:           row.certification_level || 0,
@@ -52,6 +55,10 @@ const mapPublicCompanyRow = (row) => {
   if (!c) return null
   delete c.phone
   delete c.address
+  // Exact coordinates would reveal the street address: public views get none.
+  delete c.latitude
+  delete c.longitude
+  delete c.geocodeStatus
   return c
 }
 

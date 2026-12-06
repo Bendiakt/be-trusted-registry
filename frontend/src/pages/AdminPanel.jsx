@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
+import CompanyMap from '../components/CompanyMap'
 import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import MetricsDashboard from '../components/MetricsDashboard'
@@ -498,6 +499,7 @@ export default function AdminPanel() {
     { id: 'fraud',     label: t('admin.tabs.fraud') },
     { id: 'audit',     label: t('admin.tabs.audit') },
     { id: 'metrics',   label: t('dashboard.tabs.metrics') },
+    { id: 'map',       label: t('admin.tabs.map') },
   ]
 
   return (
@@ -532,6 +534,8 @@ export default function AdminPanel() {
         </div>
 
         {/* Business metrics (admin-only: includes revenue) */}
+        {tab === 'map' && <CompanyMap />}
+
         {tab === 'metrics' && (
           <>
             <LiveTestPaymentCard />

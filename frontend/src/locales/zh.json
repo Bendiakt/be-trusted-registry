@@ -438,7 +438,8 @@
       "missions": "任务",
       "audit": "审计日志",
       "disputes": "争议",
-      "fraud": "欺诈"
+      "fraud": "欺诈",
+      "map": "地图"
     },
     "stats": {
       "total_users": "总用户数",
@@ -525,6 +526,14 @@
       "resolved_badge": "已解决",
       "no_alerts": "此类别中没有警报。",
       "export_csv": "导出 CSV"
+    },
+    "map": {
+      "located": "已定位",
+      "pending": "待定位（Google 不可用）",
+      "not_located": "未定位",
+      "no_key": "未配置浏览器 Google Maps 密钥（VITE_GOOGLE_MAPS_BROWSER_KEY）：以列表代替地图显示。",
+      "load_error": "无法加载已定位的公司。",
+      "maps_error": "Google Maps 加载失败（密钥或限制）。"
     }
   },
   "metrics": {
@@ -836,7 +845,11 @@
       "ADDRESS_REQUIRED": "地址为必填项。",
       "CITY_REQUIRED": "城市为必填项。",
       "COMPANY_CONTACT_INCOMPLETE": "申请认证前，请补全公司电话、地址、城市和国家。",
-      "GENERIC": "联系方式无效。"
+      "GENERIC": "联系方式无效。",
+      "ADDRESS_NOT_FOUND": "找不到该地址，请检查街道和城市。",
+      "ADDRESS_COUNTRY_MISMATCH": "该地址不在所选国家。",
+      "ADDRESS_CITY_MISMATCH": "该地址不在所填城市。",
+      "ADDRESS_TOO_VAGUE": "地址太模糊，无法定位，请补充街道和楼宇。"
     }
   },
   "certification_rules": {

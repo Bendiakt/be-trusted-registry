@@ -438,7 +438,8 @@
       "missions": "المهام",
       "audit": "سجل التدقيق",
       "disputes": "النزاعات",
-      "fraud": "احتيال"
+      "fraud": "احتيال",
+      "map": "الخريطة"
     },
     "stats": {
       "total_users": "إجمالي المستخدمين",
@@ -525,6 +526,14 @@
       "resolved_badge": "محلول",
       "no_alerts": "لا توجد تنبيهات في هذه الفئة.",
       "export_csv": "تصدير CSV"
+    },
+    "map": {
+      "located": "محددة الموقع",
+      "pending": "قيد الانتظار (Google غير متاح)",
+      "not_located": "غير محددة",
+      "no_key": "مفتاح Google Maps للمتصفح غير مُعد (VITE_GOOGLE_MAPS_BROWSER_KEY): تُعرض قائمة بدلًا من الخريطة.",
+      "load_error": "تعذّر تحميل الشركات المحددة.",
+      "maps_error": "تعذّر تحميل Google Maps (المفتاح أو القيود)."
     }
   },
   "metrics": {
@@ -836,7 +845,11 @@
       "ADDRESS_REQUIRED": "العنوان مطلوب.",
       "CITY_REQUIRED": "المدينة مطلوبة.",
       "COMPANY_CONTACT_INCOMPLETE": "أكمل هاتف الشركة وعنوانها ومدينتها ودولتها قبل طلب الشهادة.",
-      "GENERIC": "بيانات الاتصال غير صالحة."
+      "GENERIC": "بيانات الاتصال غير صالحة.",
+      "ADDRESS_NOT_FOUND": "العنوان غير موجود. تحقق من الشارع والمدينة.",
+      "ADDRESS_COUNTRY_MISMATCH": "هذا العنوان ليس في الدولة المختارة.",
+      "ADDRESS_CITY_MISMATCH": "هذا العنوان ليس في المدينة المدخلة.",
+      "ADDRESS_TOO_VAGUE": "العنوان غير دقيق. أضف الشارع والمبنى."
     }
   },
   "certification_rules": {

@@ -204,6 +204,13 @@ const initDb = async () => {
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS domain_override_reason TEXT')
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS domain_override_by     INTEGER REFERENCES users(id) ON DELETE SET NULL')
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS domain_override_at     TIMESTAMPTZ')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS geocode_status TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS geocode_precision TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS geocode_place_id TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS geocode_formatted_address TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS geocoded_at TIMESTAMPTZ')
     await query(`
       CREATE TABLE IF NOT EXISTS audit_log (
         id SERIAL PRIMARY KEY,

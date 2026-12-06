@@ -46,15 +46,17 @@
          worker-src:  Sentry Replay compresses in a blob: worker
          img-src:     self + data URIs (inline SVGs) + HTTPS for OG/partner logos
          style-src:   unsafe-inline needed for Tailwind JIT-injected styles
+         maps.googleapis.com / fonts.*: Google Maps JS API (admin company map only;
+                      tiles load as https: images)
     -->
     <meta http-equiv="Content-Security-Policy"
       content="default-src 'self';
-               script-src 'self';
-               connect-src 'self' https://api.mydd.work wss://api.mydd.work https://*.ingest.de.sentry.io;
+               script-src 'self' https://maps.googleapis.com;
+               connect-src 'self' https://api.mydd.work wss://api.mydd.work https://*.ingest.de.sentry.io https://maps.googleapis.com;
                worker-src 'self' blob:;
                img-src 'self' data: https:;
-               style-src 'self' 'unsafe-inline';
-               font-src 'self';
+               style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+               font-src 'self' https://fonts.gstatic.com;
                frame-src 'none';
                object-src 'none';
                base-uri 'self';

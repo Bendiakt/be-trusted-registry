@@ -33,6 +33,44 @@ function resolveContact (body, existing) {
 
 const contactError = (res, r) => res.status(400).json({ error: r.error, code: r.code, field: r.field })
 
+const { geocodeCompanyAddress } = require('../lib/geocode')
+
+/**
+ * Locate the address with Google when it changed (or was never located).
+ * Returns { refusal } when Google says the address does not exist or is not
+ * in the declared city/country; otherwise { geo } to store (or null to skip).
+ */
+async function locateIfNeeded (contact, existing) {
+  const unchanged = existing &&
+    existing.address === contact.address && existing.city === contact.city &&
+    existing.country === contact.country && existing.geocode_status === 'ok'
+  if (unchanged) return { geo: null }
+  const g = await geocodeCompanyAddress(contact)
+  if (g.status === 'refused') return { refusal: { error: g.error, code: g.code, field: g.code === 'ADDRESS_CITY_MISMATCH' ? 'city' : 'address' } }
+  return { geo: g }
+}
+
+async function storeGeo (userId, geo) {
+  if (!geo) return
+  if (geo.status === 'ok') {
+    await query(
+      `UPDATE companies SET latitude = $2, longitude = $3, geocode_status = 'ok', geocode_precision = $4,
+              geocode_place_id = $5, geocode_formatted_address = $6, geocoded_at = NOW()
+        WHERE user_id = $1`,
+      [userId, geo.lat, geo.lng, geo.precision, geo.placeId, geo.formattedAddress],
+    )
+  } else {
+    // pending / skipped: the address changed, so any previous coordinates are stale
+    await query(
+      `UPDATE companies SET latitude = NULL, longitude = NULL, geocode_status = $2, geocode_precision = NULL,
+              geocode_place_id = NULL, geocode_formatted_address = NULL, geocoded_at = NULL
+        WHERE user_id = $1`,
+      [userId, geo.status],
+    )
+    if (geo.status === 'pending') console.warn(JSON.stringify({ event: 'geocode_pending', userId, reason: geo.reason }))
+  }
+}
+
 const publicReadLimiter = rateLimit({
   windowMs: 60 * 1000, max: 30,
   standardHeaders: true, legacyHeaders: false,
@@ -169,10 +207,12 @@ router.patch('/me', auth, companyWriteLimiter, validate(schemas.updateCompany), 
       cleanWebsite = w || null
     }
 
-    const existingRes = await query('SELECT phone, address, city, country FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const existingRes = await query('SELECT phone, address, city, country, geocode_status FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
     const contact     = resolveContact(req.body, existingRes.rows[0])
     if (!contact.ok) return contactError(res, contact)
     const { phone, address, city, country } = contact.value
+    const located = await locateIfNeeded(contact.value, existingRes.rows[0])
+    if (located.refusal) return res.status(400).json(located.refusal)
 
     // Upsert: update if company exists, insert if not
     const result = await query(
@@ -192,6 +232,9 @@ router.patch('/me', auth, companyWriteLimiter, validate(schemas.updateCompany), 
        RETURNING *`,
       [req.user.id, companyName || null, sector || null, country, cleanWebsite, phone, address, city],
     )
+
+    await storeGeo(req.user.id, located.geo)
+    if (located.geo?.status === 'ok') Object.assign(result.rows[0], { latitude: located.geo.lat, longitude: located.geo.lng, geocode_status: 'ok' })
 
     // Also update the user.name to match company name if provided
     if (companyName) {
@@ -266,9 +309,11 @@ router.post('/register', auth, companyWriteLimiter, validate(schemas.createCompa
       cleanWebsite = w || null
     }
 
-    const existingRes = await query('SELECT phone, address, city, country FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const existingRes = await query('SELECT phone, address, city, country, geocode_status FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
     const contact     = resolveContact(req.body, existingRes.rows[0])
     if (!contact.ok) return contactError(res, contact)
+    const located = await locateIfNeeded(contact.value, existingRes.rows[0])
+    if (located.refusal) return res.status(400).json(located.refusal)
 
     const result = await query(
       `INSERT INTO companies (user_id, name, company_name, industry, sector, country, description, website, phone, address, city, status, certification_level)
@@ -284,6 +329,8 @@ router.post('/register', auth, companyWriteLimiter, validate(schemas.createCompa
        contact.value.phone, contact.value.address, contact.value.city],
     )
 
+    await storeGeo(req.user.id, located.geo)
+    if (located.geo?.status === 'ok') Object.assign(result.rows[0], { latitude: located.geo.lat, longitude: located.geo.lng, geocode_status: 'ok' })
     res.json({ company: mapCompanyRow(result.rows[0]) })
     logAudit(req.user.id, 'company_profile_update', 'companies', req.ip, { name, industry: cleanIndustry, sector: cleanSector, country: contact.value.country })
     checkFraud({ userId: req.user.id, email: req.user.email, ip: req.ip, action: 'company_profile_update', companyId: result.rows[0].id }).catch(() => {})
@@ -316,6 +363,8 @@ router.post('/apply', auth, companyWriteLimiter, validate(schemas.updateCompany)
 
     const contact = resolveContact(req.body, null)
     if (!contact.ok) return contactError(res, contact)
+    const located = await locateIfNeeded(contact.value, null)
+    if (located.refusal) return res.status(400).json(located.refusal)
 
     const result = await query(
       `INSERT INTO companies (user_id, name, company_name, industry, sector, country, website, phone, address, city, status, certification_level)
@@ -323,6 +372,7 @@ router.post('/apply', auth, companyWriteLimiter, validate(schemas.updateCompany)
       [req.user.id, companyName || null, sector || null, contact.value.country, applyWebsite,
        contact.value.phone, contact.value.address, contact.value.city],
     )
+    await storeGeo(req.user.id, located.geo)
     res.json(mapCompanyRow(result.rows[0]))
   } catch (err) {
     console.error(JSON.stringify({ event: 'legacy_apply_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))

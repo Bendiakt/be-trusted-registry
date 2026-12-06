@@ -197,6 +197,35 @@ router.get('/users', auth, requireAdmin, adminReadLimiter, async (req, res) => {
   }
 })
 
+// ── GET /api/admin/companies/map — located companies for the admin map ──────
+// Must be declared before /companies/:id. Admin-only: coordinates reveal the address.
+router.get('/companies/map', auth, requireAdmin, adminReadLimiter, async (req, res) => {
+  try {
+    const [points, counts] = await Promise.all([
+      query(`SELECT id, COALESCE(company_name, name) AS name, country, city, certification_level,
+                    latitude, longitude, geocode_precision, geocode_formatted_address
+               FROM companies
+              WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+              ORDER BY id DESC
+              LIMIT 5000`),
+      query(`SELECT COUNT(*) FILTER (WHERE latitude IS NOT NULL)::int AS located,
+                    COUNT(*) FILTER (WHERE geocode_status = 'pending')::int AS pending,
+                    COUNT(*) FILTER (WHERE latitude IS NULL)::int AS not_located
+               FROM companies`),
+    ])
+    res.json({
+      data: points.rows.map(r => ({
+        id: r.id, name: r.name, country: r.country, city: r.city, level: r.certification_level || 0,
+        lat: r.latitude, lng: r.longitude, precision: r.geocode_precision, address: r.geocode_formatted_address,
+      })),
+      counts: counts.rows[0] || { located: 0, pending: 0, not_located: 0 },
+    })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'admin_company_map_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))
+    res.status(500).json({ error: 'Failed to load map' })
+  }
+})
+
 // ── GET /api/admin/companies/:id — full company detail ───────────────────────
 router.get('/companies/:id', auth, requireAdmin, adminReadLimiter, async (req, res) => {
   try {
