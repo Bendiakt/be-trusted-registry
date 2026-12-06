@@ -401,6 +401,10 @@ const initDb = async () => {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `)
+    // Content columns (migration 025) — the code writes title / body / link.
+    await query('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT')
+    await query('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS body  TEXT')
+    await query('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link  TEXT')
     await query('CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at DESC)')
     await query('CREATE INDEX IF NOT EXISTS idx_notifications_user_unread  ON notifications (user_id, read_at) WHERE read_at IS NULL')
 

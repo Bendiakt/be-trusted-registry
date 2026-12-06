@@ -33,7 +33,7 @@ const writeLimiter = rateLimit({
 router.get('/', auth, readLimiter, async (req, res) => {
   try {
     const result = await query(
-      `SELECT id, type, title, body, link, read, created_at
+      `SELECT id, type, title, body, link, (read_at IS NOT NULL) AS read, created_at
          FROM notifications
         WHERE user_id = $1
         ORDER BY created_at DESC
@@ -62,7 +62,7 @@ router.get('/', auth, readLimiter, async (req, res) => {
 router.patch('/read-all', auth, writeLimiter, async (req, res) => {
   try {
     await query(
-      `UPDATE notifications SET read = TRUE WHERE user_id = $1 AND read = FALSE`,
+      `UPDATE notifications SET read_at = NOW() WHERE user_id = $1 AND read_at IS NULL`,
       [req.user.id],
     )
     res.json({ message: 'All notifications marked as read.' })
@@ -80,7 +80,7 @@ router.patch('/:id/read', auth, writeLimiter, async (req, res) => {
     if (Number.isNaN(notifId)) return res.status(400).json({ error: 'Invalid notification id' })
 
     const result = await query(
-      `UPDATE notifications SET read = TRUE
+      `UPDATE notifications SET read_at = COALESCE(read_at, NOW())
         WHERE id = $1 AND user_id = $2
         RETURNING id`,
       [notifId, req.user.id],
@@ -118,7 +118,7 @@ router.delete('/:id', auth, writeLimiter, async (req, res) => {
 router.delete('/', auth, writeLimiter, async (req, res) => {
   try {
     const result = await query(
-      `DELETE FROM notifications WHERE user_id = $1 AND read = TRUE RETURNING id`,
+      `DELETE FROM notifications WHERE user_id = $1 AND read_at IS NOT NULL RETURNING id`,
       [req.user.id],
     )
     res.json({ deleted: result.rowCount })
