@@ -5,6 +5,7 @@ const router = express.Router()
 const jwt = require('jsonwebtoken')
 const { getPool, query } = require('../db')
 const { computeTrustScore, AVG_LATEST_TRUST_SQL, parseAvgTrust } = require('../lib/trustScore')
+const { REVENUE_TOTAL_USD_SQL } = require('../lib/plans')
 const { incMetricsDegradedTotal, incMetricsQueryTimeoutTotal } = require('../lib/runtimeMetrics')
 const rateLimit = require('express-rate-limit')
 const { auth, requireAdmin } = require('../lib/auth')
@@ -164,16 +165,7 @@ const refreshBusinessMetricsCache = async () => {
            (SELECT COUNT(*) FROM companies WHERE certification_level > 0) AS certified_total,
            (SELECT COUNT(*) FROM fraud_alerts WHERE resolved = FALSE) AS fraud_alerts_active,
            ${AVG_LATEST_TRUST_SQL} AS avg_trust_score,
-           (SELECT COALESCE(SUM(
-             CASE certification_level
-               WHEN 1 THEN 490
-               WHEN 2 THEN 990
-               WHEN 3 THEN 2490
-               ELSE 0
-             END
-           ), 0)
-              FROM companies
-             WHERE certification_level > 0) AS revenue_total_usd`,
+           ${REVENUE_TOTAL_USD_SQL} AS revenue_total_usd`,
       ),
       safeMetricQuery(
         'latest_snapshots',
@@ -299,11 +291,7 @@ router.post('/snapshot', async (req, res) => {
       query('SELECT COUNT(*) FROM companies WHERE certification_level > 0'),
       query('SELECT COUNT(*) FROM fraud_alerts WHERE resolved = FALSE'),
       query(`SELECT ${AVG_LATEST_TRUST_SQL} AS avg`),
-      query(`
-        SELECT COALESCE(SUM(
-          CASE certification_level WHEN 1 THEN 490 WHEN 2 THEN 990 WHEN 3 THEN 2490 ELSE 0 END
-        ), 0) AS total FROM companies WHERE certification_level > 0
-      `),
+      query(`SELECT ${REVENUE_TOTAL_USD_SQL} AS total`),
     ])
 
     await query(

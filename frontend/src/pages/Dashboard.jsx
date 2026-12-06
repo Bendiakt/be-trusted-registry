@@ -293,7 +293,7 @@ function UpsellBlock({ lvl, t, G, onPricing, onCheckout, checkoutPlanId, company
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'flex-end' }}>
           <div style={{ color: u.color, fontSize: '1.4rem', fontWeight: '900', lineHeight: 1 }}>
-            {lvl === 0 ? '$490' : lvl === 1 ? '$990' : '$2,490'}
+            {[t('dashboard.pricing.plans.level1_price'), t('dashboard.pricing.plans.level2_price'), t('dashboard.pricing.plans.level3_price')][lvl]}
           </div>
           <div style={{ color: '#444', fontSize: '0.7rem' }}>{t('upsell.per_year')}</div>
           {u.planId ? (
