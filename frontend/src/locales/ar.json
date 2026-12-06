@@ -529,11 +529,11 @@
     },
     "map": {
       "located": "محددة الموقع",
-      "pending": "قيد الانتظار (Google غير متاح)",
+      "pending": "قيد الانتظار (تحديد الموقع غير متاح)",
       "not_located": "غير محددة",
-      "no_key": "مفتاح Google Maps للمتصفح غير مُعد (VITE_GOOGLE_MAPS_BROWSER_KEY): تُعرض قائمة بدلًا من الخريطة.",
+      "no_key": "مفتاح Geoapify للمتصفح غير مُعد (VITE_GEOAPIFY_BROWSER_KEY): تُعرض قائمة بدلًا من الخريطة.",
       "load_error": "تعذّر تحميل الشركات المحددة.",
-      "maps_error": "تعذّر تحميل Google Maps (المفتاح أو القيود)."
+      "maps_error": "تعذّر تحميل الخريطة (مفتاح Geoapify أو القيود)."
     }
   },
   "metrics": {

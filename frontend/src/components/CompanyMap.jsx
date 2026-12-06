@@ -1,34 +1,43 @@
 /**
- * CompanyMap — admin-only map of located companies (Google Maps JavaScript API).
+ * CompanyMap — admin-only map of located companies (Leaflet + Geoapify raster tiles,
+ * OpenStreetMap data).
  *
  * Data: GET /api/admin/companies/map → { data: [{ id, name, lat, lng, level, city, country, address, precision }], counts }
- * Key:  VITE_GOOGLE_MAPS_BROWSER_KEY (build-time; restrict it to mydd.work referrers
- *       and the Maps JavaScript API in Google Cloud). Without it, a list is shown instead.
+ * Key:  VITE_GEOAPIFY_BROWSER_KEY (build-time; restrict it to the mydd.work origin in the
+ *       Geoapify project). It is only used to load map tiles. Without it, a list is shown instead.
+ * Leaflet is loaded on demand so it stays out of the main bundle.
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
 
 const LEVEL_COLORS = ['#888888', '#CD7F32', '#A8A9AD', '#C9A84C']
+const TILE_STYLE = 'dark-matter'
+const ATTRIBUTION = 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>'
+  + ' | <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>'
+  + ' <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>'
 
-let mapsPromise = null
-/** Loads the Maps JS API once per page. */
-export function loadGoogleMaps (key) {
-  if (typeof window === 'undefined') return Promise.reject(new Error('no window'))
-  if (window.google?.maps) return Promise.resolve(window.google.maps)
-  if (mapsPromise) return mapsPromise
-  mapsPromise = new Promise((resolve, reject) => {
-    window.__myddMapsReady = () => resolve(window.google.maps)
-    const s = document.createElement('script')
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&callback=__myddMapsReady`
-    s.async = true
-    s.onerror = () => { mapsPromise = null; reject(new Error('Google Maps failed to load')) }
-    document.head.appendChild(s)
-  })
-  return mapsPromise
+export function tileUrl (key) {
+  return `https://maps.geoapify.com/v1/tile/${TILE_STYLE}/{z}/{x}/{y}{r}.png?apiKey=${encodeURIComponent(key)}`
 }
 
-export default function CompanyMap ({ apiKey = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY }) {
+/** Loads Leaflet (JS + CSS) once per page. */
+async function loadLeaflet () {
+  const [mod] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')])
+  return mod.default || mod
+}
+
+/** Popup content built from text nodes (company names are user input). */
+function popupNode (p) {
+  const div = document.createElement('div')
+  const strong = document.createElement('strong'); strong.textContent = p.name
+  const line = document.createElement('div'); line.textContent = `L${p.level} · ${p.city || ''} ${p.country || ''}`
+  const addr = document.createElement('div'); addr.textContent = p.address || ''; addr.style.fontSize = '12px'
+  div.append(strong, line, addr)
+  return div
+}
+
+export default function CompanyMap ({ apiKey = import.meta.env.VITE_GEOAPIFY_BROWSER_KEY }) {
   const { t } = useTranslation()
   const ref = useRef(null)
   const [points, setPoints] = useState([])
@@ -44,32 +53,24 @@ export default function CompanyMap ({ apiKey = import.meta.env.VITE_GOOGLE_MAPS_
   useEffect(() => {
     if (!apiKey || !ref.current) return
     let cancelled = false
-    loadGoogleMaps(apiKey).then(maps => {
+    let map = null
+    loadLeaflet().then(L => {
       if (cancelled || !ref.current) return
-      const map = new maps.Map(ref.current, { center: { lat: 24, lng: 30 }, zoom: 2, mapTypeControl: false, streetViewControl: false })
+      map = L.map(ref.current, { center: [24, 30], zoom: 2, worldCopyJump: true })
+      L.tileLayer(tileUrl(apiKey), { maxZoom: 20, attribution: ATTRIBUTION }).addTo(map)
       if (!points.length) return
-      const bounds = new maps.LatLngBounds()
-      const info = new maps.InfoWindow()
+      const latLngs = []
       for (const p of points) {
-        const marker = new maps.Marker({
-          map, position: { lat: p.lat, lng: p.lng }, title: p.name,
-          icon: { path: maps.SymbolPath.CIRCLE, scale: 7, fillColor: LEVEL_COLORS[p.level] || LEVEL_COLORS[0], fillOpacity: 0.95, strokeColor: '#111', strokeWeight: 1 },
-        })
-        marker.addListener('click', () => {
-          const div = document.createElement('div')
-          div.style.color = '#111'
-          const strong = document.createElement('strong'); strong.textContent = p.name
-          const line = document.createElement('div'); line.textContent = `L${p.level} · ${p.city || ''} ${p.country || ''}`
-          const addr = document.createElement('div'); addr.textContent = p.address || ''; addr.style.fontSize = '12px'
-          div.append(strong, line, addr)
-          info.setContent(div)
-          info.open({ map, anchor: marker })
-        })
-        bounds.extend({ lat: p.lat, lng: p.lng })
+        L.circleMarker([p.lat, p.lng], {
+          radius: 7, color: '#111', weight: 1,
+          fillColor: LEVEL_COLORS[p.level] || LEVEL_COLORS[0], fillOpacity: 0.95,
+        }).bindTooltip(p.name).bindPopup(popupNode(p)).addTo(map)
+        latLngs.push([p.lat, p.lng])
       }
-      if (points.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(12) } else map.fitBounds(bounds)
+      if (latLngs.length === 1) map.setView(latLngs[0], 12)
+      else map.fitBounds(latLngs, { padding: [30, 30] })
     }).catch(() => { if (!cancelled) setError(t('admin.map.maps_error')) })
-    return () => { cancelled = true }
+    return () => { cancelled = true; if (map) map.remove() }
   }, [apiKey, points]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

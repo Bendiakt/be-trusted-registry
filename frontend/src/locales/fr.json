@@ -529,11 +529,11 @@
     },
     "map": {
       "located": "Localisées",
-      "pending": "En attente (Google indisponible)",
+      "pending": "En attente (géolocalisation indisponible)",
       "not_located": "Non localisées",
-      "no_key": "Clé Google Maps du navigateur non configurée (VITE_GOOGLE_MAPS_BROWSER_KEY) : liste affichée à la place de la carte.",
+      "no_key": "Clé Geoapify du navigateur non configurée (VITE_GEOAPIFY_BROWSER_KEY) : liste affichée à la place de la carte.",
       "load_error": "Impossible de charger les entreprises localisées.",
-      "maps_error": "Google Maps n'a pas pu se charger (clé ou restrictions)."
+      "maps_error": "La carte n'a pas pu se charger (clé Geoapify ou restrictions)."
     }
   },
   "metrics": {
