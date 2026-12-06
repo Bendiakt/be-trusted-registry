@@ -145,7 +145,7 @@ async function stubApi(page) {
       body: JSON.stringify({
         company: {
           id: 10, name: 'Acme Corp', companyName: 'Acme Corp',
-          sector: 'Manufacturing', country: 'FR',
+          sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris',
           status: 'active', certificationLevel: 2,
         },
         user: { id: 1, name: 'Test User', email: 'test@example.com', role: 'company' },
@@ -172,7 +172,7 @@ async function stubApi(page) {
     route.fulfill({
       status: 200, contentType: 'application/json',
       body: JSON.stringify({
-        id: 10, companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR',
+        id: 10, companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris',
         level: 2, status: 'active', badge: 'Level 2 — KYC Validated',
         grantedAt: '2025-01-01T00:00:00Z',
         expiresAt: '2026-01-01T00:00:00Z',

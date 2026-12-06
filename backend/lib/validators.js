@@ -87,6 +87,9 @@ const schemas = {
     country:     str(100).min(2, 'Country required'),
     description: str(2000).optional(),
     website:     url(),
+    phone:       str(40).optional(),
+    address:     str(300).optional(),
+    city:        str(120).optional(),
   }),
 
   /** PATCH /api/companies/me */
@@ -95,6 +98,9 @@ const schemas = {
     country:     str(100).optional(),
     sector:      str(100).optional(),
     website:     url(),
+    phone:       str(40).optional(),
+    address:     str(300).optional(),
+    city:        str(120).optional(),
   }),
 
   // ── Admin ─────────────────────────────────────────────────────────────────

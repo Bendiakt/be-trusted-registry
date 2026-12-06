@@ -806,5 +806,29 @@
     "doc_privacy": "Privacy Policy",
     "doc_registry": "Public registry of certified companies",
     "back_home": "Home"
+  },
+  "company_contact": {
+    "country": "Country",
+    "country_placeholder": "Select a country",
+    "phone": "Company phone",
+    "phone_placeholder": "e.g. 04 331 8842",
+    "address": "Street address",
+    "address_placeholder": "Number, street, building, office",
+    "city": "City",
+    "city_placeholder": "e.g. Dubai",
+    "incomplete_banner": "Add your company phone, address and city: they are required to request a certification.",
+    "incomplete_cta": "Complete now",
+    "errors": {
+      "COUNTRY_INVALID": "Select the country of your company.",
+      "PHONE_REQUIRED": "Phone number is required.",
+      "PHONE_INVALID": "This phone number is not valid.",
+      "PHONE_COUNTRY_MISMATCH": "The phone country code does not match the company country.",
+      "PHONE_TYPE_REFUSED": "Premium-rate, shared-cost and personal numbers are not accepted.",
+      "PHONE_LOOKS_FAKE": "This number does not look real. Enter the company number.",
+      "ADDRESS_REQUIRED": "Street address is required.",
+      "CITY_REQUIRED": "City is required.",
+      "COMPANY_CONTACT_INCOMPLETE": "Complete the company phone, address, city and country before requesting a certification.",
+      "GENERIC": "Invalid contact details."
+    }
   }
 }

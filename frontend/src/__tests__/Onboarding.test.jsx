@@ -64,6 +64,8 @@ const OB_T = {
   'onboarding.payment_body': "You won't be charged now.",
   'onboarding.finish_with_level': 'Start with {{level}} →',
   'onboarding.go_to_dashboard': 'Go to Dashboard →',
+  'company_contact.errors.PHONE_REQUIRED': 'Phone number is required.',
+  'company_contact.errors.PHONE_COUNTRY_MISMATCH': 'The phone country code does not match the company country.',
 }
 
 const mockT = (key, opts) => {
@@ -98,6 +100,13 @@ import { getSession } from '../lib/session'
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const COMPANY_USER = { id: 1, role: 'company', name: 'Alice Corp' }
 const EMPTY_PROFILE = { data: { company: { companyName: '', sector: '', country: '', website: '' } } }
+
+function fillContact({ country = 'AE', phone = '04 331 8842', address = 'Office 12, Building A, Dubai Silicon Oasis', city = 'Dubai' } = {}) {
+  fireEvent.change(document.querySelector('#ob-country'), { target: { value: country } })
+  fireEvent.change(document.querySelector('#ob-phone'),   { target: { value: phone } })
+  fireEvent.change(document.querySelector('#ob-address'), { target: { value: address } })
+  fireEvent.change(document.querySelector('#ob-city'),    { target: { value: city } })
+}
 
 function setup(user = COMPANY_USER) {
   getSession.mockReturnValue(user)
@@ -174,6 +183,8 @@ describe('Onboarding — Step 1: Profile', () => {
     await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
 
     fireEvent.change(document.querySelector('#ob-name'), { target: { value: 'New Corp' } })
+
+    fillContact()
     api.patch.mockResolvedValueOnce({ data: {} })
     fireEvent.click(screen.getByText(/continue →/i))
 
@@ -190,12 +201,59 @@ describe('Onboarding — Step 1: Profile', () => {
     await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
 
     fireEvent.change(document.querySelector('#ob-name'), { target: { value: 'Corp X' } })
+
+    fillContact()
     api.patch.mockRejectedValueOnce(new Error('Network error'))
     fireEvent.click(screen.getByText(/continue →/i))
 
     await waitFor(() => {
       expect(screen.getByText(/could not save profile/i)).toBeInTheDocument()
     })
+  })
+
+  it('blocks Continue when the phone is missing', async () => {
+    setup()
+    await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
+    fillContact({ phone: '' })
+    fireEvent.click(screen.getByText(/continue →/i))
+    expect(screen.getByText('Phone number is required.')).toBeInTheDocument()
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
+  it('blocks a phone whose dial code does not match the country', async () => {
+    setup()
+    await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
+    fillContact({ country: 'AE', phone: '+33 1 42 68 53 00' })
+    fireEvent.click(screen.getByText(/continue →/i))
+    expect(screen.getByText(/phone country code does not match/i)).toBeInTheDocument()
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
+  it('shows the dial code of the selected country', async () => {
+    setup()
+    await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
+    fireEvent.change(document.querySelector('#ob-country'), { target: { value: 'AE' } })
+    expect(screen.getByTestId('ob-dial').textContent).toBe('+971')
+  })
+
+  it('sends phone, address and city with the profile', async () => {
+    setup()
+    await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
+    fillContact()
+    api.patch.mockResolvedValueOnce({ data: {} })
+    fireEvent.click(screen.getByText(/continue →/i))
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/api/companies/me', expect.objectContaining({
+      country: 'AE', phone: '04 331 8842', city: 'Dubai', address: 'Office 12, Building A, Dubai Silicon Oasis',
+    })))
+  })
+
+  it('shows the server error for a refused phone', async () => {
+    setup()
+    await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
+    fillContact()
+    api.patch.mockRejectedValueOnce({ response: { data: { code: 'PHONE_LOOKS_FAKE', field: 'phone', error: 'Phone number does not look real.' } } })
+    fireEvent.click(screen.getByText(/continue →/i))
+    await waitFor(() => expect(screen.getByText('Phone number does not look real.')).toBeInTheDocument())
   })
 
   it('"Skip for now" sets localStorage and navigates to /dashboard', async () => {
@@ -218,6 +276,7 @@ describe('Onboarding — Step 2: Documents', () => {
     setup()
     await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
     fireEvent.change(document.querySelector('#ob-name'), { target: { value: 'Corp' } })
+    fillContact()
     api.patch.mockResolvedValueOnce({ data: {} })
     fireEvent.click(screen.getByText(/continue →/i))
     await waitFor(() => expect(screen.getByText(/prepare your documents/i)).toBeInTheDocument())
@@ -251,6 +310,7 @@ describe('Onboarding — Step 3: Level', () => {
     setup()
     await waitFor(() => expect(document.querySelector('#ob-name')).toBeInTheDocument())
     fireEvent.change(document.querySelector('#ob-name'), { target: { value: 'Corp' } })
+    fillContact()
     api.patch.mockResolvedValueOnce({ data: {} })
     fireEvent.click(screen.getByText(/continue →/i))
     await waitFor(() => expect(screen.getByText(/prepare your documents/i)).toBeInTheDocument())

@@ -806,5 +806,29 @@
     "doc_privacy": "Política de Privacidade",
     "doc_registry": "Registo público de empresas certificadas",
     "back_home": "Início"
+  },
+  "company_contact": {
+    "country": "País",
+    "country_placeholder": "Selecione um país",
+    "phone": "Telefone da empresa",
+    "phone_placeholder": "ex. 04 331 8842",
+    "address": "Endereço",
+    "address_placeholder": "Número, rua, edifício, escritório",
+    "city": "Cidade",
+    "city_placeholder": "ex. Dubai",
+    "incomplete_banner": "Adicione o telefone, o endereço e a cidade da sua empresa: são obrigatórios para solicitar uma certificação.",
+    "incomplete_cta": "Completar agora",
+    "errors": {
+      "COUNTRY_INVALID": "Selecione o país da sua empresa.",
+      "PHONE_REQUIRED": "O telefone é obrigatório.",
+      "PHONE_INVALID": "Este número não é válido.",
+      "PHONE_COUNTRY_MISMATCH": "O indicativo do número não corresponde ao país da empresa.",
+      "PHONE_TYPE_REFUSED": "Números de tarifa especial, custo partilhado ou pessoais não são aceites.",
+      "PHONE_LOOKS_FAKE": "Este número não parece real. Indique o número da empresa.",
+      "ADDRESS_REQUIRED": "O endereço é obrigatório.",
+      "CITY_REQUIRED": "A cidade é obrigatória.",
+      "COMPANY_CONTACT_INCOMPLETE": "Complete o telefone, o endereço, a cidade e o país da empresa antes de solicitar uma certificação.",
+      "GENERIC": "Dados de contacto inválidos."
+    }
   }
 }

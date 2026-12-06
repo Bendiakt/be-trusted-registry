@@ -806,5 +806,29 @@
     "doc_privacy": "隐私政策",
     "doc_registry": "已认证企业公共注册表",
     "back_home": "首页"
+  },
+  "company_contact": {
+    "country": "国家",
+    "country_placeholder": "选择国家",
+    "phone": "公司电话",
+    "phone_placeholder": "例如 04 331 8842",
+    "address": "街道地址",
+    "address_placeholder": "门牌号、街道、楼宇、办公室",
+    "city": "城市",
+    "city_placeholder": "例如 迪拜",
+    "incomplete_banner": "请补充公司电话、地址和城市：申请认证时必须提供。",
+    "incomplete_cta": "立即补充",
+    "errors": {
+      "COUNTRY_INVALID": "请选择公司所在国家。",
+      "PHONE_REQUIRED": "电话号码为必填项。",
+      "PHONE_INVALID": "电话号码无效。",
+      "PHONE_COUNTRY_MISMATCH": "电话号码的国家区号与公司所在国家不符。",
+      "PHONE_TYPE_REFUSED": "不接受付费号码、分摊费用号码或个人号码。",
+      "PHONE_LOOKS_FAKE": "该号码看起来不真实，请填写公司号码。",
+      "ADDRESS_REQUIRED": "地址为必填项。",
+      "CITY_REQUIRED": "城市为必填项。",
+      "COMPANY_CONTACT_INCOMPLETE": "申请认证前，请补全公司电话、地址、城市和国家。",
+      "GENERIC": "联系方式无效。"
+    }
   }
 }

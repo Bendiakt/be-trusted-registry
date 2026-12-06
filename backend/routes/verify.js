@@ -13,7 +13,7 @@ const express = require('express')
 const { publicReadLimiter, apiKeyReadLimiter } = require('../lib/auth')
 const { apiKeyAuth } = require('../lib/apiKeyAuth')
 const { query }      = require('../db')
-const { mapCompanyRow } = require('../lib/mappers')
+const { mapPublicCompanyRow } = require('../lib/mappers')
 
 const router = express.Router()
 
@@ -28,7 +28,7 @@ router.get('/:id', optionalApiKey, smartLimiter, async (req, res) => {
     if (Number.isNaN(companyId)) return res.status(400).json({ error: 'Invalid company id' })
 
     const result  = await query('SELECT * FROM companies WHERE id = $1 LIMIT 1', [companyId])
-    const company = mapCompanyRow(result.rows[0])
+    const company = mapPublicCompanyRow(result.rows[0])
     if (!company) return res.status(404).json({ error: 'Company not found' })
 
     // Attach certInfo (expiry, days left) — mirrors logic in /api/companies/me
@@ -70,7 +70,7 @@ router.get('/:id/pdf', optionalApiKey, smartLimiter, async (req, res) => {
     if (Number.isNaN(companyId)) return res.status(400).json({ error: 'Invalid company id' })
 
     const result  = await query('SELECT * FROM companies WHERE id = $1 LIMIT 1', [companyId])
-    const company = mapCompanyRow(result.rows[0])
+    const company = mapPublicCompanyRow(result.rows[0])
     if (!company) return res.status(404).json({ error: 'Company not found' })
 
     // Certification info

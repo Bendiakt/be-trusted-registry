@@ -473,7 +473,7 @@ describe('Dashboard — notifications tab', () => {
 
 const COMPANY_WITH_PROFILE = {
   data: {
-    company: { id: 1, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', website: 'https://acme.com', certificationLevel: 1, status: 'active' },
+    company: { id: 1, name: 'Acme Corp', companyName: 'Acme Corp', sector: 'Manufacturing', country: 'FR', website: 'https://acme.com', phone: '+33142685300', address: '12 rue de la Paix', city: 'Paris', certificationLevel: 1, status: 'active' },
     user:    { id: 10, name: 'Acme Corp', email: 'ceo@acme.com', role: 'company', emailVerified: true },
   },
 }
@@ -540,8 +540,33 @@ describe('Dashboard — Profile Settings tab', () => {
         sector:      'Manufacturing',
         country:     'FR',
         website:     'https://acme.com',
+        phone:       '+33142685300',
+        address:     '12 rue de la Paix',
+        city:        'Paris',
       }))
     })
+  })
+
+  it('does not show the contact banner when phone, address and city are set', async () => {
+    render(<Dashboard />)
+    await waitFor(() => screen.getByText('dashboard.tabs.settings'))
+    expect(screen.queryByTestId('contact-incomplete-banner')).toBeNull()
+  })
+
+  it('asks a company without a phone to complete it and blocks the save', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/api/companies/me') {
+        return Promise.resolve({ data: { ...COMPANY_WITH_PROFILE.data, company: { ...COMPANY_WITH_PROFILE.data.company, phone: null } } })
+      }
+      return Promise.resolve({ data: [] })
+    })
+    render(<Dashboard />)
+    await waitFor(() => screen.getByTestId('contact-incomplete-banner'))
+    fireEvent.click(screen.getByText('company_contact.incomplete_cta'))
+    await waitFor(() => screen.getByTestId('settings-save-btn'))
+    expect(screen.getByTestId('settings-phone').value).toBe('')
+    fireEvent.click(screen.getByTestId('settings-save-btn'))
+    expect(api.patch).not.toHaveBeenCalled()
   })
 
   it('shows success banner after successful PATCH', async () => {
