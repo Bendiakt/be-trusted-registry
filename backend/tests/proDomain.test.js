@@ -25,7 +25,7 @@ const state = { company: null, ownerEmail: 'owner@acme-trading.ae', totp: 'SECRE
 const fakeQuery = async (q, params = []) => {
   const sql = typeof q === 'string' ? q : q?.text || ''
   if (sql.includes('token_blacklist')) return { rows: [] }
-  if (sql.startsWith('SELECT totp_secret FROM users')) return { rows: [{ totp_secret: state.totp }] }
+  if (sql.startsWith('SELECT totp_enabled FROM users')) return { rows: [{ totp_enabled: !!state.totp }] }
   if (sql.startsWith('SELECT email FROM users')) return { rows: [{ email: state.ownerEmail }] }
   if (sql.startsWith('SELECT * FROM companies WHERE user_id')) return { rows: state.company ? [state.company] : [] }
   if (sql.startsWith('SELECT * FROM companies WHERE id')) return { rows: state.company ? [state.company] : [] }
