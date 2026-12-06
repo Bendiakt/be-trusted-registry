@@ -157,6 +157,19 @@ describe('MetricsDashboard — fetch', () => {
     )
   })
 
+  it('shows "no data" instead of "high risk" when no company has a trust score', async () => {
+    okFetch({ ...METRICS, avg_trust_score: null })
+    render(<MetricsDashboard />)
+    await waitFor(() => expect(screen.getByText('metrics.trust.no_data')).toBeInTheDocument())
+    expect(screen.queryByText('metrics.trust.high_risk')).not.toBeInTheDocument()
+  })
+
+  it('shows the risk label when an average exists', async () => {
+    okFetch({ ...METRICS, avg_trust_score: 78 })
+    render(<MetricsDashboard />)
+    await waitFor(() => expect(screen.getByText('metrics.trust.low_risk')).toBeInTheDocument())
+  })
+
   it('keeps fetching placeholder when fetch returns non-ok response', async () => {
     api.get.mockRejectedValue(new Error('HTTP 500'))
     render(<MetricsDashboard />)

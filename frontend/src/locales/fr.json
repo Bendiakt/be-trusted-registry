@@ -735,6 +735,7 @@
       "low_risk": "RISQUE FAIBLE",
       "medium_risk": "RISQUE MOYEN",
       "high_risk": "RISQUE ÉLEVÉ",
+      "no_data": "PAS DE DONNÉES",
       "rules": {
         "disposable_email": "E-mail jetable",
         "no_company_profile": "Pas de profil entreprise",

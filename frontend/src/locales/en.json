@@ -745,6 +745,7 @@
       "low_risk": "LOW RISK",
       "medium_risk": "MEDIUM RISK",
       "high_risk": "HIGH RISK",
+      "no_data": "NO DATA",
       "rules": {
         "disposable_email": "Disposable email",
         "no_company_profile": "No company profile",

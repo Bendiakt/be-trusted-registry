@@ -4,7 +4,7 @@ const express = require('express')
 const router = express.Router()
 const jwt = require('jsonwebtoken')
 const { getPool, query } = require('../db')
-const { computeTrustScore } = require('../lib/trustScore')
+const { computeTrustScore, AVG_LATEST_TRUST_SQL, parseAvgTrust } = require('../lib/trustScore')
 const { incMetricsDegradedTotal, incMetricsQueryTimeoutTotal } = require('../lib/runtimeMetrics')
 const rateLimit = require('express-rate-limit')
 const { auth, requireAdmin } = require('../lib/auth')
@@ -88,7 +88,7 @@ const emptyBusinessMetrics = () => ({
   certified_total: 0,
   cert_rate_pct: 0,
   fraud_alerts_active: 0,
-  avg_trust_score: 0,
+  avg_trust_score: null,
   revenue_total_usd: 0,
   prev_snapshot: null,
 })
@@ -100,7 +100,7 @@ const buildPrevSnapshot = (row) => {
     companies_count: row.companies_count,
     certified_count: row.certified_count,
     fraud_alerts_count: row.fraud_alerts_count,
-    avg_trust_score: parseFloat(row.avg_trust_score || 0),
+    avg_trust_score: parseAvgTrust(row.avg_trust_score),
     revenue_total: parseFloat(row.revenue_total || 0),
     snapshot_at: row.snapshot_at,
   }
@@ -114,7 +114,7 @@ const buildBusinessPayload = ({ businessRow = null, snapshotRow = null, previous
   const companiesTotal = parseInt(current.companies_total ?? current.companies_count ?? 0, 10) || 0
   const certifiedTotal = parseInt(current.certified_total ?? current.certified_count ?? 0, 10) || 0
   const fraudAlerts = parseInt(current.fraud_alerts_active ?? current.fraud_alerts_count ?? 0, 10) || 0
-  const avgTrustScore = parseFloat(current.avg_trust_score || 0) || 0
+  const avgTrustScore = parseAvgTrust(current.avg_trust_score)
   const revenueTotal = parseFloat(current.revenue_total_usd ?? current.revenue_total ?? 0) || 0
 
   return {
@@ -163,9 +163,7 @@ const refreshBusinessMetricsCache = async () => {
            (SELECT COUNT(*) FROM companies) AS companies_total,
            (SELECT COUNT(*) FROM companies WHERE certification_level > 0) AS certified_total,
            (SELECT COUNT(*) FROM fraud_alerts WHERE resolved = FALSE) AS fraud_alerts_active,
-           (SELECT ROUND(AVG(score), 1)
-              FROM trust_scores
-             WHERE computed_at > NOW() - INTERVAL '7 days') AS avg_trust_score,
+           ${AVG_LATEST_TRUST_SQL} AS avg_trust_score,
            (SELECT COALESCE(SUM(
              CASE certification_level
                WHEN 1 THEN 490
@@ -300,9 +298,7 @@ router.post('/snapshot', async (req, res) => {
       query('SELECT COUNT(*) FROM companies'),
       query('SELECT COUNT(*) FROM companies WHERE certification_level > 0'),
       query('SELECT COUNT(*) FROM fraud_alerts WHERE resolved = FALSE'),
-      query(
-        "SELECT ROUND(AVG(score), 1) AS avg FROM trust_scores WHERE computed_at > NOW() - INTERVAL '7 days'",
-      ),
+      query(`SELECT ${AVG_LATEST_TRUST_SQL} AS avg`),
       query(`
         SELECT COALESCE(SUM(
           CASE certification_level WHEN 1 THEN 490 WHEN 2 THEN 990 WHEN 3 THEN 2490 ELSE 0 END
@@ -319,7 +315,7 @@ router.post('/snapshot', async (req, res) => {
         parseInt(companies.rows[0].count, 10),
         parseInt(certified.rows[0].count, 10),
         parseInt(alerts.rows[0].count, 10),
-        parseFloat(avgScore.rows[0].avg || 0),
+        parseAvgTrust(avgScore.rows[0].avg),
         parseFloat(revenue.rows[0].total),
       ],
     )
@@ -339,6 +335,8 @@ router.get('/trust/:userId', requireAuth, async (req, res) => {
   try {
     const userId = parseInt(req.params.userId, 10)
     if (isNaN(userId)) return res.status(400).json({ error: 'Invalid userId' })
+    // A trust score exposes fraud alerts and email quality: own account or admin only.
+    if (req.user?.id !== userId && req.user?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' })
     const result = await computeTrustScore(userId)
     if (!result) return res.status(404).json({ error: 'User not found' })
     res.json(result)

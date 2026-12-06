@@ -156,4 +156,36 @@ const computeTrustScore = async (userId) => {
   return { userId, companyId: company?.id || null, score, riskLevel, details, indicators }
 }
 
-module.exports = { computeTrustScore, INDICATORS, DISPOSABLE_DOMAINS }
+/**
+ * Average of each company's latest score, NULL when no company has one yet.
+ * Shared by the business metrics endpoint, the snapshot and the WebSocket feed
+ * so they all report the same figure.
+ */
+const AVG_LATEST_TRUST_SQL = `(SELECT ROUND(AVG(latest.score), 1)
+            FROM (SELECT DISTINCT ON (company_id) score
+                    FROM trust_scores
+                   ORDER BY company_id, computed_at DESC) latest)`
+
+/** NULL / missing average stays null ("no data"), never 0 ("high risk"). */
+const parseAvgTrust = (v) => {
+  if (v === null || v === undefined || v === '') return null
+  const n = parseFloat(v)
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * Recompute the score of every company. The score depends on time (account age,
+ * recent activity, alerts in the last 30 days), so it must be refreshed even when
+ * nothing is edited. Sequential on purpose: a handful of queries per company.
+ */
+const refreshAllTrustScores = async () => {
+  const { rows } = await query('SELECT DISTINCT user_id FROM companies WHERE user_id IS NOT NULL ORDER BY user_id')
+  let ok = 0
+  let failed = 0
+  for (const { user_id: userId } of rows) {
+    try { if (await computeTrustScore(userId)) ok++ } catch { failed++ }
+  }
+  return { ok, failed }
+}
+
+module.exports = { computeTrustScore, refreshAllTrustScores, AVG_LATEST_TRUST_SQL, parseAvgTrust, INDICATORS, DISPOSABLE_DOMAINS }

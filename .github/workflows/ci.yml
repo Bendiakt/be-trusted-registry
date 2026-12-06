@@ -60,6 +60,7 @@ jobs:
           node --test tests/dbCircuit.test.js
           node --test tests/missionsSchema.test.js
           node --test tests/smokeAutoVerify.test.js
+          node --test tests/trustScoreMetric.test.js
 
   test:
     name: Backend lint & health check

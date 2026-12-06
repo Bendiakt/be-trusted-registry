@@ -735,6 +735,7 @@
       "low_risk": "RIESGO BAJO",
       "medium_risk": "RIESGO MEDIO",
       "high_risk": "RIESGO ALTO",
+      "no_data": "SIN DATOS",
       "rules": {
         "disposable_email": "Correo desechable",
         "no_company_profile": "Sin perfil de empresa",
