@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import api, { wsUrl } from '../lib/api'
 import CompanyContactFields from '../components/CompanyContactFields'
 import { contactError, contactErrorMessage } from '../lib/companyContact'
+import { isFreeEmail, emailDomainOf } from '../lib/proDomain'
 import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
@@ -456,6 +457,9 @@ export default function Dashboard() {
       if (data?.code === 'COMPANY_CONTACT_INCOMPLETE') {
         setPaymentError(contactErrorMessage(t, data.code, data.error))
         setTab('settings')
+      } else if (data?.code) {
+        // Professional-domain rule (EMAIL_FREE_PROVIDER, DOMAIN_MISMATCH, …)
+        setPaymentError(contactErrorMessage(t, data.code, data.error))
       } else {
         setPaymentError(data?.error || 'Payment initialization failed. Please try again.')
       }
@@ -551,6 +555,13 @@ export default function Dashboard() {
         {/* ── Email verification banner ─────────────────────────────────────── */}
         {user && user.emailVerified === false && (
           <EmailVerifyBanner t={t} />
+        )}
+
+        {/* ── Free email provider: certification needs a company-domain email ─ */}
+        {user?.role === 'company' && isFreeEmail(user.email) && (
+          <div data-testid="free-email-banner" style={{ margin: '0 0 1rem', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.875rem', background: 'rgba(201,168,76,0.1)', border: '1px solid rgba(201,168,76,0.35)', color: '#C9A84C' }}>
+            {t('certification_rules.free_email_banner', { domain: emailDomainOf(user.email) })}
+          </div>
         )}
 
         {/* ── Company contact incomplete (phone / address / city required) ─── */}

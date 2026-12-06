@@ -20,6 +20,7 @@ const { sendCertGranted,
         sendDisputeResolved }    = require('../lib/mailer')
 const { dispatchWebhook }        = require('../lib/webhookDispatch')
 const { isBlockedCompany }       = require('../lib/blocklist')
+const { checkCertificationEligibility, PRO_DOMAIN_MIN_LEVEL } = require('../lib/certEligibility')
 const { validate, schemas }      = require('../lib/validators')
 
 // ── Rate limiters ────────────────────────────────────────────────────────────
@@ -244,10 +245,10 @@ router.get('/companies', auth, requireAdmin, adminReadLimiter, async (req, res) 
     let rowsResult, totalResult
     if (search) {
       const like   = `%${search}%`
-      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id WHERE c.company_name ILIKE $1 OR c.name ILIKE $1 OR u.email ILIKE $1 ORDER BY c.id DESC LIMIT $2 OFFSET $3`, [like, limit, offset])
+      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, c.website, c.domain_override_reason, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id WHERE c.company_name ILIKE $1 OR c.name ILIKE $1 OR u.email ILIKE $1 ORDER BY c.id DESC LIMIT $2 OFFSET $3`, [like, limit, offset])
       totalResult  = await query(`SELECT COUNT(*)::int AS total FROM companies c LEFT JOIN users u ON u.id = c.user_id WHERE c.company_name ILIKE $1 OR c.name ILIKE $1 OR u.email ILIKE $1`, [like])
     } else {
-      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT $1 OFFSET $2`, [limit, offset])
+      rowsResult   = await query(`SELECT c.id, c.company_name, c.name, c.country, c.sector, c.industry, c.certification_level, c.status, c.created_at, c.website, c.domain_override_reason, u.email FROM companies c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT $1 OFFSET $2`, [limit, offset])
       totalResult  = await query(`SELECT COUNT(*)::int AS total FROM companies`)
     }
     const total = totalResult.rows[0]?.total || 0
@@ -266,6 +267,22 @@ router.patch('/companies/:id/level', auth, requireAdminMFA, adminWriteLimiter, v
     if (Number.isNaN(companyId) || Number.isNaN(level) || level < 0 || level > 3) {
       return res.status(400).json({ error: 'Invalid company id or level (0-3)' })
     }
+
+    // Level 2+ requires the professional-domain rule (or a recorded exception),
+    // the same as a paid checkout — an admin cannot grant it around the rule.
+    if (level >= PRO_DOMAIN_MIN_LEVEL) {
+      const current = await query('SELECT * FROM companies WHERE id = $1 LIMIT 1', [companyId])
+      if (!current.rows.length) return res.status(404).json({ error: 'Company not found' })
+      const elig = await checkCertificationEligibility(current.rows[0], { level })
+      if (!elig.ok) {
+        const { ok, status, ...body } = elig
+        return res.status(status >= 500 ? status : 409).json({
+          ...body,
+          error: `Cannot grant level ${level}: ${elig.error} Record a domain exception first if this is justified.`,
+        })
+      }
+    }
+
     const result = await query(
       `UPDATE companies SET certification_level = $1, updated_at = NOW()
        WHERE id = $2 RETURNING id, company_name, certification_level, user_id`,
@@ -368,6 +385,36 @@ router.patch('/companies/:id/suspend', auth, requireAdminMFA, adminWriteLimiter,
     res.json({ company: result.rows[0] })
   } catch (err) {
     console.error(JSON.stringify({ event: 'suspend_company_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))
+    res.status(500).json({ error: 'Update failed' })
+  }
+})
+
+// ── PATCH /api/admin/companies/:id/domain-override ───────────────────────────
+// Records (or clears) an exception to the professional-domain certification
+// rule. Setting it requires a written reason (≥ 10 chars); every change is audited.
+router.patch('/companies/:id/domain-override', auth, requireAdminMFA, adminWriteLimiter, validate(schemas.domainOverride), async (req, res) => {
+  try {
+    const companyId = parseInt(req.params.id, 10)
+    if (Number.isNaN(companyId)) return res.status(400).json({ error: 'Invalid company id' })
+
+    const reason = req.body.reason ? String(req.body.reason).trim() : ''
+    const clear  = reason === ''
+    if (!clear && reason.length < 10) {
+      return res.status(400).json({ error: 'Explain the exception (at least 10 characters).' })
+    }
+    const result = await query(
+      clear
+        ? `UPDATE companies SET domain_override_reason = NULL, domain_override_by = NULL, domain_override_at = NULL, updated_at = NOW()
+            WHERE id = $1 RETURNING id, company_name, domain_override_reason, domain_override_by, domain_override_at`
+        : `UPDATE companies SET domain_override_reason = $2, domain_override_by = $3, domain_override_at = NOW(), updated_at = NOW()
+            WHERE id = $1 RETURNING id, company_name, domain_override_reason, domain_override_by, domain_override_at`,
+      clear ? [companyId] : [companyId, reason.slice(0, 500), req.user.id],
+    )
+    if (!result.rows.length) return res.status(404).json({ error: 'Company not found' })
+    logAudit(req.user.id, clear ? AUDIT.DOMAIN_OVERRIDE_CLEARED : AUDIT.DOMAIN_OVERRIDE_SET, 'companies', req.ip, { companyId, reason: clear ? null : reason })
+    res.json({ company: result.rows[0] })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'domain_override_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))
     res.status(500).json({ error: 'Update failed' })
   }
 })

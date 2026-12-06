@@ -14,6 +14,7 @@ const { computeTrustScore }  = require('../lib/trustScore')
 const { validate, schemas }  = require('../lib/validators')
 const { sendDisputeSubmitted } = require('../lib/mailer')
 const { validateContact }    = require('../lib/companyContact')
+const { checkCertificationEligibility } = require('../lib/certEligibility')
 
 /**
  * Merge the contact fields sent in the request with the stored company row and
@@ -204,6 +205,27 @@ router.patch('/me', auth, companyWriteLimiter, validate(schemas.updateCompany), 
   } catch (err) {
     console.error(JSON.stringify({ event: 'patch_me_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))
     res.status(500).json({ error: 'Failed to update profile' })
+  }
+})
+
+// ── GET /api/companies/me/eligibility — can this company request a certification? ──
+// Same checks as the checkout (contact block + professional domain), so the
+// dashboard can show what is missing before the user tries to pay.
+router.get('/me/eligibility', auth, companyWriteLimiter, async (req, res) => {
+  try {
+    const r = await query('SELECT * FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    if (!r.rows[0]) return res.json({ ok: false, code: 'NO_COMPANY', error: 'Register your company profile first.' })
+    // Eligibility per level: level 1 needs the contact block only, 2-3 also the domain rule.
+    const [level1, level2] = await Promise.all([
+      checkCertificationEligibility(r.rows[0], { level: 1 }),
+      checkCertificationEligibility(r.rows[0], { level: 2 }),
+    ])
+    const strip = ({ status, ...b }) => b
+    if (level2.status >= 500) return res.status(level2.status).json(strip(level2))
+    res.json({ ok: level1.ok, levels: { 1: strip(level1), 2: strip(level2), 3: strip(level2) } })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'eligibility_error', reqId: req.reqId, message: err.message, stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined }))
+    res.status(500).json({ error: 'Eligibility check failed' })
   }
 })
 

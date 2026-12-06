@@ -553,6 +553,23 @@ describe('Dashboard — Profile Settings tab', () => {
     expect(screen.queryByTestId('contact-incomplete-banner')).toBeNull()
   })
 
+  it('tells a gmail account that certification needs a company-domain email', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/api/companies/me') {
+        return Promise.resolve({ data: { ...COMPANY_WITH_PROFILE.data, user: { ...COMPANY_WITH_PROFILE.data.user, email: 'acme.corp@gmail.com' } } })
+      }
+      return Promise.resolve({ data: [] })
+    })
+    render(<Dashboard />)
+    await waitFor(() => expect(screen.getByTestId('free-email-banner')).toBeInTheDocument())
+  })
+
+  it('no free-email banner for a company-domain account', async () => {
+    render(<Dashboard />)
+    await waitFor(() => screen.getByText('dashboard.tabs.settings'))
+    expect(screen.queryByTestId('free-email-banner')).toBeNull()
+  })
+
   it('asks a company without a phone to complete it and blocks the save', async () => {
     api.get.mockImplementation((url) => {
       if (url === '/api/companies/me') {

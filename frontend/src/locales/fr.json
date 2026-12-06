@@ -471,7 +471,15 @@
       "suspend_title": "Suspendre l'entreprise",
       "suspend_confirm": "Vous allez suspendre",
       "suspend_reason_placeholder": "Motif de suspension (optionnel)",
-      "confirm_suspend": "Confirmer la suspension"
+      "confirm_suspend": "Confirmer la suspension",
+      "domain_override": "Exception domaine",
+      "domain_override_active": "Exception domaine active",
+      "domain_override_title": "Exception à la règle du domaine professionnel",
+      "domain_override_body": "Autoriser la certification malgré la règle e-mail / site web pour",
+      "domain_override_placeholder": "Motif (10 caractères min.), ex. filiale utilisant le domaine du groupe",
+      "domain_override_save": "Enregistrer l'exception",
+      "domain_override_error": "Impossible d'enregistrer l'exception.",
+      "level_error": "Impossible de modifier le niveau."
     },
     "missions": {
       "title": "Missions PAC",
@@ -830,5 +838,23 @@
       "COMPANY_CONTACT_INCOMPLETE": "Complétez le téléphone, l'adresse, la ville et le pays de l'entreprise avant de demander une certification.",
       "GENERIC": "Coordonnées invalides."
     }
+  },
+  "certification_rules": {
+    "onboarding_notice": "Niveau 1 ouvert à tous. Les niveaux 2 et 3 exigent un e-mail et un site web sur le nom de domaine de votre entreprise (ex. contact@votreentreprise.com et votreentreprise.com) ; les adresses Gmail, Outlook, Yahoo, etc. ne sont pas acceptées.",
+    "free_email_warning": "Votre compte utilise une adresse {{domain}} : vous pourrez obtenir le niveau 1, mais pas les niveaux 2 et 3 sans un e-mail sur le domaine de votre entreprise.",
+    "domain_mismatch_warning": "Le site web doit être sur le même domaine que votre e-mail ({{domain}}).",
+    "free_email_banner": "Votre compte utilise une adresse {{domain}} : le niveau 1 reste accessible, mais les niveaux 2 et 3 exigent un e-mail sur le domaine de votre entreprise. Contactez le support pour changer l'e-mail du compte.",
+    "errors": {
+      "EMAIL_FREE_PROVIDER": "Les niveaux 2 et 3 exigent un e-mail sur le domaine de votre entreprise (pas Gmail, Outlook, Yahoo…). Le niveau 1 reste accessible.",
+      "EMAIL_DOMAIN_INVALID": "L'adresse e-mail du compte n'est pas valide.",
+      "WEBSITE_REQUIRED": "Ajoutez le site web de l'entreprise, sur le même domaine que votre e-mail.",
+      "WEBSITE_INVALID": "Le site web doit être une adresse http(s) valide.",
+      "DOMAIN_MISMATCH": "Le site web doit être sur le même domaine que votre e-mail.",
+      "DOMAIN_NO_MX": "Ce domaine ne reçoit pas d'e-mails (aucun enregistrement MX).",
+      "DOMAIN_CHECK_UNAVAILABLE": "Vérification du domaine momentanément indisponible. Réessayez dans une minute.",
+      "WEBSITE_UNREACHABLE": "Votre site web est inaccessible.",
+      "WEBSITE_REDIRECTS_ELSEWHERE": "Votre site web redirige vers un autre domaine."
+    },
+    "level_hint": "Niveau 1 possible ; niveaux 2 et 3 : e-mail et site web sur votre domaine requis."
   }
 }
