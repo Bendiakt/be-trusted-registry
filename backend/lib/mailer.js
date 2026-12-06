@@ -754,8 +754,9 @@ const sendSupervisionTaskReminder = async ({ email, name, tier, pendingTasks, co
 // ─────────────────────────────────────────────────────────────────────────────
 // PAC membership confirmation (sent on first payment)
 // ─────────────────────────────────────────────────────────────────────────────
+const { PAC_TIERS } = require('./pacTiers')
 const PAC_TIER_DISPLAY = { S2: 'PAC Certified (S2)', S3: 'PAC Senior (S3)' }
-const PAC_TIER_PRICE   = { S2: '399', S3: '799' }
+const PAC_TIER_PRICE   = { S2: String(PAC_TIERS.S2.annual_fee_usd), S3: String(PAC_TIERS.S3.annual_fee_usd) }
 
 const sendPacMembershipConfirmation = async ({ email, agentName, tier, membershipExpires }) => {
   if (!email) return

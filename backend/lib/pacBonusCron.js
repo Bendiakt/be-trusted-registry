@@ -22,8 +22,8 @@
 
 const { query } = require('../db')
 
-const BONUS_RATE = { L1: 0.05, L2: 0.02 }
-const MIN_ACTIVE = { S2: 3, S3: 2 }
+const { PAC_TIERS, BONUS_RATE } = require('./pacTiers')
+const MIN_ACTIVE = { S2: PAC_TIERS.S2.min_active_supervisees_for_bonus, S3: PAC_TIERS.S3.min_active_supervisees_for_bonus }
 
 /**
  * Compute task completion % for a supervisor for a given month.
