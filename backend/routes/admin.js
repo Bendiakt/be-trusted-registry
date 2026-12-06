@@ -527,7 +527,7 @@ router.patch('/missions/:id/assign', auth, requireAdminMFA, adminWriteLimiter, a
 
     // Verify agent is an active PAC user
     const agentQ = await query(
-      `SELECT u.id, u.name, pp.pac_tier FROM users u
+      `SELECT u.id, u.name, pp.pac_tier, pp.kyc_status FROM users u
        JOIN pac_profiles pp ON pp.user_id = u.id
        WHERE u.id = $1 AND u.role = 'pac'
        LIMIT 1`,
@@ -535,6 +535,9 @@ router.patch('/missions/:id/assign', auth, requireAdminMFA, adminWriteLimiter, a
     )
     if (!agentQ.rows.length) return res.status(404).json({ error: 'PAC agent not found' })
     const agent = agentQ.rows[0]
+    if (agent.kyc_status !== 'approved') {
+      return res.status(409).json({ error: 'This agent\'s KYC is not approved', code: 'KYC_NOT_APPROVED' })
+    }
 
     const { rows } = await query(`
       UPDATE missions SET

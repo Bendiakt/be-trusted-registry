@@ -323,6 +323,7 @@
       "assigned": "Atribuída",
       "mission_accepted": "Missão aceita!",
       "error_accept": "Erro ao aceitar a missão",
+      "kyc_required": "O seu KYC deve estar aprovado para aceitar missões.",
       "submit_report": "Relatório de inspeção",
       "submit_report_btn": "Enviar relatório",
       "cancel_report": "Cancelar",

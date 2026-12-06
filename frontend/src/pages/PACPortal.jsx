@@ -86,7 +86,10 @@ export default function PACPortal() {
       await api.post(`/api/pac/missions/${id}/accept`, {})
       setMsg({ text: t('pac.missions.mission_accepted'), type: 'success' })
       setMissions(prev => prev.map(m => m.id === id ? { ...m, status: 'assigned' } : m))
-    } catch { setMsg({ text: t('pac.missions.error_accept'), type: 'error' }) }
+    } catch (e) {
+      const kyc = e?.response?.data?.code === 'KYC_NOT_APPROVED'
+      setMsg({ text: t(kyc ? 'pac.missions.kyc_required' : 'pac.missions.error_accept'), type: 'error' })
+    }
   }
 
   // ── Structured report sections ────────────────────────────────────────────
