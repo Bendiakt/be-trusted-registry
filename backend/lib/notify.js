@@ -19,7 +19,7 @@ async function createNotification(userId, { type = 'info', title, body = null, l
     const result = await query(
       `INSERT INTO notifications (user_id, type, title, body, link)
        VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, type, title, body, link, read, created_at`,
+       RETURNING id, type, title, body, link, (read_at IS NOT NULL) AS read, created_at`,
       [userId, type, title, body, link],
     )
     const row = result.rows[0]

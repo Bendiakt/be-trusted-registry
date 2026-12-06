@@ -558,7 +558,7 @@ router.get('/me/export', auth, gdprLimiter, async (req, res) => {
       query('SELECT name, company_name, industry, sector, country, description, website, status, certification_level, created_at, updated_at FROM companies WHERE user_id = $1 LIMIT 1', [userId]),
       query('SELECT action, resource, ip_address, created_at FROM audit_log WHERE user_id = $1 ORDER BY created_at DESC LIMIT 200', [userId]),
       query('SELECT level, status, granted_at, expires_at, created_at FROM certifications c JOIN companies co ON co.id = c.company_id WHERE co.user_id = $1 ORDER BY c.created_at DESC', [userId]),
-      query('SELECT message, type, read, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100', [userId]),
+      query('SELECT type, title, body, link, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100', [userId]),
       // API keys — prefix only, never the hash
       query('SELECT id, name, prefix, scopes, rate_limit, last_used_at, expires_at, revoked, created_at FROM api_keys WHERE user_id = $1 ORDER BY created_at DESC', [userId]),
     ])
