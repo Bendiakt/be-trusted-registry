@@ -431,7 +431,7 @@ const runAchievementCheck = async () => {
 // ── PAC License Renewal Reminders — daily ─────────────────────────────────────
 // Fires at J-30, J-7, and J-1 before tier_anniversary for S2/S3 agents.
 // Only sends if eligible_notified_at is outside the 24h window to prevent duplicates.
-const PAC_RENEWAL_AMOUNTS = { S2: 399, S3: 799, s2: 399, s3: 799 }
+const { tierConfig } = require('./pacTiers')
 
 const runPacRenewalReminders = async () => {
   try {
@@ -453,7 +453,7 @@ const runPacRenewalReminders = async () => {
           tier:             agent.pac_tier,
           anniversary_date: agent.tier_anniversary,
           days_remaining:   daysOut,
-          amount_usd:       PAC_RENEWAL_AMOUNTS[agent.pac_tier] || 0,
+          amount_usd:       tierConfig(agent.pac_tier)?.annual_fee_usd ?? 0,
         }).catch(() => {})
       }
       if (rows.length) {

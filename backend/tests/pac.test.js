@@ -26,6 +26,7 @@ require.cache[dbPath] = {
 // We extract the pure functions directly from the source without running cron
 const fs   = require('fs')
 const path = require('path')
+const { PAC_TIERS, BONUS_RATE } = require('../lib/pacTiers')
 const src  = fs.readFileSync(path.join(__dirname, '../lib/pacBonusCron.js'), 'utf8')
 
 // Inline-eval the bonus multiplier function (pure, no DB dep)
@@ -58,52 +59,38 @@ describe('getBonusMultiplier', () => {
 
 // ── Bonus rate constants ──────────────────────────────────────────────────────
 describe('BONUS_RATE constants', () => {
-  // Extract from source
-  const L1match = src.match(/BONUS_RATE\s*=\s*\{[^}]+L1:\s*([\d.]+)/)
-  const L2match = src.match(/BONUS_RATE\s*=\s*\{[^}]+L2:\s*([\d.]+)/)
-
+  // Tier rules live in lib/pacTiers.js (single source since the tier refactor)
   test('L1 bonus rate is 5%', () => {
-    assert.ok(L1match, 'BONUS_RATE.L1 not found in source')
-    assert.strictEqual(parseFloat(L1match[1]), 0.05)
+    assert.strictEqual(BONUS_RATE.L1, 0.05)
   })
   test('L2 bonus rate is 2%', () => {
-    assert.ok(L2match, 'BONUS_RATE.L2 not found in source')
-    assert.strictEqual(parseFloat(L2match[1]), 0.02)
+    assert.strictEqual(BONUS_RATE.L2, 0.02)
+  })
+  test('pacBonusCron reads the rates from lib/pacTiers.js', () => {
+    assert.match(src, /require\('\.\/pacTiers'\)/)
   })
 })
 
 // ── MIN_ACTIVE constants ──────────────────────────────────────────────────────
 describe('MIN_ACTIVE supervisee thresholds', () => {
-  const S2match = src.match(/MIN_ACTIVE\s*=\s*\{[^}]+S2:\s*(\d+)/)
-  const S3match = src.match(/MIN_ACTIVE\s*=\s*\{[^}]+S3:\s*(\d+)/)
-
   test('S2 minimum active supervisees is 3', () => {
-    assert.ok(S2match, 'MIN_ACTIVE.S2 not found in source')
-    assert.strictEqual(parseInt(S2match[1], 10), 3)
+    assert.strictEqual(PAC_TIERS.S2.min_active_supervisees_for_bonus, 3)
   })
   test('S3 minimum active supervisees is 2', () => {
-    assert.ok(S3match, 'MIN_ACTIVE.S3 not found in source')
-    assert.strictEqual(parseInt(S3match[1], 10), 2)
+    assert.strictEqual(PAC_TIERS.S3.min_active_supervisees_for_bonus, 2)
   })
 })
 
 // ── Commission rate config ────────────────────────────────────────────────────
 describe('COMMISSION_RATE tier config', () => {
-  // From pacSupervision.js
-  const supSrc = fs.readFileSync(path.join(__dirname, '../routes/pacSupervision.js'), 'utf8')
-  const commMatch = supSrc.match(/COMMISSION_RATE\s*=\s*\{([^}]+)\}/)
-
-  test('Commission rates are defined', () => {
-    assert.ok(commMatch, 'COMMISSION_RATE not found in pacSupervision.js')
-  })
   test('S1 commission rate is 10%', () => {
-    assert.ok(commMatch[1].includes('S1') && commMatch[1].match(/S1:\s*0\.10/), 'S1 rate not 0.10')
+    assert.strictEqual(PAC_TIERS.S1.commission_rate, 0.10)
   })
   test('S2 commission rate is 15%', () => {
-    assert.ok(commMatch[1].match(/S2:\s*0\.15/), 'S2 rate not 0.15')
+    assert.strictEqual(PAC_TIERS.S2.commission_rate, 0.15)
   })
   test('S3 commission rate is 20%', () => {
-    assert.ok(commMatch[1].match(/S3:\s*0\.20/), 'S3 rate not 0.20')
+    assert.strictEqual(PAC_TIERS.S3.commission_rate, 0.20)
   })
 })
 
@@ -137,17 +124,11 @@ describe('Bonus final calculation', () => {
 
 // ── Upgrade request minimum missions ─────────────────────────────────────────
 describe('PAC upgrade minimum mission requirements', () => {
-  const upgradeSrc = fs.readFileSync(path.join(__dirname, '../routes/pacSupervision.js'), 'utf8')
-  const minMissionsMatch = upgradeSrc.match(/MIN_MISSIONS\s*=\s*\{([^}]+)\}/)
-
-  test('MIN_MISSIONS is defined in upgrade route', () => {
-    assert.ok(minMissionsMatch, 'MIN_MISSIONS not found in upgrade-request handler')
-  })
   test('S1→S2 requires 5 completed missions', () => {
-    assert.ok(minMissionsMatch[1].match(/S2:\s*5/), 'S2 minimum not 5')
+    assert.strictEqual(PAC_TIERS.S2.min_missions_to_reach, 5)
   })
   test('S2→S3 requires 10 completed missions', () => {
-    assert.ok(minMissionsMatch[1].match(/S3:\s*10/), 'S3 minimum not 10')
+    assert.strictEqual(PAC_TIERS.S3.min_missions_to_reach, 10)
   })
 })
 
@@ -231,23 +212,16 @@ describe('PAC progress endpoint — criteria structure', () => {
 
 // ── Supervision tier rules ────────────────────────────────────────────────────
 describe('Supervision tier hierarchy rules', () => {
-  const supSrc = fs.readFileSync(path.join(__dirname, '../routes/pacSupervision.js'), 'utf8')
-
-  test('S2 can only supervise S1 (allowedTarget check)', () => {
-    // The source should have a conditional that restricts S2 to supervising S1
-    assert.ok(supSrc.includes("S2' ? 'S1'"), 'S2→S1 restriction not found')
+  test('S2 can only supervise S1', () => {
+    assert.strictEqual(PAC_TIERS.S2.supervises, 'S1')
   })
-  test('S3 can only supervise S2 (allowedTarget check)', () => {
-    assert.ok(supSrc.includes("'S2'"), 'S3→S2 restriction not found')
+  test('S3 can only supervise S2', () => {
+    assert.strictEqual(PAC_TIERS.S3.supervises, 'S2')
   })
   test('MAX_SUPERVISED S2 is 10', () => {
-    const match = supSrc.match(/MAX_SUPERVISED\s*=\s*\{[^}]+S2:\s*(\d+)/)
-    assert.ok(match, 'MAX_SUPERVISED.S2 not found')
-    assert.strictEqual(parseInt(match[1], 10), 10)
+    assert.strictEqual(PAC_TIERS.S2.max_supervised, 10)
   })
   test('MAX_SUPERVISED S3 is 5', () => {
-    const match = supSrc.match(/MAX_SUPERVISED\s*=\s*\{[^}]+S3:\s*(\d+)/)
-    assert.ok(match, 'MAX_SUPERVISED.S3 not found')
-    assert.strictEqual(parseInt(match[1], 10), 5)
+    assert.strictEqual(PAC_TIERS.S3.max_supervised, 5)
   })
 })

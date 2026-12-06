@@ -63,6 +63,7 @@ jobs:
           node --test tests/trustScoreMetric.test.js
           node --test tests/pacMissionKyc.test.js
           node --test tests/pricesAligned.test.js
+          node --test tests/pacTiers.test.js
 
   test:
     name: Backend lint & health check
