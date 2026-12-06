@@ -55,6 +55,7 @@ jobs:
           node --test tests/geocode.test.js
           node --test tests/mapTiles.test.js
           node --test tests/adminCompaniesList.test.js
+          node --test tests/adminMfa.test.js
 
   test:
     name: Backend lint & health check

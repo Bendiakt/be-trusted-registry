@@ -67,6 +67,13 @@ router.get('/setup', auth, totpLimiter, async (req, res) => {
       return res.status(403).json({ error: '2FA is only available for admin and PAC accounts' })
     }
 
+    // Never replace the secret of an active 2FA: a stolen session could otherwise
+    // re-key the account. Disabling (password + live code) comes first.
+    const current = await query('SELECT totp_enabled FROM users WHERE id = $1 LIMIT 1', [req.user.id])
+    if (current.rows[0]?.totp_enabled === true) {
+      return res.status(409).json({ error: '2FA is already enabled on this account', code: 'TOTP_ALREADY_ENABLED' })
+    }
+
     const speakeasy = getSpeakeasy()
     const secret = speakeasy.generateSecret({
       name:   `${APP_NAME} (${req.user.email})`,

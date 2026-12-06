@@ -176,10 +176,12 @@ const requireAdminMFA = async (req, res, next) => {
   if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' })
   try {
     const result = await query(
-      'SELECT totp_secret FROM users WHERE id = $1 LIMIT 1',
+      'SELECT totp_enabled FROM users WHERE id = $1 LIMIT 1',
       [req.user.id]
     )
-    if (!result.rows[0]?.totp_secret) {
+    // totp_enabled, not totp_secret: GET /2fa/setup stores the secret before the
+    // first code is confirmed, so a secret alone does not mean 2FA is on.
+    if (result.rows[0]?.totp_enabled !== true) {
       return res.status(403).json({
         error: 'MFA required. Enable two-factor authentication to access admin functions.',
         code:  'MFA_REQUIRED',
