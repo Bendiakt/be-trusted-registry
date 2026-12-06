@@ -20,6 +20,14 @@ const { test, describe, before, after } = require('node:test')
 const assert = require('node:assert/strict')
 
 const BASE = process.env.API_URL || 'http://localhost:3000'
+
+// This suite REGISTERS accounts. Never against production unless explicitly forced:
+// it used to leave "Smoke Tester" users in the production registry.
+const PROD_HOSTS = ['api.mydd.work', 'be-trusted-registry-production.up.railway.app']
+if (PROD_HOSTS.some((h) => BASE.includes(h)) && process.env.ALLOW_PROD_WRITES !== '1') {
+  console.error(`Refusing to run smoke tests against production (${BASE}). Use the staging API_URL, or ALLOW_PROD_WRITES=1.`)
+  process.exit(1)
+}
 const TIMEOUT_MS = 10_000
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

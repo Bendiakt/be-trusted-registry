@@ -115,8 +115,10 @@ router.post('/register', registerLimiter, validate(schemas.register), async (req
     const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000)
     const tosVersion    = tos_version ? String(tos_version).trim().slice(0, 20) : null
 
-    // Auto-verify internal smoke-test domain (never a real user)
+    // Auto-verify the internal smoke-test domain outside production only: in production
+    // anyone could otherwise get a verified account without receiving any email.
     const isSmokeEmail = emailStr.endsWith('@test-mydd.internal')
+      && process.env.RAILWAY_ENVIRONMENT_NAME !== 'production'
 
     await query(
       `INSERT INTO users (name, email, password, role, email_verify_token, email_verify_expires,

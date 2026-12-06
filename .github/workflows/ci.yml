@@ -59,6 +59,7 @@ jobs:
           node --test tests/totpStatus.test.js
           node --test tests/dbCircuit.test.js
           node --test tests/missionsSchema.test.js
+          node --test tests/smokeAutoVerify.test.js
 
   test:
     name: Backend lint & health check
