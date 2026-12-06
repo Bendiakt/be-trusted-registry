@@ -1,8 +1,29 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// `vite preview` (production server) answers unknown paths with index.html. For a
+// missing /assets/ file (a chunk from a previous deployment) that means HTML with
+// status 200, which the browser rejects as a module. Return a real 404 instead.
+const missingAssets404 = () => ({
+  name: 'missing-assets-404',
+  configurePreviewServer (server) {
+    const dist = path.resolve(server.config.root, server.config.build.outDir)
+    server.middlewares.use((req, res, next) => {
+      const url = (req.url || '').split('?')[0]
+      if (!url.startsWith('/assets/')) return next()
+      const file = path.join(dist, decodeURIComponent(url))
+      if (file.startsWith(dist + path.sep) && fs.existsSync(file)) return next()
+      res.statusCode = 404
+      res.setHeader('Cache-Control', 'no-store')
+      res.end('Not found')
+    })
+  },
+})
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), missingAssets404()],
   server: {
     host: '0.0.0.0',
     allowedHosts: true,
