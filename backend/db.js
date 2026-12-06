@@ -201,6 +201,9 @@ const initDb = async () => {
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS phone       TEXT')
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS address     TEXT')
   await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS city        TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS domain_override_reason TEXT')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS domain_override_by     INTEGER REFERENCES users(id) ON DELETE SET NULL')
+  await query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS domain_override_at     TIMESTAMPTZ')
     await query(`
       CREATE TABLE IF NOT EXISTS audit_log (
         id SERIAL PRIMARY KEY,

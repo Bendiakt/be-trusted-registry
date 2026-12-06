@@ -35,6 +35,8 @@ const AUDIT = Object.freeze({
 
   // ── Company ───────────────────────────────────────────────────────────────
   COMPANY_PROFILE_UPDATE: 'company_profile_update',
+  DOMAIN_OVERRIDE_SET:     'domain_override_set',
+  DOMAIN_OVERRIDE_CLEARED: 'domain_override_cleared',
 
   // ── PAC ───────────────────────────────────────────────────────────────────
   PAC_PROFILE_UPDATE:     'pac_profile_update',

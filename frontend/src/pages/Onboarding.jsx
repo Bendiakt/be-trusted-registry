@@ -20,6 +20,7 @@ import api from '../lib/api'
 import { getSession } from '../lib/session'
 import CompanyContactFields from '../components/CompanyContactFields'
 import { contactError, contactErrorMessage } from '../lib/companyContact'
+import { isFreeEmail, websiteMatchesEmail, emailDomainOf } from '../lib/proDomain'
 
 const ONBOARDING_KEY = 'mydd_onboarding_done'
 
@@ -61,6 +62,7 @@ export default function Onboarding() {
     name: '', sector: '', country: '', website: '', phone: '', address: '', city: '',
   })
   const [chosenLevel, setChosenLevel] = useState(null)
+  const [accountEmail, setAccountEmail] = useState('')
 
   // Auth guard
   useEffect(() => {
@@ -69,6 +71,7 @@ export default function Onboarding() {
     if (user.role !== 'company') { navigate('/dashboard'); return }
     // Pre-fill name from session
     setProfile(p => ({ ...p, name: user.name || '' }))
+    setAccountEmail(user.email || '')
     // Fetch existing company profile for pre-fill
     api.get('/api/companies/me').then(res => {
       const c = res.data.company
@@ -215,6 +218,20 @@ export default function Onboarding() {
                 <input id="ob-website" style={G.input} value={profile.website}
                   onChange={e => setProfile(p => ({ ...p, website: e.target.value }))}
                   placeholder={t('onboarding.placeholder_website')} type="url" />
+              </div>
+
+              <div data-testid="ob-domain-notice" style={G.notice}>
+                {t('certification_rules.onboarding_notice')}
+                {accountEmail && isFreeEmail(accountEmail) && (
+                  <div data-testid="ob-free-email-warning" style={{ marginTop: '0.4rem', color: '#a5612a' }}>
+                    {t('certification_rules.free_email_warning', { domain: emailDomainOf(accountEmail) })}
+                  </div>
+                )}
+                {accountEmail && !isFreeEmail(accountEmail) && profile.website.trim() && !websiteMatchesEmail(profile.website, accountEmail) && (
+                  <div data-testid="ob-domain-mismatch-warning" style={{ marginTop: '0.4rem', color: '#a5612a' }}>
+                    {t('certification_rules.domain_mismatch_warning', { domain: emailDomainOf(accountEmail) })}
+                  </div>
+                )}
               </div>
             </div>
 

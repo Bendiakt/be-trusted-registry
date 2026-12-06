@@ -30,6 +30,10 @@ export default function AdminPanel() {
   const [suspendModal, setSuspendModal]     = useState(null)
   const [suspendReason, setSuspendReason]   = useState('')
   const [suspending, setSuspending]         = useState({})
+  const [domainModal, setDomainModal]       = useState(null)   // { companyId, companyName }
+  const [domainReason, setDomainReason]     = useState('')
+  const [domainError, setDomainError]       = useState('')
+  const [domainSaving, setDomainSaving]     = useState(false)
   const [expandedDocs, setExpandedDocs]     = useState(null)   // companyId
   const [companyDocs, setCompanyDocs]       = useState({})     // { [companyId]: docs[] }
   const [docReviewing, setDocReviewing]     = useState({})
@@ -235,6 +239,19 @@ export default function AdminPanel() {
       setSuspendReason('')
     } catch { /* silent */ }
     finally { setSuspending(s => ({ ...s, [companyId]: false })) }
+  }
+
+  // Professional-domain exception (reason required, audited server-side; needs admin 2FA)
+  const saveDomainOverride = async (companyId, reason) => {
+    setDomainSaving(true); setDomainError('')
+    try {
+      const res = await api.patch(`/api/admin/companies/${companyId}/domain-override`, { reason: reason || null })
+      const value = res.data?.company?.domain_override_reason ?? null
+      setCompanies(prev => prev.map(c => c.id === companyId ? { ...c, domain_override_reason: value } : c))
+      setDomainModal(null); setDomainReason('')
+    } catch (err) {
+      setDomainError(err.response?.data?.error || t('admin.companies.domain_override_error'))
+    } finally { setDomainSaving(false) }
   }
 
   const loadCompanyDocs = async (companyId) => {
@@ -727,6 +744,27 @@ export default function AdminPanel() {
                               {t('admin.companies.suspend')}
                             </button>
                           )}
+                          <div style={{ marginTop: '0.35rem' }}>
+                            {c.domain_override_reason ? (
+                              <button
+                                data-testid={`domain-override-clear-${c.id}`}
+                                title={c.domain_override_reason}
+                                onClick={() => saveDomainOverride(c.id, null)}
+                                disabled={domainSaving}
+                                style={{ ...G.outline, padding: '0.2rem 0.5rem', fontSize: '0.65rem', color: '#C9A84C', border: '1px solid rgba(201,168,76,0.35)' }}
+                              >
+                                {t('admin.companies.domain_override_active')} ✕
+                              </button>
+                            ) : (
+                              <button
+                                data-testid={`domain-override-open-${c.id}`}
+                                onClick={() => { setDomainModal({ companyId: c.id, companyName: c.company_name || c.name }); setDomainReason(''); setDomainError('') }}
+                                style={{ ...G.outline, padding: '0.2rem 0.5rem', fontSize: '0.65rem', color: '#888', border: '1px solid #333' }}
+                              >
+                                {t('admin.companies.domain_override')}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                       {/* Expanded docs panel */}
@@ -1789,6 +1827,38 @@ export default function AdminPanel() {
               <button onClick={() => setMissionScoreModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>Cancel</button>
               <button onClick={submitMissionScore} disabled={missionScoreSaving} style={{ ...G.btn, padding: '0.5rem 1.25rem' }}>
                 {missionScoreSaving ? '…' : 'Save Score'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Professional-domain exception modal ─────────────────────────── */}
+      {domainModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ background: '#1a1a1a', border: '1px solid #333', borderRadius: '12px', padding: '2rem', maxWidth: '460px', width: '100%' }}>
+            <div style={{ fontWeight: '700', fontSize: '1rem', marginBottom: '0.5rem', color: '#C9A84C' }}>{t('admin.companies.domain_override_title')}</div>
+            <div style={{ color: '#888', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+              {t('admin.companies.domain_override_body')} <strong style={{ color: '#eee' }}>{domainModal.companyName}</strong>
+            </div>
+            {domainError && <div style={{ color: '#ff6b6b', fontSize: '0.8rem', marginBottom: '0.75rem' }}>{domainError}</div>}
+            <textarea
+              data-testid="domain-override-reason"
+              placeholder={t('admin.companies.domain_override_placeholder')}
+              value={domainReason}
+              onChange={e => setDomainReason(e.target.value)}
+              rows={3}
+              style={{ ...G.inp, width: '100%', resize: 'vertical', marginBottom: '1.25rem', boxSizing: 'border-box' }}
+            />
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <button onClick={() => setDomainModal(null)} style={{ ...G.outline, padding: '0.5rem 1rem' }}>{t('admin.cancel')}</button>
+              <button
+                data-testid="domain-override-save"
+                onClick={() => saveDomainOverride(domainModal.companyId, domainReason.trim())}
+                disabled={domainSaving || domainReason.trim().length < 10}
+                style={{ ...G.btn, padding: '0.5rem 1rem' }}
+              >
+                {domainSaving ? '…' : t('admin.companies.domain_override_save')}
               </button>
             </div>
           </div>

@@ -126,6 +126,11 @@ const schemas = {
     reason:  str(500).optional(),
   }),
 
+  /** PATCH /api/admin/companies/:id/domain-override — empty/null reason clears it */
+  domainOverride: z.object({
+    reason: z.string().trim().max(500).nullable().optional(),
+  }),
+
   /** PATCH /api/admin/companies/:id/status */
   updateCompanyStatus: z.object({
     status: z.enum(COMPANY_STATUSES, {
