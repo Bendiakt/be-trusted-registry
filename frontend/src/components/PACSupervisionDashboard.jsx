@@ -266,6 +266,7 @@ function S2Dashboard () {
     }
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
   useEffect(() => { load() }, [load])
 
   const simulateLevel = async (level) => {
@@ -489,6 +490,7 @@ function S3Dashboard () {
     }
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
   useEffect(() => { load() }, [load])
 
   if (loading) return <div style={{ color: '#555', textAlign: 'center', padding: 40 }}>{t('pac.sup.loading')}</div>

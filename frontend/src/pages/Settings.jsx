@@ -3,7 +3,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
 import { getSession, saveSession, clearSession } from '../lib/session'
-import { useToast, ToastContainer } from '../components/Toast'
+import { ToastContainer } from '../components/Toast'
+import { useToast } from '../lib/useToast'
 
 // ─── Styles (dark theme, consistent with Legal/Support) ──────────────────────
 const S = {

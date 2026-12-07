@@ -246,6 +246,7 @@ export default function SectorPage() {
   /* Fetch companies */
   useEffect(() => {
     if (!meta) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the loading state for the request this effect starts
     setLoading(true)
     api.get(`/api/registry?sector=${encodeURIComponent(C.name)}&limit=12&page=1`)
       .then(res => {
