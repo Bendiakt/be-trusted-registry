@@ -38,9 +38,17 @@ vi.mock('react-router-dom', () => ({
   Link: ({ children, to }) => <a href={to}>{children}</a>,
 }))
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key }),
-}))
+vi.mock('react-i18next', async () => {
+  // Real English strings (with {{var}} interpolation) so the tests read like the UI.
+  const en = (await import('../locales/en.json')).default
+  const t = (key, opts) => {
+    let v = key.split('.').reduce((o, k) => o?.[k], en)
+    if (typeof v !== 'string') v = key
+    for (const [k, x] of Object.entries(opts || {})) v = v.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(x))
+    return v
+  }
+  return { useTranslation: () => ({ t }) }
+})
 
 vi.mock('../lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
@@ -109,15 +117,15 @@ describe('TraderPortal — portal UI', () => {
     mockTraderSession()
     render(<TraderPortal />)
     // portal_title appears twice (nav + hero section)
-    await waitFor(() => expect(screen.getAllByText('trader.portal_title').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('Supplier Registry').length).toBeGreaterThan(0))
   })
 
   it('renders Registry and Watchlist tab buttons', async () => {
     mockTraderSession()
     render(<TraderPortal />)
     await waitFor(() => {
-      expect(screen.getByText(/Registry/)).toBeInTheDocument()
-      expect(screen.getByText(/Watchlist/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /🌐 Registry/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /★ Watchlist/ })).toBeInTheDocument()
     })
   })
 
@@ -145,7 +153,7 @@ describe('TraderPortal — portal UI', () => {
       .mockResolvedValueOnce({ data: { data: [], pagination: { total: 0, pages: 0 } } }) // empty registry
     render(<TraderPortal />)
     await waitFor(() => {
-      expect(screen.getByText('trader.empty_desc')).toBeInTheDocument()
+      expect(screen.getByText(/Be the first to get certified/)).toBeInTheDocument()
     })
   })
 
@@ -153,9 +161,9 @@ describe('TraderPortal — portal UI', () => {
     mockTraderSession()
     api.post.mockResolvedValueOnce({})
     render(<TraderPortal />)
-    await waitFor(() => screen.getAllByText('trader.portal_title'))
+    await waitFor(() => screen.getAllByText('Supplier Registry'))
 
-    fireEvent.click(screen.getByText('nav.logout'))
+    fireEvent.click(screen.getByText('Logout'))
     await waitFor(() => {
       expect(clearSession).toHaveBeenCalled()
       expect(mockNavigate).toHaveBeenCalledWith('/login')
