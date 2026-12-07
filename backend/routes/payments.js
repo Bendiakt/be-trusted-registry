@@ -1,6 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const Stripe = require('stripe')
+const { subscriptionIdOf, invoiceMetadata, invoicePaymentIntent, invoicePeriodEnd, subscriptionPeriodEnd } = require('../lib/stripeInvoice')
 const { query } = require('../db')
 const { auth, requireAdmin, requireAdminMFA, requirePacMFA } = require('../lib/authUtils')
 const { validate, schemas } = require('../lib/validators')
@@ -46,7 +47,7 @@ async function recordInvoicePayment (invoice, { userId, companyId = null, planId
        (user_id, company_id, stripe_session_id, stripe_payment_intent_id, amount_cents, currency, plan_id, status)
      VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed')
      ON CONFLICT (stripe_session_id) DO NOTHING`,
-    [userId, companyId, invoice.id, invoice.payment_intent ? String(invoice.payment_intent) : null,
+    [userId, companyId, invoice.id, invoicePaymentIntent(invoice),
      invoice.amount_paid || 0, invoice.currency || 'usd', planId]
   )
 }
@@ -274,9 +275,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
         if (stripeSubId) {
           try {
             const sub = await getStripe().subscriptions.retrieve(stripeSubId)
-            membershipExpires = sub.current_period_end
-              ? new Date(sub.current_period_end * 1000).toISOString()
-              : null
+            membershipExpires = subscriptionPeriodEnd(sub)
           } catch (_) { /* non-blocking */ }
         }
 
@@ -500,7 +499,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
     //   attempt_count >= 4 → downgrade + suspend + email
     if (event.type === 'invoice.payment_failed') {
       const invoice = event.data.object
-      if (!invoice.subscription) {
+      const failedSubId = subscriptionIdOf(invoice)
+      if (!failedSubId) {
         return res.json({ received: true })
       }
       const pacResult = await query(
@@ -508,7 +508,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
          FROM pac_profiles pp
          JOIN users u ON u.id = pp.user_id
          WHERE pp.membership_stripe_sub_id = $1 LIMIT 1`,
-        [invoice.subscription]
+        [failedSubId]
       )
       if (!pacResult.rows[0]) {
         return res.json({ received: true }) // not a PAC subscription — ignore
@@ -571,8 +571,10 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
     if (event.type === 'invoice.paid') {
       const invoice = event.data.object
 
-      // Only process subscription invoices (not one-time charges)
-      if (!invoice.subscription) {
+      // Only process subscription invoices (not one-time charges). The subscription ID,
+      // our metadata and the period end are read in both API shapes (lib/stripeInvoice.js).
+      const subscriptionId = subscriptionIdOf(invoice)
+      if (!subscriptionId) {
         console.log(JSON.stringify({ event: 'stripe.invoice.paid.skipped', reason: 'no_subscription', invoiceId: invoice.id }))
         return res.json({ received: true })
       }
@@ -584,13 +586,12 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
       }
 
       // Resolve plan from subscription line items metadata or price metadata
-      const lineItem        = invoice.lines?.data?.[0]
-      const planId          = lineItem?.metadata?.planId
-                           || lineItem?.price?.metadata?.planId
-                           || null
-      const subscriptionType = lineItem?.metadata?.subscriptionType
-                            || lineItem?.price?.metadata?.subscriptionType
-                            || null
+      const meta            = invoiceMetadata(invoice)
+      const planId          = meta.planId || null
+      const subscriptionType = meta.subscriptionType || null
+      // End of the paid period: from the invoice line, else from the subscription.
+      const periodEndOf = async () => invoicePeriodEnd(invoice)
+        || subscriptionPeriodEnd(await getStripe().subscriptions.retrieve(subscriptionId))
       const isTrader        = subscriptionType === 'trader_portal'
                            || planId === 'trader_monthly'
                            || planId === 'trader_annual'
@@ -600,21 +601,23 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 
       // ── PAC membership renewal ────────────────────────────────────────────────
       if (isPacMembership) {
-        const sub = await getStripe().subscriptions.retrieve(invoice.subscription)
-        const periodEnd = sub.current_period_end
-          ? new Date(sub.current_period_end * 1000).toISOString()
-          : null
+        const periodEnd = await periodEndOf()
+        // By subscription ID; on the first invoice checkout.session.completed may not have
+        // stored it yet, so fall back to the profile named in the subscription metadata.
         const pacResult = await query(
           `SELECT pp.id, pp.user_id, pp.pac_tier, pp.full_name, pp.license_suspended_at,
                   pp.license_suspended_tier, pp.membership_active, u.email
            FROM pac_profiles pp
            JOIN users u ON u.id = pp.user_id
-           WHERE pp.membership_stripe_sub_id = $1 LIMIT 1`,
-          [invoice.subscription]
+           WHERE pp.membership_stripe_sub_id = $1
+              OR (pp.membership_stripe_sub_id IS NULL AND pp.id = $2)
+           ORDER BY (pp.membership_stripe_sub_id = $1) DESC NULLS LAST
+           LIMIT 1`,
+          [subscriptionId, parseInt(meta.pacProfileId, 10) || null]
         )
         const pac = pacResult.rows[0]
         if (!pac) {
-          console.warn(JSON.stringify({ event: 'stripe.invoice.paid.pac_not_found', subId: invoice.subscription, invoiceId: invoice.id }))
+          console.warn(JSON.stringify({ event: 'stripe.invoice.paid.pac_not_found', subId: subscriptionId, invoiceId: invoice.id }))
           return res.json({ received: true })
         }
 
@@ -631,12 +634,14 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
                  max_supervised            = CASE WHEN $5::int IS NOT NULL THEN $5 ELSE max_supervised END,
                  license_suspended_at      = NULL,
                  license_suspended_tier    = NULL,
+                 membership_stripe_sub_id  = COALESCE(membership_stripe_sub_id, $6),
                  updated_at                = NOW()
            WHERE id = $2`,
           [periodEnd, pac.id,
            isReinstatement ? reinstatedTier : null,
            isReinstatement ? tierCfg?.commission_rate ?? null : null,
-           isReinstatement ? tierCfg?.max_supervised ?? null : null]
+           isReinstatement ? tierCfg?.max_supervised ?? null : null,
+           subscriptionId]
         )
         await recordInvoicePayment(invoice, {
           userId: pac.user_id,
@@ -653,11 +658,21 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 
       // ── TRADER subscription ──────────────────────────────────────────────────
       if (isTrader) {
-        const userResult = await query(
-          'SELECT id, email, name FROM users WHERE stripe_customer_id = $1 LIMIT 1',
-          [customerId]
-        )
-        let user = userResult.rows[0]
+        // The trader named in the subscription metadata first, then by Stripe customer.
+        let user = null
+        const metaUserId = parseInt(meta.userId, 10)
+        if (metaUserId) {
+          const byId = await query(
+            "SELECT id, email, name FROM users WHERE id = $1 AND role = 'trader' LIMIT 1", [metaUserId])
+          user = byId.rows[0] || null
+        }
+        if (!user) {
+          const userResult = await query(
+            'SELECT id, email, name FROM users WHERE stripe_customer_id = $1 LIMIT 1',
+            [customerId]
+          )
+          user = userResult.rows[0] || null
+        }
 
         // First invoice: store stripe_customer_id on the user
         if (!user) {
@@ -677,11 +692,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           return res.json({ received: true })
         }
 
-        // Retrieve subscription to get period end
-        const sub = await getStripe().subscriptions.retrieve(invoice.subscription)
-        const periodEnd = sub.current_period_end
-          ? new Date(sub.current_period_end * 1000).toISOString()
-          : null
+        const periodEnd = await periodEndOf()
 
         await query(
           `UPDATE users
@@ -692,7 +703,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
                subscription_period_end = $4,
                updated_at              = NOW()
            WHERE id = $5`,
-          [customerId, invoice.subscription, planId || 'trader_monthly', periodEnd, user.id]
+          [customerId, subscriptionId, planId || 'trader_monthly', periodEnd, user.id]
         )
 
         await recordInvoicePayment(invoice, { userId: user.id, planId: planId || 'trader_monthly' })
@@ -702,7 +713,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           userId:         user.id,
           planId,
           invoiceId:      invoice.id,
-          subscriptionId: invoice.subscription,
+          subscriptionId,
           periodEnd,
         }))
 
@@ -710,11 +721,26 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
       }
 
       // ── COMPANY certification subscription ───────────────────────────────────
+      // The first invoice of a certification subscription is the payment that
+      // checkout.session.completed already recorded (payment row + active certificate
+      // valid one year). Handling it here too would record the money twice and push
+      // the expiry to two years, so only renewals are processed.
+      if (invoice.billing_reason === 'subscription_create') {
+        console.log(JSON.stringify({
+          event: 'stripe.invoice.paid.first_certification_invoice', invoiceId: invoice.id,
+          subscriptionId, handledBy: 'checkout.session.completed',
+        }))
+        return res.json({ received: true })
+      }
+
       const planLevel = levelFromPlanId(planId)
 
       const companyResult = await query(
-        'SELECT id, name, user_id FROM companies WHERE stripe_customer_id = $1 LIMIT 1',
-        [customerId]
+        `SELECT id, name, user_id FROM companies
+          WHERE stripe_customer_id = $1 OR id = $2
+          ORDER BY (stripe_customer_id = $1) DESC NULLS LAST
+          LIMIT 1`,
+        [customerId, parseInt(meta.companyId, 10) || null]
       )
       const company = companyResult.rows[0]
 
@@ -732,7 +758,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
         invoiceId:      invoice.id,
         customerId,
         companyId:      company.id,
-        subscriptionId: invoice.subscription,
+        subscriptionId,
         amountPaid:     invoice.amount_paid,
         planId,
         planLevel,
@@ -749,7 +775,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           company.user_id,
           company.id,
           invoice.id,
-          invoice.payment_intent ? String(invoice.payment_intent) : null,
+          invoicePaymentIntent(invoice),
           invoice.amount_paid || 0,
           invoice.currency || 'usd',
           planId || null,
@@ -1128,6 +1154,10 @@ router.post('/trader-checkout', auth, async (req, res) => {
         planId,
         subscriptionType: 'trader_portal',
       },
+      // Copied onto the subscription so invoice.paid can tell it is a trader plan.
+      subscription_data: {
+        metadata: { userId: String(req.user.id), planId, subscriptionType: 'trader_portal' },
+      },
     })
 
     console.log(JSON.stringify({
@@ -1251,6 +1281,15 @@ router.post('/pac-upgrade-checkout', auth, requirePacMFA, async (req, res) => {
         fromTier:         pac.pac_tier,
         nextTier,
         subscriptionType: 'pac_membership',
+      },
+      // Copied onto the subscription so invoice.paid can find the agent and the plan.
+      subscription_data: {
+        metadata: {
+          userId:           String(req.user.id),
+          pacProfileId:     String(pac.id),
+          planId:           `pac_${String(nextTier).toLowerCase()}_annual`,
+          subscriptionType: 'pac_membership',
+        },
       },
     })
 
