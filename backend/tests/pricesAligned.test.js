@@ -44,6 +44,15 @@ describe('certification prices shown = prices charged', () => {
   })
 })
 
+describe('onboarding level picker', () => {
+  test('shows the plan prices from the locales, never a hard-coded amount', () => {
+    // It showed "From $299 / $499 / $899" while Stripe charges $499 / $999 / $2,499.
+    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'Onboarding.jsx'), 'utf8')
+    assert.doesNotMatch(src, /\$\s?\d/, 'hard-coded dollar amount in Onboarding.jsx')
+    assert.match(src, /dashboard\.pricing\.plans\.level\$\{lv\.n\}_price/)
+  })
+})
+
 describe('revenue metric', () => {
   test('reads completed payments, not an estimate from certification levels', () => {
     assert.match(REVENUE_TOTAL_USD_SQL, /FROM payments/)

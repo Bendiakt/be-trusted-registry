@@ -68,6 +68,12 @@ const OB_T = {
   'company_contact.errors.PHONE_COUNTRY_MISMATCH': 'The phone country code does not match the company country.',
 }
 
+// Level labels, delays, items, document list and prices: the real English strings.
+Object.assign(OB_T,
+  Object.fromEntries(Object.entries(en.onboarding).filter(([k]) => /^(level\d_|doc\d)/.test(k)).map(([k, v]) => [`onboarding.${k}`, v])),
+  Object.fromEntries(Object.entries(en.dashboard.pricing.plans).filter(([k]) => k.endsWith('_price')).map(([k, v]) => [`dashboard.pricing.plans.${k}`, v])),
+)
+
 const mockT = (key, opts) => {
   let str = OB_T[key] ?? key
   if (opts && typeof str === 'string') {
@@ -96,6 +102,7 @@ vi.mock('../lib/session', () => ({
 import Onboarding from '../pages/Onboarding'
 import api from '../lib/api'
 import { getSession } from '../lib/session'
+import en from '../locales/en.json'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const COMPANY_USER = { id: 1, role: 'company', name: 'Alice Corp' }
@@ -343,6 +350,14 @@ describe('Onboarding — Step 3: Level', () => {
     expect(screen.getByText(/Bronze · Level 1/i)).toBeInTheDocument()
     expect(screen.getByText(/Silver · Level 2/i)).toBeInTheDocument()
     expect(screen.getByText(/Gold · Level 3/i)).toBeInTheDocument()
+  })
+
+  it('shows the prices Stripe charges ($499 / $999 / $2,499)', async () => {
+    await advanceToStep3()
+    expect(screen.getByText('$499')).toBeInTheDocument()
+    expect(screen.getByText('$999')).toBeInTheDocument()
+    expect(screen.getByText('$2,499')).toBeInTheDocument()
+    expect(screen.queryByText(/\$299|\$899/)).not.toBeInTheDocument()
   })
 
   it('Silver card is marked "Most popular"', async () => {
