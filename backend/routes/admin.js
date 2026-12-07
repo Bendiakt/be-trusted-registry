@@ -12,6 +12,7 @@ const { logAudit }               = require('../lib/audit')
 const { AUDIT }                  = require('../lib/auditActions')
 const { notifyUser }             = require('../lib/wsNotify')
 const { createNotification }     = require('../lib/notify')
+const { parseLevel, feeForLevel } = require('../lib/missionFees')
 const { sendCertGranted,
         sendCertRevoked,
         sendPacKycDecision,
@@ -475,12 +476,21 @@ router.patch('/companies/:id/domain-override', auth, requireAdminMFA, adminWrite
 router.post('/missions', auth, requireAdminMFA, adminWriteLimiter, async (req, res) => {
   try {
     const { title, description, company_id, company_name, location, type,
-            fee_usd, pac_tier_required, due_date } = req.body
+            fee_usd, level, pac_tier_required, due_date } = req.body
 
     if (!title || typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({ error: 'title is required' })
     }
-    const feeNum  = parseInt(fee_usd, 10)
+    const missionLevel = parseLevel(level)
+    if (level != null && level !== '' && missionLevel === null) {
+      return res.status(400).json({ error: 'level must be 1, 2 or 3' })
+    }
+    // Explicit fee wins; otherwise the grid fee of the level (lib/missionFees.js).
+    const hasFee = fee_usd != null && fee_usd !== ''
+    const feeNum = hasFee ? parseInt(fee_usd, 10) : feeForLevel(missionLevel)
+    if (feeNum == null) {
+      return res.status(400).json({ error: 'fee_usd or level is required' })
+    }
     if (Number.isNaN(feeNum) || feeNum < 0) {
       return res.status(400).json({ error: 'fee_usd must be a non-negative integer (USD)' })
     }
@@ -493,9 +503,9 @@ router.post('/missions', auth, requireAdminMFA, adminWriteLimiter, async (req, r
     const { rows } = await query(`
       INSERT INTO missions
         (title, description, company_id, company_name, location, type,
-         fee_usd, pac_tier_required, due_date, status, created_at, updated_at)
+         fee_usd, level, pac_tier_required, due_date, status, created_at, updated_at)
       VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, 'available', NOW(), NOW())
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::date, 'available', NOW(), NOW())
       RETURNING *
     `, [
       title.trim(), description || null,
@@ -504,6 +514,7 @@ router.post('/missions', auth, requireAdminMFA, adminWriteLimiter, async (req, r
       location     || null,
       type         || null,
       feeNum,
+      missionLevel,
       tier,
       due_date     || null,
     ])
