@@ -25,7 +25,12 @@ const dbPath = require.resolve(path.join(__dirname, '..', 'db'))
 require.cache[dbPath] = {
   id: dbPath, filename: dbPath, loaded: true,
   exports: {
-    query: async (sql, params) => { queries.push({ sql: String(sql), params }); return { rows: [], rowCount: 0 } },
+    query: async (sql, params) => {
+      queries.push({ sql: String(sql), params })
+      // the admin has 2FA on (the live test checkout requires it: requireAdminMFA)
+      if (String(sql).includes('totp_enabled')) return { rows: [{ totp_enabled: true }], rowCount: 1 }
+      return { rows: [], rowCount: 0 }
+    },
     getPool: () => ({ query: async () => ({ rows: [] }) }),
   },
 }

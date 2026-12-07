@@ -22,7 +22,7 @@
 const express  = require('express')
 const router   = express.Router()
 const { query } = require('../db')
-const { auth, requireAdmin, requirePacMFA } = require('../lib/auth')
+const { auth, requireAdmin, requireAdminMFA, requirePacMFA } = require('../lib/auth')
 const rateLimit = require('express-rate-limit')
 const { logAudit } = require('../lib/audit')
 const { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig } = require('../lib/pacTiers')
@@ -454,7 +454,7 @@ router.get('/admin/supervision/pending', auth, requireAdmin, async (req, res) =>
   }
 })
 
-router.post('/admin/supervision/:id/approve', auth, requireAdmin, async (req, res) => {
+router.post('/admin/supervision/:id/approve', auth, requireAdminMFA, async (req, res) => {
   try {
     const { id } = req.params
     const { rows } = await query(`
@@ -473,7 +473,7 @@ router.post('/admin/supervision/:id/approve', auth, requireAdmin, async (req, re
   }
 })
 
-router.post('/admin/supervision/:id/reject', auth, requireAdmin, async (req, res) => {
+router.post('/admin/supervision/:id/reject', auth, requireAdminMFA, async (req, res) => {
   try {
     const { id } = req.params
     const { reason } = req.body
@@ -530,7 +530,7 @@ router.get('/admin/bonus/statements', auth, requireAdmin, async (req, res) => {
   }
 })
 
-router.post('/admin/bonus/:id/validate', auth, requireAdmin, async (req, res) => {
+router.post('/admin/bonus/:id/validate', auth, requireAdminMFA, async (req, res) => {
   try {
     const { id } = req.params
     const { rows } = await query(`
@@ -547,7 +547,7 @@ router.post('/admin/bonus/:id/validate', auth, requireAdmin, async (req, res) =>
   }
 })
 
-router.post('/admin/bonus/:id/pay', auth, requireAdmin, async (req, res) => {
+router.post('/admin/bonus/:id/pay', auth, requireAdminMFA, async (req, res) => {
   try {
     const { id } = req.params
     const { payment_reference, notes } = req.body
