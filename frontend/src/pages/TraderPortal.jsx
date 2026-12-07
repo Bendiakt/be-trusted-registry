@@ -7,6 +7,7 @@ import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
 import { useMobile } from '../lib/useMobile'
+import useNow from '../lib/useNow'
 
 const LEVEL_COLORS = { 0: '#555', 1: '#CD7F32', 2: '#C0C0C0', 3: '#C9A84C' }
 
@@ -21,10 +22,10 @@ const TrustPill = ({ score }) => {
   )
 }
 
-const ExpiryBadge = ({ expiresAt }) => {
+const ExpiryBadge = ({ expiresAt, now }) => {
   const { t } = useTranslation()
   if (!expiresAt) return null
-  const days = Math.ceil((new Date(expiresAt) - Date.now()) / 86400000)
+  const days = Math.ceil((new Date(expiresAt) - now) / 86400000)
   if (days > 30) return null
   const color = days <= 7 ? '#ff6b6b' : '#f39c12'
   const bg    = days <= 7 ? 'rgba(231,76,60,0.12)' : 'rgba(243,156,18,0.12)'
@@ -37,6 +38,7 @@ const ExpiryBadge = ({ expiresAt }) => {
 
 export default function TraderPortal() {
   const { t } = useTranslation()
+  const now = useNow()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const isMobile = useMobile()
@@ -87,6 +89,7 @@ export default function TraderPortal() {
     if (!user)             { navigate('/login'); return }
     if (user.role === 'pac') { navigate('/pac'); return }
     // admin and trader are both allowed — RoleRoute in App.jsx already enforces this
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the session / return URL on mount
     setUser({ name: user.name, email: user.email, role: user.role })
     document.title = t('trader.doc_title')
     if (searchParams.get('subscription') === 'success') {
@@ -129,6 +132,7 @@ export default function TraderPortal() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
     fetchWatchedIds()
     fetchStats()
   }, [fetchWatchedIds, fetchStats])
@@ -171,6 +175,7 @@ export default function TraderPortal() {
   }, [q, t])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the loading state for the request this effect starts
     if (tab === 'registry') fetchRegistry(1)
     else                    fetchWatchlist(1)
   }, [tab, q, level, country]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -237,7 +242,7 @@ export default function TraderPortal() {
   const renderCard = (c) => {
     const lvlColor  = LEVEL_COLORS[c.level] || '#555'
     const isWatched = watchedIds.has(c.id)
-    const isExpiring = c.expires_at && new Date(c.expires_at) < new Date(Date.now() + 30 * 86400000)
+    const isExpiring = c.expires_at && new Date(c.expires_at) < new Date(now + 30 * 86400000)
     return (
       <div key={c.id} style={{ background:'#1a1a1a', border:`1px solid ${isExpiring && isWatched ? 'rgba(243,156,18,0.3)' : '#2a2a2a'}`, borderRadius:'12px', padding:'1.25rem', display:'flex', flexDirection:'column', gap:'0.75rem', position:'relative', overflow:'hidden' }}>
         <div style={{ position:'absolute', top:0, left:0, right:0, height:'3px', background:`linear-gradient(90deg,${lvlColor},transparent)` }} />
@@ -245,7 +250,7 @@ export default function TraderPortal() {
           <div style={{ fontWeight:'700', fontSize:'1rem', color:'#fff', flex:1, marginRight:'0.5rem' }}>{c.name}</div>
           <div style={{ display:'flex', alignItems:'center', gap:'0.4rem', flexShrink:0 }}>
             <TrustPill score={c.trust_score ?? c.trustScore} />
-            <ExpiryBadge expiresAt={c.expires_at} />
+            <ExpiryBadge expiresAt={c.expires_at} now={now} />
             {c.level > 0 && (
               <div style={{ background:`rgba(201,168,76,0.12)`, color:lvlColor, border:`1px solid ${lvlColor}44`, borderRadius:'20px', padding:'0.2rem 0.6rem', fontSize:'0.7rem', fontWeight:'700', whiteSpace:'nowrap' }}>
                 {lvlLabel(c.level)}

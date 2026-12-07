@@ -9,7 +9,9 @@ import { isFreeEmail, emailDomainOf } from '../lib/proDomain'
 import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
-import { useToast, ToastContainer } from '../components/Toast'
+import { ToastContainer } from '../components/Toast'
+import { useToast } from '../lib/useToast'
+import useNow from '../lib/useNow'
 import { useMobile } from '../lib/useMobile'
 
 const LEVEL_CONFIG = {
@@ -126,6 +128,7 @@ function DocumentsTab({ t, G, companyId }) {
     finally { setLoading(false) }
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
   useEffect(() => { loadDocs() }, [loadDocs])
 
   const uploadFiles = async (files) => {
@@ -387,6 +390,27 @@ export default function Dashboard() {
     { id: 'level3', name: t('dashboard.pricing.plans.level3_name'), price: t('dashboard.pricing.plans.level3_price'), features: [t('dashboard.pricing.plans.level3_f1'), t('dashboard.pricing.plans.level3_f2'), t('dashboard.pricing.plans.level3_f3'), t('dashboard.pricing.plans.level3_f4'), t('dashboard.pricing.plans.level3_f5'), t('dashboard.pricing.plans.level3_f6')] },
   ]
 
+  const fetchProfile = async () => {
+    try {
+      const res = await api.get('/api/companies/me')
+      setCompany(res.data.company)
+      setUser(res.data.user)
+    } catch {
+      navigate('/login')
+    } finally {
+      setLoadingProfile(false)
+    }
+  }
+
+  const fetchCompanyMissions = async () => {
+    if (missionsLoaded) return
+    try {
+      const res = await api.get('/api/companies/missions?limit=50')
+      setCompanyMissions(res.data.missions || [])
+      setMissionsLoaded(true)
+    } catch { /* silent */ }
+  }
+
   useEffect(() => {
     const user = getSession()
     if (!user) { navigate('/login'); return }
@@ -395,12 +419,12 @@ export default function Dashboard() {
     if (role === 'admin')  { navigate('/admin');  return }
     if (role === 'trader') { navigate('/trader'); return }
     document.title = 'Dashboard — MyDD'
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the session / return URL on mount
     fetchProfile()
     const params = new URLSearchParams(window.location.search)
     if (params.get('payment') === 'success') {
       setTab(params.get('mission') ? 'missions' : 'overview')
       window.history.replaceState({}, '', '/dashboard')
-      fetchProfile()
       fetchCompanyMissions()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -425,27 +449,6 @@ export default function Dashboard() {
     } catch { /* WS unavailable */ }
     return () => { if (ws) ws.close() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const fetchProfile = async () => {
-    try {
-      const res = await api.get('/api/companies/me')
-      setCompany(res.data.company)
-      setUser(res.data.user)
-    } catch {
-      navigate('/login')
-    } finally {
-      setLoadingProfile(false)
-    }
-  }
-
-  const fetchCompanyMissions = async () => {
-    if (missionsLoaded) return
-    try {
-      const res = await api.get('/api/companies/missions?limit=50')
-      setCompanyMissions(res.data.missions || [])
-      setMissionsLoaded(true)
-    } catch { /* silent */ }
-  }
 
   const handleCheckout = async (planId) => {
     setPaymentError('')
@@ -1311,6 +1314,7 @@ function ProfileSettingsTab({ company, G, t, onSaved }) {
 
   // Re-sync when company prop updates (e.g. after a parent re-fetch)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-syncs the form when another company is loaded
     setForm({
       companyName: company?.companyName || company?.name || '',
       sector:      company?.sector      || '',
@@ -1819,6 +1823,7 @@ function MissionCard({ m, sc, oc }) {
 
 // ── NotificationsPanel ────────────────────────────────────────────────────────
 function NotificationsPanel({ t }) {
+  const now = useNow()
   const [notifs, setNotifs]       = useState(null)   // null = loading
   const [unread, setUnread]       = useState(0)
   const [err, setErr]             = useState('')
@@ -1831,6 +1836,7 @@ function NotificationsPanel({ t }) {
   // Fetch notifications
   useEffect(() => {
     let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the previous error before reloading
     setErr('')
     api.get('/api/notifications')
       .then(r => {
@@ -1888,7 +1894,7 @@ function NotificationsPanel({ t }) {
 
   // Relative time helper
   const relTime = (iso) => {
-    const diff = Date.now() - new Date(iso).getTime()
+    const diff = now - new Date(iso).getTime()
     const mins  = Math.floor(diff / 60000)
     const hours = Math.floor(diff / 3600000)
     const days  = Math.floor(diff / 86400000)

@@ -8,7 +8,7 @@
  *  - Has no /login link (nav only has /registry, /register)
  *  - Bronze / Silver / Gold each appear twice (badge pill + level card heading)
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
 
 vi.mock('react-router-dom', () => ({
@@ -127,5 +127,37 @@ describe('Landing', () => {
     expect(
       screen.getByText('Un processus simple, des livrables plus lisibles.')
     ).toBeInTheDocument()
+  })
+})
+
+describe('Landing — DeepL languages', () => {
+  beforeEach(() => {
+    api.get.mockReset(); api.post.mockReset()
+    api.get.mockResolvedValue({ data: { pagination: { total: 0 } } })
+    sessionStorage.clear()
+  })
+
+  const pick = async (label) => {
+    fireEvent.click(screen.getByLabelText('Select language'))
+    fireEvent.click(await screen.findByText(label))
+  }
+  const answer = (prefix) => ({ data: { translations: Array.from({ length: 400 }, (_, i) => ({ text: `${prefix}-${i}` })) } })
+
+  test('shows the translation of the selected language, never the previous one', async () => {
+    render(<Landing />)
+    api.post.mockResolvedValueOnce(answer('ES'))
+    await pick('Español')
+    expect(await screen.findByText('ES-6')).toBeInTheDocument()
+    expect(api.post).toHaveBeenCalledWith('/api/translate', expect.objectContaining({ target_lang: 'ES' }))
+
+    let resolvePt
+    api.post.mockReturnValueOnce(new Promise(r => { resolvePt = r }))
+    await pick('Português')
+    // While Portuguese loads: spinner, and the Spanish text is gone.
+    await waitFor(() => expect(screen.getByLabelText('Select language').textContent).toContain('⟳'))
+    expect(screen.queryByText('ES-6')).not.toBeInTheDocument()
+    resolvePt(answer('PT'))
+    expect(await screen.findByText('PT-6')).toBeInTheDocument()
+    expect(screen.getByLabelText('Select language').textContent).not.toContain('⟳')
   })
 })

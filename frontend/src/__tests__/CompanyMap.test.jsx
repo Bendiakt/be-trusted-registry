@@ -17,7 +17,8 @@ vi.mock('leaflet', () => {
   }
 })
 
-import CompanyMap, { tileUrl } from '../components/CompanyMap'
+import CompanyMap from '../components/CompanyMap'
+import { tileUrl } from '../lib/mapTiles'
 import api from '../lib/api'
 
 const MAP_DATA = {

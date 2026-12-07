@@ -17,7 +17,8 @@ vi.mock('react-router-dom', () => ({
 const post = vi.fn()
 vi.mock('../lib/api', () => ({ default: { post: (...args) => post(...args) } }))
 
-import Waitlist, { COPY, initialLang } from '../pages/Waitlist'
+import Waitlist from '../pages/Waitlist'
+import { COPY, initialLang } from '../pages/waitlistCopy'
 
 const setUrl = (search) => window.history.replaceState({}, '', `/waitlist${search}`)
 

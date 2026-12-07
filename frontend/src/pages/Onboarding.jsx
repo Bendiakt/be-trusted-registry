@@ -67,6 +67,7 @@ export default function Onboarding() {
     if (!user) { navigate('/login'); return }
     if (user.role !== 'company') { navigate('/dashboard'); return }
     // Pre-fill name from session
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the session / return URL on mount
     setProfile(p => ({ ...p, name: user.name || '' }))
     setAccountEmail(user.email || '')
     // Fetch existing company profile for pre-fill

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import api, { wsUrl } from '../lib/api'
+import { formatCurrency, formatNumber, formatDateTime } from '../lib/formatLocale'
 
 // ---------------------------------------------------------------------------
 // Animated number counter hook (requestAnimationFrame, 800ms ease-out)
@@ -34,43 +35,6 @@ const useAnimatedValue = (target, duration = 800) => {
   }, [target, duration])
 
   return display
-}
-
-// ---------------------------------------------------------------------------
-// Locale aware formatting. Follows the app language (i18n), not the browser.
-// Latin digits are forced so figures stay comparable across all six locales.
-// Revenue is stored in USD on the backend (revenue_total_usd).
-// ---------------------------------------------------------------------------
-const toLocaleTag = (lng) => `${(lng || 'en').split('-')[0]}-u-nu-latn`
-
-export const formatCurrency = (value, lng, currency = 'USD') => {
-  const n = Number.isFinite(value) ? value : 0
-  try {
-    return new Intl.NumberFormat(toLocaleTag(lng), {
-      style: 'currency', currency, maximumFractionDigits: 0, minimumFractionDigits: 0,
-    }).format(Math.round(n))
-  } catch {
-    return `${currency} ${Math.round(n).toLocaleString('en-US')}`
-  }
-}
-
-export const formatNumber = (value, lng, opts = {}) => {
-  const n = Number.isFinite(value) ? value : 0
-  try {
-    return new Intl.NumberFormat(toLocaleTag(lng), opts).format(n)
-  } catch {
-    return String(n)
-  }
-}
-
-export const formatDateTime = (date, lng, opts) => {
-  const d = date instanceof Date ? date : new Date(date)
-  if (Number.isNaN(d.getTime())) return ''
-  try {
-    return d.toLocaleString(toLocaleTag(lng), opts)
-  } catch {
-    return d.toISOString()
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -210,6 +174,9 @@ export default function MetricsDashboard() {
   const [lastUpdated, setLastUpdated] = useState(null)
   const wsRef = useRef(null)
   const pollRef = useRef(null)
+  const retryRef = useRef(null)
+  const aliveRef = useRef(true)
+  const connectRef = useRef(null)
 
   const applyMetrics = useCallback((data) => {
     setMetrics(data)
@@ -230,7 +197,10 @@ export default function MetricsDashboard() {
   }, [fetchMetrics])
 
   const connectWs = useCallback(() => {
-    if (wsRef.current) { wsRef.current.close(); wsRef.current = null }
+    // Detach the previous socket first so its onclose does not schedule another retry.
+    const previous = wsRef.current
+    wsRef.current = null
+    if (previous) previous.close()
 
     const url = wsUrl('/ws/metrics')
 
@@ -251,11 +221,15 @@ export default function MetricsDashboard() {
       }
 
       ws.onclose = () => {
+        // Ignore sockets we replaced or closed on unmount: retrying from them
+        // kept polling and reconnecting after the dashboard was gone.
+        if (wsRef.current !== ws || !aliveRef.current) return
         setWsLive(false)
         wsRef.current = null
         // Fall back to polling, retry WS after 15 s
         startPolling()
-        setTimeout(connectWs, 15_000)
+        clearTimeout(retryRef.current)
+        retryRef.current = setTimeout(() => connectRef.current?.(), 15_000)
       }
 
       ws.onerror = () => ws.close()
@@ -266,11 +240,18 @@ export default function MetricsDashboard() {
   }, [applyMetrics, startPolling])
 
   useEffect(() => {
+    aliveRef.current = true
+    connectRef.current = connectWs
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
     fetchMetrics() // immediate load before WS connects
     connectWs()
     return () => {
+      aliveRef.current = false
       clearInterval(pollRef.current)
-      if (wsRef.current) wsRef.current.close()
+      clearTimeout(retryRef.current)
+      const ws = wsRef.current
+      wsRef.current = null
+      if (ws) ws.close()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

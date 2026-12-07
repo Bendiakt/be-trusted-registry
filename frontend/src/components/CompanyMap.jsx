@@ -9,16 +9,13 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import api, { apiUrl } from '../lib/api'
+import api from '../lib/api'
+import { tileUrl } from '../lib/mapTiles'
 
 const LEVEL_COLORS = ['#888888', '#CD7F32', '#A8A9AD', '#C9A84C']
 const ATTRIBUTION = 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>'
   + ' | <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>'
   + ' <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>'
-
-export function tileUrl () {
-  return apiUrl('/api/admin/map-tiles/{z}/{x}/{y}{r}.png')
-}
 
 /** Loads Leaflet (JS + CSS) once per page. */
 async function loadLeaflet () {

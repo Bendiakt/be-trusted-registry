@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
+import useNow from '../lib/useNow'
 
 /**
  * NotificationBell
@@ -18,6 +19,7 @@ export default function NotificationBell({ refreshTrigger = 0, dark = true }) {
   const [loading, setLoading] = useState(false)
   const dropdownRef = useRef(null)
   const timerRef    = useRef(null)
+  const now         = useNow()
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   const fetch = useCallback(async () => {
@@ -32,6 +34,7 @@ export default function NotificationBell({ refreshTrigger = 0, dark = true }) {
 
   // Initial fetch + polling every 30 s
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
     fetch()
     timerRef.current = setInterval(fetch, 30_000)
     return () => clearInterval(timerRef.current)
@@ -39,6 +42,7 @@ export default function NotificationBell({ refreshTrigger = 0, dark = true }) {
 
   // Re-fetch when parent signals a new WS notification
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data load: state is set once the request answers
     if (refreshTrigger > 0) fetch()
   }, [refreshTrigger, fetch])
 
@@ -198,6 +202,7 @@ export default function NotificationBell({ refreshTrigger = 0, dark = true }) {
           ) : (
             items.map(n => (
               <NotifRow
+                now={now}
                 key={n.id}
                 n={n}
                 dark={dark}
@@ -215,7 +220,7 @@ export default function NotificationBell({ refreshTrigger = 0, dark = true }) {
 }
 
 // ── Single notification row ────────────────────────────────────────────────────
-function NotifRow({ n, dark, rowHover, border, onRead, t }) {
+function NotifRow({ n, now, dark, rowHover, border, onRead, t }) {
   const [hovered, setHovered] = useState(false)
 
   const ICON = {
@@ -227,7 +232,7 @@ function NotifRow({ n, dark, rowHover, border, onRead, t }) {
   }
 
   const timeAgo = (iso) => {
-    const diff = Date.now() - new Date(iso).getTime()
+    const diff = now - new Date(iso).getTime()
     const m = Math.floor(diff / 60_000)
     if (m < 1)  return t('notifications.just_now')
     if (m < 60) return t('notifications.minutes_ago', { n: m })

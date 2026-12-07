@@ -31,7 +31,8 @@ vi.mock('../i18n', () => ({
 }))
 
 import ErrorBoundary       from '../components/ErrorBoundary'
-import { ToastContainer, useToast } from '../components/Toast'
+import { ToastContainer } from '../components/Toast'
+import { useToast } from '../lib/useToast'
 import OfflineBanner        from '../components/OfflineBanner'
 import CookieBanner         from '../components/CookieBanner'
 import LanguageSwitcher     from '../components/LanguageSwitcher'

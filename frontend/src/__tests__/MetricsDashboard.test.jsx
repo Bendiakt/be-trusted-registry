@@ -38,7 +38,8 @@ vi.mock('../lib/api', async (importOriginal) => ({
 }))
 
 import api from '../lib/api'
-import MetricsDashboard, { formatCurrency, formatNumber, formatDateTime } from '../components/MetricsDashboard'
+import MetricsDashboard from '../components/MetricsDashboard'
+import { formatCurrency, formatNumber, formatDateTime } from '../lib/formatLocale'
 
 beforeEach(() => { api.get.mockReset(); api.post.mockReset() })
 
@@ -247,6 +248,19 @@ describe('MetricsDashboard — WebSocket', () => {
     await waitFor(() => screen.getByText('metrics.live'))
     act(() => { ws.instances[0].onclose?.() })
     await waitFor(() => expect(screen.getByText('metrics.polling')).toBeInTheDocument())
+  })
+
+  it('stops polling and reconnecting once unmounted', async () => {
+    const { unmount } = render(<MetricsDashboard />)
+    await waitFor(() => expect(ws.instances.length).toBe(1))
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout')
+    unmount()
+    // The browser fires onclose after the cleanup closes the socket.
+    act(() => { ws.instances[0].onclose?.() })
+    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(setTimeoutSpy.mock.calls.some(([, ms]) => ms === 15_000)).toBe(false)
+    setTimeoutSpy.mockRestore()
   })
 })
 

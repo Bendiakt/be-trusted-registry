@@ -321,8 +321,8 @@ function CheckList({ items, color = T.primary }) {
 export default function Landing() {
   const [lang, setLang]         = useState('fr')
   const [usingDeepl, setDeepl]  = useState(false)
-  const [loadingLang, setLoadingLang] = useState(false)
-  const [deepLContent, setDeepLContent] = useState(null)
+  // DeepL result tagged with its language, so a stale translation is never shown for another one.
+  const [deepL, setDeepL] = useState(null) // { lang, results }
   const [certCount, setCertCount] = useState(null)
   const [menuOpen, setMenuOpen]   = useState(false)
 
@@ -388,16 +388,15 @@ export default function Landing() {
   }, [])
 
   useEffect(() => {
-    if (!usingDeepl) { setDeepLContent(null); return }
+    if (!usingDeepl) return
     let cancelled = false
-    setLoadingLang(true)
     deeplTranslate(getFlatStrings(), lang).then(results => {
-      if (cancelled) return
-      setDeepLContent(results)
-      setLoadingLang(false)
+      if (!cancelled) setDeepL({ lang, results })
     })
     return () => { cancelled = true }
   }, [lang, usingDeepl, getFlatStrings])
+  const deepLContent = usingDeepl && deepL?.lang === lang ? deepL.results : null
+  const loadingLang  = usingDeepl && deepL?.lang !== lang
 
   // Choose content source
   const C = usingDeepl && deepLContent

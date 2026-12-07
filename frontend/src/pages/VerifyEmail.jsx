@@ -7,11 +7,12 @@ export default function VerifyEmail() {
   const { t }               = useTranslation()
   const [searchParams]      = useSearchParams()
   const token               = searchParams.get('token')
-  const [status, setStatus] = useState('pending') // pending | success | error
-  const [error,  setError]  = useState('')
+  // A link without a token fails straight away; no request to make.
+  const [status, setStatus] = useState(token ? 'pending' : 'error') // pending | success | error
+  const [error,  setError]  = useState(() => (token ? '' : t('verify_email.missing_token')))
 
   useEffect(() => {
-    if (!token) { setStatus('error'); setError(t('verify_email.missing_token')); return }
+    if (!token) return
     api.get(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
       .then(() => setStatus('success'))
       .catch(err => {

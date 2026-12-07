@@ -70,6 +70,7 @@ export default function PACDirectory() {
     }
   }, [q, tier, t])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the loading state for the request this effect starts
   useEffect(() => { fetchAgents(1) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearch = (e) => {

@@ -59,6 +59,7 @@ export default function PACPortal() {
     const upgradeParam = searchParams.get('upgrade')
     const tierParam    = searchParams.get('tier')
     if (upgradeParam === 'success') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the session / return URL on mount
       setUpgradeBanner({ type: 'success', tier: tierParam, text: `🎉 Paiement confirmé pour le niveau ${tierParam || 'suivant'} ! Votre dossier est en cours d'examen par l'équipe B&E.` })
       setTab('progression')
       // Clean URL without reload

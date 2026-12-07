@@ -11,120 +11,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import './waitlist.css'
-
-// Keep the consent sentence identical to CONSENT_TEXT in backend/routes/waitlist.js:
-// HubSpot records the wording the contact agreed to.
-export const COPY = {
-  fr: {
-    switchLabel: 'English',
-    eyebrow:  'Lancement officiel en préparation',
-    h1:       'MyDD ouvre bientôt. Soyez informé dès l\'ouverture.',
-    sub:      'MyDD est la plateforme privée de vérification commerciale opérée par B&E Consult FZCO : certification progressive des entreprises, registre public consultable et réseau d\'experts PAC sur le terrain.',
-    listIntro: 'En vous inscrivant, vous recevez :',
-    list: [
-      'Un e-mail dès l\'ouverture officielle de mydd.work',
-      'Les informations de lancement : niveaux de certification, modalités et calendrier',
-      'Aucun engagement : désinscription possible à tout moment',
-    ],
-    audienceTitle: 'Pour qui ?',
-    audience: [
-      ['Entreprises et fournisseurs', 'qui veulent rendre leur dossier lisible et vérifiable par leurs contreparties.'],
-      ['Acheteurs et partenaires', 'qui doivent documenter une contrepartie avant de s\'engager.'],
-      ['Experts PAC', 'qui souhaitent rejoindre le réseau de vérification sur le terrain.'],
-    ],
-    formTitle: 'Rejoindre la liste d\'attente',
-    firstName: 'Prénom',
-    lastName:  'Nom',
-    email:     'E-mail professionnel',
-    company:   'Entreprise',
-    profile:   'Vous êtes',
-    profileOptions: {
-      '':      'Choisir (facultatif)',
-      company: 'Entreprise à certifier',
-      buyer:   'Acheteur ou partenaire',
-      pac:     'Expert PAC',
-      other:   'Autre',
-    },
-    required: 'obligatoire',
-    consent:  'J\'accepte que B&E Consult FZCO m\'envoie par e-mail les informations relatives au lancement de MyDD. Je peux me désinscrire à tout moment.',
-    privacyBefore: 'Vos données sont traitées conformément à notre ',
-    privacyLink:   'politique de confidentialité',
-    privacyAfter:  '. Elles ne sont ni vendues ni partagées.',
-    submit:   'M\'inscrire à la liste d\'attente',
-    sending:  'Envoi…',
-    successTitle: 'Merci, votre inscription est enregistrée.',
-    successBody:  'Nous vous écrirons dès l\'ouverture de MyDD. En attendant, vous pouvez consulter le registre public.',
-    successCta:   'Voir le registre',
-    errors: {
-      invalid_email:    'Cette adresse e-mail ne semble pas valide.',
-      consent_required: 'Cochez la case pour recevoir les informations de lancement.',
-      rate:             'Trop de tentatives. Réessayez dans quelques minutes.',
-      generic:          'L\'inscription n\'a pas pu être enregistrée. Réessayez dans un instant ou écrivez-nous à support@mydd.work.',
-    },
-    back: '← Retour à l\'accueil',
-    operated: 'MyDD est un service opéré par B&E Consult FZCO.',
-  },
-  en: {
-    switchLabel: 'Français',
-    eyebrow:  'Official launch in preparation',
-    h1:       'MyDD opens soon. Be the first to know.',
-    sub:      'MyDD is the private business verification platform operated by B&E Consult FZCO: progressive company certification, a searchable public registry and a network of PAC experts in the field.',
-    listIntro: 'When you sign up, you get:',
-    list: [
-      'An e-mail as soon as mydd.work officially opens',
-      'Launch information: certification levels, terms and timeline',
-      'No commitment: unsubscribe at any time',
-    ],
-    audienceTitle: 'Who is it for?',
-    audience: [
-      ['Companies and suppliers', 'who want their file to be readable and verifiable by their counterparties.'],
-      ['Buyers and partners', 'who need to document a counterparty before committing.'],
-      ['PAC experts', 'who want to join the field verification network.'],
-    ],
-    formTitle: 'Join the waitlist',
-    firstName: 'First name',
-    lastName:  'Last name',
-    email:     'Work e-mail',
-    company:   'Company',
-    profile:   'You are',
-    profileOptions: {
-      '':      'Select (optional)',
-      company: 'A company seeking certification',
-      buyer:   'A buyer or partner',
-      pac:     'A PAC expert',
-      other:   'Other',
-    },
-    required: 'required',
-    consent:  'I agree that B&E Consult FZCO may email me information about the launch of MyDD. I can unsubscribe at any time.',
-    privacyBefore: 'Your data is processed in line with our ',
-    privacyLink:   'privacy policy',
-    privacyAfter:  '. It is never sold or shared.',
-    submit:   'Join the waitlist',
-    sending:  'Sending…',
-    successTitle: 'Thank you, you are on the list.',
-    successBody:  'We will e-mail you as soon as MyDD opens. Meanwhile, you can browse the public registry.',
-    successCta:   'Browse the registry',
-    errors: {
-      invalid_email:    'This e-mail address does not look valid.',
-      consent_required: 'Tick the box to receive launch information.',
-      rate:             'Too many attempts. Please try again in a few minutes.',
-      generic:          'Your sign-up could not be saved. Please try again shortly or write to support@mydd.work.',
-    },
-    back: '← Back to home',
-    operated: 'MyDD is a service operated by B&E Consult FZCO.',
-  },
-}
+import { COPY, initialLang } from './waitlistCopy'
 
 const T = {
   bg: '#f7f6f2', surface: '#f9f8f5', border: 'rgba(40,37,29,0.1)', text: '#28251d',
   muted: '#6e6a63', faint: '#9b988f', primary: '#01696f', primaryH: '#0c4e54',
   teal10: 'rgba(1,105,111,0.08)', danger: '#a12c2c',
-}
-
-export function initialLang (search = window.location.search, navLang = navigator.language) {
-  const q = new URLSearchParams(search).get('lang')
-  if (q === 'fr' || q === 'en') return q
-  return String(navLang || '').toLowerCase().startsWith('fr') ? 'fr' : 'en'
 }
 
 const input = {
