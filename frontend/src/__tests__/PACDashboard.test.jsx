@@ -97,3 +97,24 @@ describe('PACNetworkTree', () => {
     expect(await screen.findByTestId('pac-net-locked')).toBeInTheDocument()
   })
 })
+
+describe('organisation e-mails (downline ↔ upline only)', () => {
+  test('dashboard lists the upline chain with mailto links', async () => {
+    const profile = { ...DASH.profile, tier: 'S1', upline: { name: 'Bob Certified', tier: 'S2', email: 'bob@pac.test' },
+      upline_chain: [{ name: 'Bob Certified', tier: 'S2', email: 'bob@pac.test' }, { name: 'Sam Senior', tier: 'S3', email: 'sam@pac.test' }] }
+    render(<PACDashboardCounters data={{ ...DASH, profile, network: null }} />)
+    const box = await screen.findByTestId('pac-dash-contacts')
+    const links = [...box.querySelectorAll('a')].map(a => a.getAttribute('href'))
+    expect(links).toEqual(['mailto:bob@pac.test', 'mailto:sam@pac.test'])
+    expect(screen.getByText('pac.dash.org_head:{"tier":"S3"}')).toBeTruthy()
+  })
+  test('no contacts block without an upline', () => {
+    render(<PACDashboardCounters data={{ ...DASH, profile: { ...DASH.profile, upline: null, upline_chain: [] } }} />)
+    expect(screen.queryByTestId('pac-dash-contacts')).toBeNull()
+  })
+  test('tree shows the e-mail of each downline member', () => {
+    const tree = [{ ...NET.tree[0], email: 'bob@pac.test', children: [{ ...NET.tree[0].children[0], email: 'ana@pac.test' }] }]
+    render(<PACNetworkTree data={{ ...NET, tree }} />)
+    expect(screen.getAllByTestId('pac-net-email').map(a => a.getAttribute('href'))).toEqual(['mailto:bob@pac.test', 'mailto:ana@pac.test'])
+  })
+})

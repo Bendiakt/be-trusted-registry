@@ -65,10 +65,24 @@ async function buildDashboard (userId) {
       SELECT COUNT(*) FILTER (WHERE missions_completed > $2)::int AS ahead, COUNT(*)::int AS total
         FROM pac_profiles
        WHERE pac_tier = $1 AND kyc_status = 'approved'`, [tier, pac.missions_completed || 0]),
+    // Upline chain of the agent's own organisation (active links only): the direct
+    // manager, then the manager's manager (S1 → S2 → S3). Their emails are shared
+    // inside the organisation, never with another organisation (crossline).
     query(`
-      SELECT up.full_name, up.pac_tier
-        FROM pac_supervision ps JOIN pac_profiles up ON up.id = ps.supervisor_id
-       WHERE ps.supervised_id = $1 AND ps.status = 'active' LIMIT 1`, [pac.id]),
+      WITH RECURSIVE up AS (
+        SELECT ps.supervisor_id AS id, 1 AS depth
+          FROM pac_supervision ps
+         WHERE ps.supervised_id = $1 AND ps.status = 'active'
+        UNION ALL
+        SELECT ps.supervisor_id, up.depth + 1
+          FROM pac_supervision ps JOIN up ON ps.supervised_id = up.id
+         WHERE ps.status = 'active' AND up.depth < 2
+      )
+      SELECT up.depth, pp.full_name, pp.pac_tier, u.email
+        FROM up
+        JOIN pac_profiles pp ON pp.id = up.id
+        JOIN users u ON u.id = pp.user_id
+       ORDER BY up.depth`, [pac.id]),
     query(`SELECT COUNT(*)::int AS n FROM missions WHERE status = 'available' AND COALESCE(pac_tier_required, 'S1') = ANY($1::text[])`, [allowedTiers]),
     query(`
       SELECT COALESCE(SUM(final_bonus_cents) FILTER (WHERE status = 'paid'), 0) AS paid_total
@@ -99,6 +113,8 @@ async function buildDashboard (userId) {
     }
   }
 
+  const uplineChain = uplineRes.rows.map(r => ({ name: r.full_name || '—', tier: r.pac_tier, email: r.email || null }))
+
   return {
     profile: {
       tier, tier_name: PAC_TIERS[tier]?.name || tier,
@@ -106,7 +122,8 @@ async function buildDashboard (userId) {
       kyc_status: pac.kyc_status,
       membership_active: !!pac.membership_active,
       membership_expires: pac.membership_expires || null,
-      upline: uplineRes.rows[0] ? { name: uplineRes.rows[0].full_name || '—', tier: uplineRes.rows[0].pac_tier } : null,
+      upline: uplineChain[0] || null,
+      upline_chain: uplineChain,
     },
     activity: {
       completed_total: Number(m.completed_total),

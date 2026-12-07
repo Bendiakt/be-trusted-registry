@@ -20,7 +20,7 @@ const { BONUS_RATE } = require('./pacTiers')
 
 const MAX_DEPTH = 2   // direct members (1) and their members (2)
 
-/** Active downline of a supervisor: rows { id, user_id, full_name, pac_tier, location, supervision_score, parent_id, depth }. */
+/** Active downline of a supervisor: rows { id, user_id, full_name, pac_tier, location, supervision_score, email, parent_id, depth }. */
 async function getDownline (pacId) {
   const { rows } = await query(`
     WITH RECURSIVE org AS (
@@ -34,9 +34,10 @@ async function getDownline (pacId) {
        WHERE ps.status = 'active' AND org.depth < $2
     )
     SELECT org.id, org.parent_id, org.depth,
-           pp.user_id, pp.full_name, pp.pac_tier, pp.location, pp.supervision_score
+           pp.user_id, pp.full_name, pp.pac_tier, pp.location, pp.supervision_score, u.email
       FROM org
       JOIN pac_profiles pp ON pp.id = org.id
+      JOIN users u ON u.id = pp.user_id
      ORDER BY org.depth, pp.full_name
   `, [pacId, MAX_DEPTH])
   return rows
@@ -101,6 +102,8 @@ function buildNetwork (me, downline, stats) {
       name: d.full_name || '—',
       tier: d.pac_tier,
       location: d.location || null,
+      // shared inside the organisation only: getDownline follows active links from the viewer
+      email: d.email || null,
       depth: d.depth,
       score: d.supervision_score != null ? Number(d.supervision_score) : null,
       ...s,

@@ -384,6 +384,8 @@
       "rank": "Posição entre {{of}} agentes {{tier}} (missões realizadas)",
       "upline": "O meu responsável ({{tier}})",
       "no_upline": "Sem responsável",
+      "org_head": "Responsável pela minha organização ({{tier}})",
+      "contacts": "Contactos da minha organização",
       "kyc": "KYC",
       "kyc_approved": "Aprovado",
       "kyc_pending": "Pendente",

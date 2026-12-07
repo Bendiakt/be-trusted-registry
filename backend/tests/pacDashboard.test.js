@@ -23,9 +23,9 @@ const PROFILES = {
 }
 const DOWNLINE_OF = {
   1: [
-    { id: 2, parent_id: 1, depth: 1, user_id: 102, full_name: 'Bob Certified', pac_tier: 'S2', location: 'Dubai', supervision_score: '4.5' },
-    { id: 3, parent_id: 2, depth: 2, user_id: 103, full_name: 'Ana Associate', pac_tier: 'S1', location: 'Paris', supervision_score: null },
-    { id: 4, parent_id: 2, depth: 2, user_id: 104, full_name: 'Carl Associate', pac_tier: 'S1', location: 'Lyon', supervision_score: null },
+    { id: 2, parent_id: 1, depth: 1, user_id: 102, full_name: 'Bob Certified', pac_tier: 'S2', location: 'Dubai', supervision_score: '4.5', email: 'bob@pac.test' },
+    { id: 3, parent_id: 2, depth: 2, user_id: 103, full_name: 'Ana Associate', pac_tier: 'S1', location: 'Paris', supervision_score: null, email: 'ana@pac.test' },
+    { id: 4, parent_id: 2, depth: 2, user_id: 104, full_name: 'Carl Associate', pac_tier: 'S1', location: 'Lyon', supervision_score: null, email: 'carl@pac.test' },
   ],
   3: [],
 }
@@ -53,7 +53,13 @@ const fakeQuery = async (q, params = []) => {
     return { rows: [{ completed_total: 6, completed_month: 1, in_progress: 1, awaiting_payment: 1, earned_total: 100000, earned_month: 17980, earned_last_month: 5000, pending: 9980, ca_total: 500000 }] }
   }
   if (sql.includes('AS ahead')) return { rows: [{ ahead: 2, total: 7 }] }
-  if (sql.includes('JOIN pac_profiles up')) return { rows: params[0] === 3 ? [{ full_name: 'Bob Certified', pac_tier: 'S2' }] : [] }
+  if (sql.includes('WITH RECURSIVE up')) {
+    // Ana (3) → Bob (2, S2) → Sam (1, S3); the query only follows active links
+    return { rows: params[0] === 3 ? [
+      { depth: 1, full_name: 'Bob Certified', pac_tier: 'S2', email: 'bob@pac.test' },
+      { depth: 2, full_name: 'Sam Senior', pac_tier: 'S3', email: 'sam@pac.test' },
+    ] : [] }
+  }
   if (sql.includes("status = 'available'")) return { rows: [{ n: 5 }] }
   if (sql.includes('FROM pac_bonus_payouts')) return { rows: [{ paid_total: 12345 }] }
   if (sql.includes("status = 'pending'")) return { rows: [{ n: 1 }] }
@@ -104,8 +110,9 @@ describe('buildNetwork (pure)', () => {
     assert.equal(bonusRateForDepth(2), 0.02)
     assert.equal(bonusRateForDepth(3), 0)
   })
-  test('no e-mail field anywhere in the tree', () => {
-    assert.doesNotMatch(JSON.stringify(net), /email/i)
+  test('downline members carry their e-mail (same organisation)', () => {
+    assert.equal(net.tree[0].email, 'bob@pac.test')
+    assert.deepEqual(net.tree[0].children.map(c => c.email), ['ana@pac.test', 'carl@pac.test'])
   })
 })
 
@@ -153,20 +160,21 @@ describe('routes', () => {
 
   test('dashboard of an S1: upline, progress, no organisation block', async () => {
     const d = await (await get('/dashboard', 103)).json()
-    assert.deepEqual(d.profile.upline, { name: 'Bob Certified', tier: 'S2' })
+    assert.deepEqual(d.profile.upline, { name: 'Bob Certified', tier: 'S2', email: 'bob@pac.test' })
+    assert.deepEqual(d.profile.upline_chain.map(u => [u.tier, u.email]), [['S2', 'bob@pac.test'], ['S3', 'sam@pac.test']])
     assert.equal(d.progression.target_tier, 'S2')
     assert.equal(d.progression.progress_pct, 60)
     assert.equal(d.progression.next_criteria.length, 2)
     assert.equal(d.network, null)
   })
 
-  test('network of an S3 is a tree without e-mails', async () => {
+  test('network of an S3: its downline with e-mails', async () => {
     const res = await get('/network', 101)
     assert.equal(res.status, 200)
     const n = await res.json()
     assert.equal(n.can_supervise, true)
     assert.equal(n.tree[0].children.length, 2)
-    assert.doesNotMatch(JSON.stringify(n), /email/i)
+    assert.equal(n.tree[0].children[0].email, 'ana@pac.test')
   })
 
   test('non-PAC → 403; PAC without 2FA → 403 MFA_REQUIRED', async () => {
