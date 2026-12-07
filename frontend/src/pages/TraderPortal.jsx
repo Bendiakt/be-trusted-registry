@@ -305,7 +305,8 @@ export default function TraderPortal() {
     { key: 'expires_at',  label: t('trader.field_expires'), fmt: v => v ? new Date(v).toLocaleDateString() : '—' },
   ]
 
-  function ComparePanel() {
+  // Render helper (not a component declared during render, which React would remount).
+  function renderComparePanel () {
     if (!showCompare || compareList.length === 0) return null
     return (
       <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:200, overflowY:'auto', display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'2rem 1rem' }}>
@@ -568,7 +569,7 @@ export default function TraderPortal() {
       )}
 
       {/* ── Comparison panel overlay ── */}
-      <ComparePanel />
+      {renderComparePanel()}
     </div>
   )
 }

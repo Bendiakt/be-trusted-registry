@@ -148,6 +148,18 @@ describe('Dashboard — UI', () => {
     expect(screen.queryByText('dashboard.tabs.metrics')).not.toBeInTheDocument()
   })
 
+  it('tab buttons are not remounted on re-render (keyboard focus stays)', async () => {
+    mockCompanySession()
+    render(<Dashboard />)
+    const before = await screen.findByTestId('tab-pricing')
+    before.focus()
+    fireEvent.click(before)
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/companies/me'))
+    const after = screen.getByTestId('tab-pricing')
+    expect(after).toBe(before)
+    expect(document.activeElement).toBe(before)
+  })
+
   it('calls GET /api/companies/me on mount', async () => {
     mockCompanySession()
     render(<Dashboard />)
