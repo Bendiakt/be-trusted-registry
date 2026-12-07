@@ -189,6 +189,75 @@ router.get('/me', auth, companyReadLimiter, async (req, res) => {
   }
 })
 
+// ── GET /api/companies/me/counters — dashboard counters for the company portal ─
+// One round trip for the overview tiles: certification countdown, latest trust
+// score, document completeness, missions (open / completed / awaiting payment),
+// what the company has paid, and how many traders watch it. Read-only.
+const OPEN_MISSION_STATUSES = ['pending', 'assigned', 'submitted']
+
+router.get('/me/counters', auth, companyReadLimiter, async (req, res) => {
+  try {
+    if (req.user.role !== 'company') return res.status(403).json({ error: 'Company accounts only', code: 'COMPANY_ONLY' })
+    const compRes = await query('SELECT id FROM companies WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const companyId = compRes.rows[0]?.id
+    if (!companyId) return res.json({ counters: null })
+
+    const [cert, trust, docs, missions, paid, watchers] = await Promise.all([
+      query(
+        `SELECT level, status, expires_at FROM certifications
+          WHERE company_id = $1 AND status IN ('active', 'submitted')
+          ORDER BY level DESC, id DESC LIMIT 1`, [companyId]),
+      query(
+        `SELECT score, risk_level, computed_at FROM trust_scores
+          WHERE company_id = $1 ORDER BY computed_at DESC LIMIT 1`, [companyId]),
+      query(
+        `SELECT COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+                COUNT(*) FILTER (WHERE status = 'rejected')::int AS rejected,
+                COUNT(*) FILTER (WHERE status IS NULL OR status NOT IN ('approved', 'rejected'))::int AS pending
+           FROM documents WHERE company_id = $1`, [companyId]),
+      query(
+        `SELECT COUNT(*) FILTER (WHERE status = ANY($2::text[]))::int AS open,
+                COUNT(*) FILTER (WHERE status = 'completed')::int AS completed,
+                COUNT(*) FILTER (WHERE status <> 'cancelled' AND fee_usd IS NOT NULL
+                                   AND payment_confirmed_at IS NULL)::int AS awaiting_payment,
+                COALESCE(ROUND(SUM(fee_usd * 100) FILTER (WHERE status <> 'cancelled' AND fee_usd IS NOT NULL
+                                   AND payment_confirmed_at IS NULL)), 0)::bigint AS due_cents,
+                COALESCE(ROUND(SUM(fee_usd * 100) FILTER (WHERE payment_confirmed_at IS NOT NULL)), 0)::bigint AS fees_paid_cents
+           FROM missions WHERE company_id = $1`, [companyId, OPEN_MISSION_STATUSES]),
+      query(
+        `SELECT COALESCE(SUM(amount_cents), 0)::bigint AS total_cents, COUNT(*)::int AS n
+           FROM payments
+          WHERE status = 'completed' AND (company_id = $1 OR (company_id IS NULL AND user_id = $2))`,
+        [companyId, req.user.id]),
+      query('SELECT COUNT(*)::int AS n FROM trader_watchlist WHERE company_id = $1', [companyId]),
+    ])
+
+    const c = cert.rows[0]
+    const daysLeft = c?.expires_at ? Math.ceil((new Date(c.expires_at) - Date.now()) / 86400000) : null
+    const t = trust.rows[0]
+    const d = docs.rows[0] || {}
+    const m = missions.rows[0] || {}
+    const p = paid.rows[0] || {}
+    res.json({
+      counters: {
+        certification: c ? { level: c.level, status: c.status, expires_at: c.expires_at, days_left: daysLeft } : null,
+        trust:     t ? { score: t.score != null ? Number(t.score) : null, risk_level: t.risk_level || null, computed_at: t.computed_at } : null,
+        documents: { total: d.total || 0, approved: d.approved || 0, pending: d.pending || 0, rejected: d.rejected || 0 },
+        missions:  {
+          open: m.open || 0, completed: m.completed || 0, awaiting_payment: m.awaiting_payment || 0,
+          due_cents: Number(m.due_cents || 0), fees_paid_cents: Number(m.fees_paid_cents || 0),
+        },
+        payments:  { total_cents: Number(p.total_cents || 0), count: p.n || 0 },
+        watchers:  watchers.rows[0]?.n || 0,
+      },
+    })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'company_counters_error', reqId: req.reqId, message: err.message }))
+    res.status(500).json({ error: 'Failed to load counters' })
+  }
+})
+
 // ── PATCH /api/companies/me — onboarding profile update ──────────────────────
 // Used by the Onboarding wizard (step 1) to save companyName, sector, country, website.
 // Creates the company row if the user has no company yet (new registration flow).

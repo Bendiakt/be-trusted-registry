@@ -277,6 +277,32 @@
       "saving": "A guardar…",
       "saved": "Perfil atualizado com sucesso.",
       "save_error": "Falha ao guardar. Por favor tente novamente."
+    },
+    "counters": {
+      "loading": "A carregar contadores…",
+      "standing": "Situação",
+      "expired": "Expirada",
+      "days": "{{n}} d",
+      "cert_left": "Certificação nível {{level}} — dias restantes",
+      "no_cert": "Nenhuma certificação ativa",
+      "trust": "Pontuação de confiança",
+      "trust_risk": "Pontuação de confiança — risco {{risk}}",
+      "risk_low": "baixo",
+      "risk_medium": "médio",
+      "risk_high": "alto",
+      "watchers": "Traders que seguem a sua empresa",
+      "documents": "Documentos",
+      "open": "Abrir",
+      "docs_approved": "Aprovados",
+      "docs_pending": "Em revisão",
+      "docs_rejected": "Recusados",
+      "missions": "Missões",
+      "mis_open": "Em curso",
+      "mis_completed": "Concluídas",
+      "mis_due": "A pagar ({{n}} missão(ões))",
+      "payments": "Pagamentos",
+      "pay_total": "Total pago ({{n}} pagamento(s))",
+      "pay_missions": "Dos quais missões"
     }
   },
   "dev": {

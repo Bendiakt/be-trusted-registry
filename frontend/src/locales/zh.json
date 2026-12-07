@@ -277,6 +277,32 @@
       "saving": "正在保存…",
       "saved": "档案已成功更新。",
       "save_error": "保存失败，请重试。"
+    },
+    "counters": {
+      "loading": "正在加载计数器…",
+      "standing": "概况",
+      "expired": "已过期",
+      "days": "{{n}} 天",
+      "cert_left": "{{level}} 级认证 — 剩余天数",
+      "no_cert": "无有效认证",
+      "trust": "信任评分",
+      "trust_risk": "信任评分 — {{risk}}风险",
+      "risk_low": "低",
+      "risk_medium": "中",
+      "risk_high": "高",
+      "watchers": "关注贵公司的贸易商",
+      "documents": "文件",
+      "open": "打开",
+      "docs_approved": "已批准",
+      "docs_pending": "审核中",
+      "docs_rejected": "已拒绝",
+      "missions": "任务",
+      "mis_open": "进行中",
+      "mis_completed": "已完成",
+      "mis_due": "待付款（{{n}} 项任务）",
+      "payments": "付款",
+      "pay_total": "已付总额（{{n}} 笔）",
+      "pay_missions": "其中任务"
     }
   },
   "dev": {

@@ -277,6 +277,32 @@
       "saving": "Enregistrement…",
       "saved": "Profil mis à jour avec succès.",
       "save_error": "Échec de la sauvegarde. Veuillez réessayer."
+    },
+    "counters": {
+      "loading": "Chargement des compteurs…",
+      "standing": "Situation",
+      "expired": "Expirée",
+      "days": "{{n}} j",
+      "cert_left": "Certification niveau {{level}} — jours restants",
+      "no_cert": "Aucune certification active",
+      "trust": "Score de confiance",
+      "trust_risk": "Score de confiance — risque {{risk}}",
+      "risk_low": "faible",
+      "risk_medium": "moyen",
+      "risk_high": "élevé",
+      "watchers": "Traders qui suivent votre société",
+      "documents": "Documents",
+      "open": "Ouvrir",
+      "docs_approved": "Approuvés",
+      "docs_pending": "En cours de revue",
+      "docs_rejected": "Refusés",
+      "missions": "Missions",
+      "mis_open": "En cours",
+      "mis_completed": "Terminées",
+      "mis_due": "À régler ({{n}} mission(s))",
+      "payments": "Paiements",
+      "pay_total": "Total payé ({{n}} paiement(s))",
+      "pay_missions": "Dont missions"
     }
   },
   "dev": {
