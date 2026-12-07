@@ -364,10 +364,10 @@ test.describe('PAC — supervision tab (S2)', () => {
     const supervisionTab = page.getByRole('button', { name: /Supervision S2/i })
     await supervisionTab.click()
 
-    // KPI labels are always visible regardless of data
-    await expect(page.getByText(/S1 actifs/i)).toBeVisible({ timeout: 8000 })
-    await expect(page.getByText(/Bonus estimé ce mois/i)).toBeVisible({ timeout: 5000 })
-    await expect(page.getByText(/Total reçu/i)).toBeVisible({ timeout: 5000 })
+    // KPI labels are always visible regardless of data (EN by default, FR accepted)
+    await expect(page.getByText(/Active S1s|S1 actifs/i)).toBeVisible({ timeout: 8000 })
+    await expect(page.getByText(/Estimated bonus this month|Bonus estimé ce mois/i)).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText(/Total received|Total reçu/i)).toBeVisible({ timeout: 5000 })
   })
 
   test('supervision tab shows supervised team agent', async ({ page }) => {
@@ -390,11 +390,11 @@ test.describe('PAC — supervision tab (S2)', () => {
     await page.getByRole('button', { name: /Supervision S2/i }).click()
 
     // Fill the "User ID du S1 à encadrer" input
-    const input = page.getByPlaceholder(/User ID du S1/i)
+    const input = page.getByPlaceholder(/User ID (of the|du) S1/i)
     await expect(input).toBeVisible({ timeout: 8000 })
     await input.fill('42')
 
-    await page.getByRole('button', { name: /Envoyer demande/i }).click()
+    await page.getByRole('button', { name: /Send request|Envoyer demande/i }).click()
 
     await expect(async () => {
       expect(postBody).not.toBeNull()

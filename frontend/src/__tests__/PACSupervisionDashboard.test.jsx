@@ -23,6 +23,10 @@ vi.mock('../lib/useMobile', () => ({
 
 import PACSupervisionDashboard from '../components/PACSupervisionDashboard'
 import api from '../lib/api'
+import i18n from '../i18n'
+
+// Real translations: the French texts below come from locales/fr.json.
+beforeAll(async () => { await i18n.changeLanguage('fr') })
 
 // ── shared fixtures ───────────────────────────────────────────────────────────
 
@@ -145,7 +149,7 @@ describe('PACSupervisionDashboard — S2Dashboard', () => {
   test('renders team agent name and status', async () => {
     render(<PACSupervisionDashboard pacTier="S2" />)
     await waitFor(() => expect(screen.getByText('Alice Martin')).toBeInTheDocument())
-    expect(screen.getByText('active')).toBeInTheDocument()
+    expect(screen.getByText('actif')).toBeInTheDocument()
   })
 
   test('renders task checklist with correct labels', async () => {
@@ -186,7 +190,7 @@ describe('PACSupervisionDashboard — S2Dashboard', () => {
   test('bonus history row renders amount and status pill', async () => {
     render(<PACSupervisionDashboard pacTier="S2" />)
     await waitFor(() => expect(screen.getByText('Historique des bonus')).toBeInTheDocument())
-    expect(screen.getByText('paid')).toBeInTheDocument()
+    expect(screen.getByText('payé')).toBeInTheDocument()
   })
 
   test('"Marquer fait" button calls POST for a simple task', async () => {
@@ -328,7 +332,34 @@ describe('PACSupervisionDashboard — S3Dashboard', () => {
   test('S3 bonus history renders with paid status', async () => {
     render(<PACSupervisionDashboard pacTier="S3" />)
     await waitFor(() => expect(screen.getByText('Historique des bonus')).toBeInTheDocument())
-    expect(screen.getByText('paid')).toBeInTheDocument()
+    expect(screen.getByText('payé')).toBeInTheDocument()
     expect(screen.getByText(/Niveau S2/i)).toBeInTheDocument()
+  })
+})
+
+// ── Other languages ───────────────────────────────────────────────────────────
+describe('PACSupervisionDashboard — translated', () => {
+  afterEach(async () => { await i18n.changeLanguage('fr') })
+
+  test('S1 placeholder in English', async () => {
+    await i18n.changeLanguage('en')
+    render(<PACSupervisionDashboard pacTier="S1" />)
+    expect(screen.getByText('Supervision is available from tier S2.')).toBeInTheDocument()
+  })
+
+  test('S2 labels, task names and statuses in Spanish', async () => {
+    await i18n.changeLanguage('es')
+    api.get.mockImplementation((url) => {
+      if (url.includes('/team')) return Promise.resolve({ data: TEAM })
+      if (url.includes('/tasks')) return Promise.resolve({ data: TASKS })
+      if (url.includes('/bonus')) return Promise.resolve({ data: BONUS })
+      return Promise.resolve({ data: SIM })
+    })
+    render(<PACSupervisionDashboard pacTier="S2" />)
+    await waitFor(() => expect(screen.getByText('S1 activos')).toBeInTheDocument())
+    expect(screen.getByText('Check-in individual S1')).toBeInTheDocument()
+    expect(screen.getByText('activo')).toBeInTheDocument()
+    expect(screen.getByText('pagado')).toBeInTheDocument()
+    expect(screen.getByText('Nivel 3 — $899')).toBeInTheDocument()
   })
 })
