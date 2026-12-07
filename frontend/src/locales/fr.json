@@ -311,7 +311,8 @@
       "earnings": "💰 Revenus",
       "progression": "🎯 Progression",
       "dashboard": "📊 Tableau de bord",
-      "network": "🌳 Mon réseau"
+      "network": "🌳 Mon réseau",
+      "referrals": "Recommandations"
     },
     "missions": {
       "status_title": "Votre statut",
@@ -433,7 +434,8 @@
       "bonus_paid": "Bonus versés à ce jour",
       "bonus_note": "Estimations avant le coefficient des tâches de supervision ; les bonus sont versés le mois suivant après validation.",
       "min_active": "Au moins {{n}} membres directs actifs sont nécessaires pour le bonus.",
-      "pending_requests": "{{n}} demande(s) de supervision en attente de validation."
+      "pending_requests": "{{n}} demande(s) de supervision en attente de validation.",
+      "referral_earned": "Commissions de recommandation ({{n}} missions)"
     },
     "net": {
       "title": "Mon organisation",
@@ -460,6 +462,46 @@
       "my_bonus": "Mon bonus (mois, estimé)",
       "upline_bonus": "Bonus de la tête de réseau (mois, estimé)",
       "missions_short": "{{n}} mission(s) ce mois-ci"
+    },
+    "ref": {
+      "refer_btn": "Proposer à un S3",
+      "dialog_title": "Proposer la mission #{{id}} à un autre S3",
+      "dialog_desc": "Choisissez un agent S3, par exemple basé dans le pays de la visite. S'il accepte, la mission lui est transférée.",
+      "search": "Rechercher un nom ou un lieu",
+      "no_candidates": "Aucun agent S3 disponible pour cette recherche.",
+      "track": "{{n}} missions",
+      "message": "Message (facultatif)",
+      "terms": "Si la mission est réalisée et payée, vous touchez 5 % du frais de mission, payés par B&E. Sans réponse sous 72 h, la proposition expire et la mission reste à vous.",
+      "close": "Fermer",
+      "send": "Envoyer la proposition",
+      "sent_ok": "Proposition envoyée. L'agent a 72 h pour répondre.",
+      "intro": "Recommandations S3 → S3 : une mission acceptée par l'autre S3 vous rapporte {{pct}} % du frais une fois réalisée et payée. Une proposition expire après {{hours}} h.",
+      "received": "Propositions reçues",
+      "sent": "Propositions envoyées",
+      "none": "Aucune pour le moment.",
+      "from": "De {{name}}",
+      "to": "À {{name}}",
+      "fee": "frais ${{fee}}",
+      "hours_left": "{{n}} h restantes",
+      "earned": "Gagné : {{amount}}",
+      "status_pending": "En attente",
+      "status_accepted": "Acceptée",
+      "status_declined": "Refusée",
+      "status_expired": "Expirée",
+      "status_cancelled": "Annulée",
+      "accept": "Accepter",
+      "decline": "Refuser",
+      "cancel": "Retirer",
+      "done_accept": "Mission acceptée : elle est maintenant dans vos missions.",
+      "done_decline": "Proposition refusée.",
+      "done_cancel": "Proposition retirée.",
+      "err_generic": "L'action n'a pas abouti. Réessayez.",
+      "err_self_referral": "Vous ne pouvez pas vous proposer une mission à vous-même.",
+      "err_referral_s3_only": "Réservé aux agents S3 au KYC approuvé.",
+      "err_referee_not_s3": "Cet agent n'est pas un S3 au KYC approuvé.",
+      "err_mission_not_referable": "Seule une mission qui vous est assignée et pas encore réalisée peut être proposée.",
+      "err_referral_pending": "Cette mission a déjà une proposition en attente.",
+      "err_referral_closed": "Cette proposition n'est plus ouverte (expirée, refusée ou retirée)."
     }
   },
   "verify": {
@@ -889,7 +931,13 @@
       "s_completed": "Encaissé",
       "s_pending": "En attente",
       "s_failed": "Échoué",
-      "s_refunded": "Remboursé"
+      "s_refunded": "Remboursé",
+      "referral_commissions": "Commissions de recommandation S3",
+      "referrals": "Recommandations S3 → S3 ({{pct}} % du frais, payés par B&E)",
+      "ref_from_to": "De → à",
+      "ref_mission": "Mission",
+      "ref_status": "Statut",
+      "ref_commission": "Commission"
     },
     "net": {
       "tab": "Réseau global",

@@ -311,7 +311,8 @@
       "earnings": "💰 Earnings",
       "progression": "🎯 Progression",
       "dashboard": "📊 Dashboard",
-      "network": "🌳 My network"
+      "network": "🌳 My network",
+      "referrals": "Referrals"
     },
     "missions": {
       "status_title": "Your Status",
@@ -433,7 +434,8 @@
       "bonus_paid": "Bonuses paid to date",
       "bonus_note": "Estimates before the supervision-task multiplier; bonuses are paid the following month after validation.",
       "min_active": "At least {{n}} active direct members are needed for the bonus.",
-      "pending_requests": "{{n}} supervision request(s) pending approval."
+      "pending_requests": "{{n}} supervision request(s) pending approval.",
+      "referral_earned": "Referral commissions ({{n}} missions)"
     },
     "net": {
       "title": "My organisation",
@@ -460,6 +462,46 @@
       "my_bonus": "My bonus (month, est.)",
       "upline_bonus": "Network head bonus (month, estimated)",
       "missions_short": "{{n}} mission(s) this month"
+    },
+    "ref": {
+      "refer_btn": "Refer to an S3",
+      "dialog_title": "Refer mission #{{id}} to another S3",
+      "dialog_desc": "Pick an S3 agent, for example one based in the country of the visit. If they accept, the mission moves to them.",
+      "search": "Search a name or a location",
+      "no_candidates": "No S3 agent available for this search.",
+      "track": "{{n}} missions",
+      "message": "Message (optional)",
+      "terms": "If the mission is completed and paid, you earn 5 % of the mission fee, paid by B&E. Without an answer within 72 h the proposal expires and the mission stays with you.",
+      "close": "Close",
+      "send": "Send the proposal",
+      "sent_ok": "Proposal sent. The agent has 72 h to answer.",
+      "intro": "S3 → S3 referrals: a mission accepted by the other S3 earns you {{pct}} % of the fee once completed and paid. A proposal expires after {{hours}} h.",
+      "received": "Proposals received",
+      "sent": "Proposals sent",
+      "none": "None yet.",
+      "from": "From {{name}}",
+      "to": "To {{name}}",
+      "fee": "fee ${{fee}}",
+      "hours_left": "{{n}} h left",
+      "earned": "Earned: {{amount}}",
+      "status_pending": "Pending",
+      "status_accepted": "Accepted",
+      "status_declined": "Declined",
+      "status_expired": "Expired",
+      "status_cancelled": "Withdrawn",
+      "accept": "Accept",
+      "decline": "Decline",
+      "cancel": "Withdraw",
+      "done_accept": "Mission accepted: it is now in your missions.",
+      "done_decline": "Proposal declined.",
+      "done_cancel": "Proposal withdrawn.",
+      "err_generic": "The action failed. Please try again.",
+      "err_self_referral": "You cannot refer a mission to yourself.",
+      "err_referral_s3_only": "Only for S3 agents with an approved KYC.",
+      "err_referee_not_s3": "This agent is not an S3 with an approved KYC.",
+      "err_mission_not_referable": "Only a mission assigned to you and not yet completed can be referred.",
+      "err_referral_pending": "This mission already has a pending proposal.",
+      "err_referral_closed": "This proposal is no longer open (expired, declined or withdrawn)."
     }
   },
   "verify": {
@@ -889,7 +931,13 @@
       "s_completed": "Collected",
       "s_pending": "Pending",
       "s_failed": "Failed",
-      "s_refunded": "Refunded"
+      "s_refunded": "Refunded",
+      "referral_commissions": "S3 referral commissions",
+      "referrals": "S3 → S3 referrals ({{pct}} % of the fee, paid by B&E)",
+      "ref_from_to": "From → to",
+      "ref_mission": "Mission",
+      "ref_status": "Status",
+      "ref_commission": "Commission"
     },
     "net": {
       "tab": "Whole network",

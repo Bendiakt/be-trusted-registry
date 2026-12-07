@@ -31,6 +31,7 @@ export default function AdminFinance () {
   const [filter, setFilter] = useState({ product: '', status: '' })
   const [page, setPage] = useState(1)
   const [pay, setPay] = useState(null)
+  const [refs, setRefs] = useState(null)
 
   useEffect(() => {
     Promise.resolve().then(() => api.get('/api/admin/finance'))
@@ -48,6 +49,12 @@ export default function AdminFinance () {
   }, [filter, page])
 
   useEffect(() => { loadPayments() }, [loadPayments])
+
+  useEffect(() => {
+    Promise.resolve().then(() => api.get('/api/admin/mission-referrals'))
+      .then(res => setRefs(res?.data?.referrals ? res.data : null))
+      .catch(() => setRefs(null))
+  }, [])
 
   if (error) return <div style={{ color: '#888' }} data-testid="admin-fin-error">{t('admin.fin.error')}</div>
   if (!f) return <div style={{ color: '#666' }}>{t('pac.dash.loading')}</div>
@@ -87,6 +94,7 @@ export default function AdminFinance () {
         <div style={S.grid}>
           <Counter value={fmtUsd(missions.fees_cents)} label={t('admin.fin.mission_fees')} />
           <Counter value={`−${fmtUsd(missions.commissions_cents)}`} label={t('admin.fin.commissions')} accent="#ff6b6b" />
+          <Counter value={`−${fmtUsd(missions.referral_commissions_cents || 0)}`} label={t('admin.fin.referral_commissions')} accent="#ff6b6b" testId="admin-fin-referral" />
           <Counter value={fmtUsd(missions.net_be_cents)} label={t('admin.fin.net_be')} accent="#2ecc71" testId="admin-fin-net" />
           <Counter value={fmtUsd(missions.net_be_month_cents)} label={t('admin.fin.net_be_month')} />
           <Counter value={missions.awaiting_payment} label={t('admin.fin.awaiting_payment', { amount: fmtUsd(missions.awaiting_fees_cents) })} accent="#f39c12" />
@@ -109,6 +117,39 @@ export default function AdminFinance () {
           <Counter value={fmtUsd(bonuses.paid.cents)} label={t('admin.fin.bonus_paid', { n: bonuses.paid.count })} accent="#2ecc71" />
         </div>
       </div>
+
+      {refs && (
+        <div style={S.section} data-testid="admin-fin-referrals">
+          <h3 style={S.h}>{t('admin.fin.referrals', { pct: Math.round(refs.rate * 100) })}</h3>
+          <div style={S.grid}>
+            {['pending', 'accepted', 'declined', 'expired', 'cancelled'].map(st => (
+              <Counter key={st} value={refs.counts[st]} label={t(`pac.ref.status_${st}`)} accent={st === 'pending' ? '#f39c12' : st === 'accepted' ? '#2ecc71' : undefined} />
+            ))}
+          </div>
+          {refs.referrals.length > 0 && (
+            <div style={{ overflowX: 'auto', marginTop: '1rem' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                <thead><tr style={{ color: '#666', textAlign: 'left' }}>
+                  <th style={{ padding: '0.4rem' }}>#</th><th style={{ padding: '0.4rem' }}>{t('admin.fin.ref_from_to')}</th>
+                  <th style={{ padding: '0.4rem' }}>{t('admin.fin.ref_mission')}</th><th style={{ padding: '0.4rem' }}>{t('admin.fin.ref_status')}</th>
+                  <th style={{ padding: '0.4rem' }}>{t('admin.fin.ref_commission')}</th>
+                </tr></thead>
+                <tbody>
+                  {refs.referrals.slice(0, 50).map(r => (
+                    <tr key={r.id} style={{ borderTop: '1px solid #222', color: '#ccc' }}>
+                      <td style={{ padding: '0.4rem' }}>{r.mission_id}</td>
+                      <td style={{ padding: '0.4rem' }}>{r.referrer} → {r.referee}</td>
+                      <td style={{ padding: '0.4rem' }}>{r.company_name || '—'}{r.location ? ` · ${r.location}` : ''}{r.fee_usd != null ? ` · $${r.fee_usd}` : ''}</td>
+                      <td style={{ padding: '0.4rem' }}>{t(`pac.ref.status_${r.status}`)}</td>
+                      <td style={{ padding: '0.4rem' }}>{r.referral_commission_cents != null ? fmtUsd(r.referral_commission_cents) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <div style={S.section}>
         <h3 style={S.h}>{t('admin.fin.subscriptions')}</h3>

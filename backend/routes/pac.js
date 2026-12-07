@@ -9,6 +9,7 @@ const { auth, requirePacMFA }             = require('../lib/authUtils')
 const { loadProgress }                    = require('../lib/pacProgress')
 const { allowedTiers, canWorkTier }       = require('../lib/pacTiers')
 const { settleMissionCommission }         = require('../lib/missionCommission')
+const referral                           = require('../lib/missionReferral')
 const { mapMissionRow }                   = require('../lib/mappers')
 const { logAudit }                        = require('../lib/audit')
 const { sendMissionAssigned,
@@ -737,5 +738,54 @@ router.get('/earnings', auth, requirePacMFA, pacReadLimiter, async (req, res) =>
     res.status(500).json({ error: 'Failed to load earnings' })
   }
 })
+
+// ── S3 → S3 mission referral (lib/missionReferral.js) ─────────────────────────
+const referralSend = (res) => (out) => res.status(out.status).json(out.body)
+const referralError = (res, event) => (err) => {
+  console.error(JSON.stringify({ event, message: err.message }))
+  res.status(500).json({ error: 'Referral request failed' })
+}
+const pacOnly = (req, res, next) => (req.user.role === 'pac' ? next() : res.status(403).json({ error: 'Forbidden' }))
+
+// S3 agents the viewer can propose a mission to (no e-mail: other organisations)
+router.get('/referrals/candidates', auth, requirePacMFA, pacReadLimiter, pacOnly, (req, res) => {
+  referral.listCandidates(req.user.id, { q: req.query.q || null })
+    .then(candidates => res.json({ candidates }))
+    .catch(referralError(res, 'pac.referral.candidates.error'))
+})
+
+// Proposals I sent and received
+router.get('/referrals', auth, requirePacMFA, pacReadLimiter, pacOnly, (req, res) => {
+  referral.listForUser(req.user.id).then(d => res.json(d)).catch(referralError(res, 'pac.referral.list.error'))
+})
+
+// Propose one of my missions to another S3
+router.post('/missions/:id/refer', auth, requirePacMFA, pacWriteLimiter, pacOnly, (req, res) => {
+  const missionId = parseInt(req.params.id, 10)
+  const refereeId = parseInt(req.body?.referee_user_id, 10)
+  referral.propose({ referrerId: req.user.id, missionId, refereeId, message: req.body?.message })
+    .then(out => {
+      if (out.status === 201) logAudit(req.user.id, 'mission_referral_proposed', 'mission_referrals', req.ip, { missionId, refereeId })
+      referralSend(res)(out)
+    })
+    .catch(referralError(res, 'pac.referral.propose.error'))
+})
+
+for (const [action, fn] of [
+  ['accept',  (id, uid) => referral.respond({ referralId: id, refereeId: uid, accept: true })],
+  ['decline', (id, uid) => referral.respond({ referralId: id, refereeId: uid, accept: false })],
+  ['cancel',  (id, uid) => referral.cancel({ referralId: id, referrerId: uid })],
+]) {
+  router.post(`/referrals/:id/${action}`, auth, requirePacMFA, pacWriteLimiter, pacOnly, (req, res) => {
+    const referralId = parseInt(req.params.id, 10)
+    if (Number.isNaN(referralId)) return res.status(400).json({ error: 'Invalid referral id' })
+    fn(referralId, req.user.id)
+      .then(out => {
+        if (out.status === 200) logAudit(req.user.id, `mission_referral_${action}`, 'mission_referrals', req.ip, { referralId })
+        referralSend(res)(out)
+      })
+      .catch(referralError(res, `pac.referral.${action}.error`))
+  })
+}
 
 module.exports = router

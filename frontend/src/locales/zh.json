@@ -311,7 +311,8 @@
       "earnings": "💰 收益",
       "progression": "🎯 进度",
       "dashboard": "📊 仪表盘",
-      "network": "🌳 我的网络"
+      "network": "🌳 我的网络",
+      "referrals": "推荐"
     },
     "missions": {
       "status_title": "我的状态",
@@ -433,7 +434,8 @@
       "bonus_paid": "累计已发奖金",
       "bonus_note": "以上为监督任务系数之前的估算；奖金在审核后于次月发放。",
       "min_active": "获得奖金至少需要 {{n}} 名活跃直属成员。",
-      "pending_requests": "{{n}} 个监督申请待审批。"
+      "pending_requests": "{{n}} 个监督申请待审批。",
+      "referral_earned": "推荐佣金（{{n}} 个任务）"
     },
     "net": {
       "title": "我的组织",
@@ -460,6 +462,46 @@
       "my_bonus": "我的奖金（本月，预估）",
       "upline_bonus": "网络负责人奖金（本月，预估）",
       "missions_short": "本月 {{n}} 个任务"
+    },
+    "ref": {
+      "refer_btn": "推荐给 S3",
+      "dialog_title": "将任务 #{{id}} 推荐给另一位 S3",
+      "dialog_desc": "选择一位 S3 代理，例如常驻访问所在国家的代理。对方接受后，任务将转给他。",
+      "search": "搜索姓名或地点",
+      "no_candidates": "没有符合搜索条件的 S3 代理。",
+      "track": "{{n}} 个任务",
+      "message": "留言（可选）",
+      "terms": "任务完成并付款后，您将获得任务费用的 5%，由 B&E 支付。72 小时内无回复则提议失效，任务仍归您。",
+      "close": "关闭",
+      "send": "发送推荐",
+      "sent_ok": "推荐已发送。对方有 72 小时答复。",
+      "intro": "S3 → S3 推荐：对方 S3 接受的任务在完成并付款后，您可获得费用的 {{pct}}%。提议 {{hours}} 小时后失效。",
+      "received": "收到的推荐",
+      "sent": "发出的推荐",
+      "none": "暂无。",
+      "from": "来自 {{name}}",
+      "to": "发给 {{name}}",
+      "fee": "费用 ${{fee}}",
+      "hours_left": "剩余 {{n}} 小时",
+      "earned": "已获得：{{amount}}",
+      "status_pending": "待回复",
+      "status_accepted": "已接受",
+      "status_declined": "已拒绝",
+      "status_expired": "已过期",
+      "status_cancelled": "已撤回",
+      "accept": "接受",
+      "decline": "拒绝",
+      "cancel": "撤回",
+      "done_accept": "任务已接受，现已在您的任务列表中。",
+      "done_decline": "已拒绝推荐。",
+      "done_cancel": "已撤回推荐。",
+      "err_generic": "操作失败，请重试。",
+      "err_self_referral": "不能把任务推荐给自己。",
+      "err_referral_s3_only": "仅限 KYC 已批准的 S3 代理。",
+      "err_referee_not_s3": "该代理不是 KYC 已批准的 S3。",
+      "err_mission_not_referable": "只有分配给您且尚未完成的任务才能推荐。",
+      "err_referral_pending": "该任务已有待回复的推荐。",
+      "err_referral_closed": "该推荐已关闭（已过期、已拒绝或已撤回）。"
     }
   },
   "verify": {
@@ -889,7 +931,13 @@
       "s_completed": "已收",
       "s_pending": "待处理",
       "s_failed": "失败",
-      "s_refunded": "已退款"
+      "s_refunded": "已退款",
+      "referral_commissions": "S3 推荐佣金",
+      "referrals": "S3 → S3 推荐（费用的 {{pct}}%，由 B&E 支付）",
+      "ref_from_to": "推荐人 → 接收人",
+      "ref_mission": "任务",
+      "ref_status": "状态",
+      "ref_commission": "佣金"
     },
     "net": {
       "tab": "全网",

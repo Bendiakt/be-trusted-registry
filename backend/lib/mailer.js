@@ -1430,4 +1430,39 @@ const sendDisputeResolved = async ({ email, name, companyName, missionId, disput
   }
 }
 
-module.exports = { sendPaymentConfirmation, sendWelcome, sendPasswordReset, sendMissionAssigned, sendMissionCompleted, sendCertGranted, sendEmailVerification, sendRenewalReminder, sendCertExpired, sendOnboardingD1, sendOnboardingD3, sendSupervisionTaskReminder, sendPacMembershipConfirmation, sendPacKycDecision, sendFounderWelcome, sendS2Eligible, sendS2Promoted, sendS3Eligible, sendS3Promoted, sendLicenseRenewalReminder, sendLicenseSuspended, sendLicenseReinstated, sendMissionFeeReceipt, sendMissionCommissionEarned, sendDisputeSubmitted, sendDisputeResolved }
+/**
+ * S3 → S3 mission referral events (lib/missionReferral.js): proposal received,
+ * accepted, declined, expired, referral commission earned. Plain text lines,
+ * HTML-escaped (names and the proposer's message come from users).
+ */
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const sendPacReferralNotice = async ({ email, name, subject, lines = [] }) => {
+  if (!email) return
+  if (!process.env.RESEND_API_KEY) {
+    console.log(JSON.stringify({ event: 'pac_referral.email.queued', mode: 'log_only', subject }))
+    return
+  }
+  try {
+    await sendViaResend({
+      from: FROM_ADDRESS,
+      to:   email,
+      subject,
+      html: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"></head>
+<body style="font-family:system-ui,sans-serif;background:#0a0a0a;color:#f5f5f5;padding:40px 16px;margin:0">
+  <table style="max-width:560px;margin:0 auto;background:#111;border:1px solid #2a2a2a;border-radius:8px;overflow:hidden">
+    <tr><td style="background:#b8972a;padding:20px 32px"><p style="margin:0;font-size:1rem;font-weight:700;color:#000">MyDD — ${escHtml(subject)}</p></td></tr>
+    <tr><td style="padding:32px">
+      <p style="color:#ccc;line-height:1.7;margin:0 0 16px">Hello <strong style="color:#fff">${escHtml(name || 'Partner')}</strong>,</p>
+      ${lines.map(l => `<p style="color:#ccc;line-height:1.7;margin:0 0 12px">${escHtml(l)}</p>`).join('')}
+      <a href="https://mydd.work/pac" style="display:inline-block;margin-top:8px;background:linear-gradient(135deg,#C9A84C,#9A7B2E);color:#111;padding:0.75rem 1.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem">Open the PAC Portal →</a>
+    </td></tr>
+    <tr><td style="padding:16px 32px;background:#0d0d0d;font-size:0.75rem;color:#555;text-align:center">B&amp;E Consult FZCO &bull; Dubai, UAE &bull; <a href="https://mydd.work" style="color:#555">mydd.work</a></td></tr>
+  </table>
+</body></html>`,
+    })
+  } catch (err) {
+    console.error('[mailer] sendPacReferralNotice failed:', err.message)
+  }
+}
+
+module.exports = { sendPaymentConfirmation, sendWelcome, sendPasswordReset, sendMissionAssigned, sendMissionCompleted, sendCertGranted, sendEmailVerification, sendRenewalReminder, sendCertExpired, sendOnboardingD1, sendOnboardingD3, sendSupervisionTaskReminder, sendPacMembershipConfirmation, sendPacKycDecision, sendFounderWelcome, sendS2Eligible, sendS2Promoted, sendS3Eligible, sendS3Promoted, sendLicenseRenewalReminder, sendLicenseSuspended, sendLicenseReinstated, sendMissionFeeReceipt, sendMissionCommissionEarned, sendDisputeSubmitted, sendDisputeResolved, sendPacReferralNotice }

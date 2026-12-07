@@ -63,6 +63,13 @@ const PAC_TIERS = Object.freeze({
 /** Supervision bonus rates on net B&E revenue: L1 = direct supervisees, L2 = S3 over its S1s. */
 const BONUS_RATE = Object.freeze({ L1: 0.05, L2: 0.02 })
 
+/**
+ * S3 → S3 mission referral (lib/missionReferral.js): who may refer and be referred,
+ * the referrer's commission on the mission fee (paid by B&E, on top of the executing
+ * agent's commission) and how long a proposal stays open.
+ */
+const REFERRAL = Object.freeze({ tier: 'S3', rate: 0.05, expiry_hours: 72 })
+
 /** 'S2', 's2', ' s2 ' → 'S2'; anything else → null. */
 const normalizeTier = (tier) => {
   const code = typeof tier === 'string' ? tier.trim().toUpperCase() : ''
@@ -99,4 +106,4 @@ const tierForLevel = (level) => {
   return Number.isInteger(n) && n >= 1 && n <= 3 ? `S${n}` : 'S1'
 }
 
-module.exports = { PAC_TIERS, BONUS_RATE, TIER_ORDER, normalizeTier, tierConfig, tierBelow, allowedTiers, canWorkTier, tierForLevel }
+module.exports = { PAC_TIERS, BONUS_RATE, REFERRAL, TIER_ORDER, normalizeTier, tierConfig, tierBelow, allowedTiers, canWorkTier, tierForLevel }

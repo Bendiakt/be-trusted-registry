@@ -11,9 +11,12 @@
  * payment by hand). It is idempotent: the UPDATE only matches a mission that is
  * completed, paid, assigned and not yet settled, so a second call does nothing and
  * the agent is told "commission earned" exactly once.
+ *
+ * A referred mission (missions.referred_by, lib/missionReferral.js) also gets its
+ * referral commission (REFERRAL.rate of the fee, paid by B&E) in the same UPDATE.
  */
 const { query: defaultQuery } = require('../db')
-const { PAC_TIERS }           = require('./pacTiers')
+const { PAC_TIERS, REFERRAL } = require('./pacTiers')
 
 /** SQL rate of the agent's tier (pp = pac_profiles), from PAC_TIERS. */
 const TIER_RATE_SQL = `CASE UPPER(pp.pac_tier) ${
@@ -24,6 +27,9 @@ const SETTLE_SQL = `
   UPDATE missions m
      SET commission_rate         = ${TIER_RATE_SQL},
          commission_amount_cents = ROUND(m.fee_usd * 100 * ${TIER_RATE_SQL})::INTEGER,
+         -- S3 referral (lib/missionReferral.js): paid by B&E on top of the agent commission
+         referral_commission_cents = CASE WHEN m.referred_by IS NOT NULL
+                                          THEN ROUND(m.fee_usd * 100 * ${REFERRAL.rate})::INTEGER END,
          commission_settled_at   = NOW(),
          updated_at              = NOW()
     FROM pac_profiles pp
@@ -33,7 +39,8 @@ const SETTLE_SQL = `
      AND m.payment_confirmed_at IS NOT NULL
      AND m.commission_settled_at IS NULL
      AND m.fee_usd IS NOT NULL
-  RETURNING m.id, m.fee_usd, m.assigned_to, m.company_name, m.commission_rate, m.commission_amount_cents`
+  RETURNING m.id, m.fee_usd, m.assigned_to, m.company_name, m.commission_rate, m.commission_amount_cents,
+            m.referred_by, m.referral_commission_cents`
 
 /**
  * Settle the commission of one mission if (and only if) it is now due.
@@ -67,6 +74,24 @@ async function settleMissionCommission (missionId, { query = defaultQuery, notif
         email: u[0].email, name: u[0].name, companyName: m.company_name || null, commissionUsd, missionId: m.id,
       }))
       .catch(() => {})
+
+    if (m.referred_by && m.referral_commission_cents) {
+      const referralUsd = (m.referral_commission_cents / 100).toFixed(2)
+      createNotification(m.referred_by, {
+        type:  'referral_commission_earned',
+        title: `Referral commission earned — Mission #${m.id}`,
+        body:  `$${referralUsd} credited (${Math.round(REFERRAL.rate * 100)} % of the $${m.fee_usd} fee): the mission you referred is completed and paid.`,
+        link:  '/pac',
+      }).catch?.(() => {})
+      query('SELECT email, name FROM users WHERE id = $1 LIMIT 1', [m.referred_by])
+        .then(({ rows: u }) => u[0] && require('./mailer').sendPacReferralNotice({
+          email: u[0].email, name: u[0].name,
+          subject: `Referral commission earned — Mission #${m.id}`,
+          lines: [`The mission you referred (#${m.id}) is completed and paid.`,
+                  `Your referral commission: $${referralUsd} (${Math.round(REFERRAL.rate * 100)} % of the $${m.fee_usd} fee), paid by B&E.`],
+        }))
+        .catch(() => {})
+    }
   }
   return m
 }

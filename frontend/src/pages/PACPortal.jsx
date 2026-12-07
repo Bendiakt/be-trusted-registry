@@ -8,6 +8,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 import PACSupervisionDashboard from '../components/PACSupervisionDashboard'
 import PACDashboardCounters from '../components/PACDashboardCounters'
 import PACNetworkTree from '../components/PACNetworkTree'
+import PACReferrals, { ReferMissionDialog } from '../components/PACReferrals'
 
 const mfaRequired = (e) => e?.response?.data?.code === 'MFA_REQUIRED'
 
@@ -33,6 +34,7 @@ export default function PACPortal() {
   const [upgradeBanner, setUpgradeBanner] = useState(null) // retour Stripe
   const [progress, setProgress]           = useState(null) // GET /api/pac/progress
   const [earnings, setEarnings]           = useState(null) // GET /api/pac/earnings
+  const [referMission, setReferMission]   = useState(null) // mission id being proposed to another S3
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -178,6 +180,7 @@ export default function PACPortal() {
     navigate('/login')
   }
 
+  const isS3 = String(pacTier).toUpperCase() === 'S3'
   const TABS = [
     { id: 'dashboard',   label: t('pac.tabs.dashboard') },
     { id: 'missions',    label: t('pac.tabs.missions') },
@@ -190,6 +193,7 @@ export default function PACPortal() {
       ? [{ id: 'progression', label: t('pac.tabs.progression') }]
       : []),
     { id: 'network',     label: t('pac.tabs.network') },
+    ...(isS3 ? [{ id: 'referrals', label: t('pac.tabs.referrals') }] : []),
   ]
 
   const inp = { width: '100%', padding: '0.7rem 1rem', background: '#1f1f1f', border: '1px solid #2e2e2e', borderRadius: '8px', color: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none' }
@@ -253,6 +257,13 @@ export default function PACPortal() {
 
         {tab === 'network' && <PACNetworkTree />}
 
+        {tab === 'referrals' && isS3 && <PACReferrals onMissionsChanged={loadPortalData} />}
+
+        {referMission && (
+          <ReferMissionDialog missionId={referMission} onClose={() => setReferMission(null)}
+            onDone={() => { setReferMission(null); setMsg({ text: t('pac.ref.sent_ok'), type: 'success' }) }} />
+        )}
+
         {tab === 'missions' && (
           <div>
             {/* Stats summary */}
@@ -300,6 +311,12 @@ export default function PACPortal() {
                           {m.status === 'available' && (
                             <button onClick={() => acceptMission(m.id)} style={{ background: 'linear-gradient(135deg,#C9A84C,#9A7B2E)', color: '#111', padding: '0.6rem 1.25rem', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
                               {t('pac.missions.accept')}
+                            </button>
+                          )}
+
+                          {m.status === 'assigned' && isS3 && (
+                            <button type="button" data-testid={`refer-${m.id}`} onClick={() => setReferMission(m.id)} style={{ background: 'transparent', color: '#C9A84C', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #C9A84C44', cursor: 'pointer', fontWeight: '600', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                              {t('pac.ref.refer_btn')}
                             </button>
                           )}
 
