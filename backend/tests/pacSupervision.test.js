@@ -293,16 +293,15 @@ describe('Completion percentage', () => {
 })
 
 describe('Simulator calculations', () => {
-  test('S2 defaults: 10 agents × 4 missions × $499 avg', () => {
-    const r = simulate({ supervisees: 10, missions_month: 4, avg_fee_usd: 499, supervisee_tier: 'S1', tier: 'S2' })
+  // Real route with the fee grid: tests/missionFees.test.js
+  test('S2 defaults: 10 agents × 4 missions × $299 (grid level 1)', () => {
+    const r = simulate({ supervisees: 10, missions_month: 4, avg_fee_usd: 299, supervisee_tier: 'S1', tier: 'S2' })
     assert.equal(r.n, 10)
     assert.equal(r.totalMiss, 40)
-    assert.equal(r.gross, 19960)
-    // commissions = round(19960 × 0.10) = 1996
-    assert.equal(r.commissions, 1996)
-    assert.equal(r.netBE, 19960 - 1996)
-    // bonus = round(17964 × 0.05) = 898
-    assert.equal(r.bonus, Math.round(17964 * 0.05))
+    assert.equal(r.gross, 11960)
+    assert.equal(r.commissions, 1196)
+    assert.equal(r.netBE, 11960 - 1196)
+    assert.equal(r.bonus, Math.round(10764 * 0.05))
   })
 
   test('S3 caps supervisees at 5', () => {

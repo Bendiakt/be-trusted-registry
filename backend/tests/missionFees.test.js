@@ -17,6 +17,9 @@ const fakeQuery = async (q, params = []) => {
   const sql = typeof q === 'string' ? q : q?.text || ''
   if (sql.includes('token_blacklist')) return { rows: [] }
   if (sql.includes('totp_enabled')) return { rows: [{ totp_enabled: true }] }
+  if (sql.includes('SELECT * FROM pac_profiles WHERE user_id')) {
+    return { rows: [{ id: 50, user_id: params[0], pac_tier: params[0] === 7 ? 'S3' : 'S2', totp_enabled: true }] }
+  }
   if (sql.includes('INSERT INTO missions')) {
     inserted = { sql, params }
     return { rows: [{ id: 9, fee_usd: params[6], level: params[7] }] }
@@ -106,5 +109,46 @@ describe('no 500 USD default left', () => {
     }
     assert.doesNotMatch(read('routes/payments.js'), /'available', 500/)
     assert.match(read('routes/payments.js'), /MISSION_FEES_USD\[3\]/)
+  })
+})
+
+describe('GET /api/pac/supervision/simulator — values from the grid only', () => {
+  let server, base
+  before(async () => {
+    const app = express()
+    app.use(express.json())
+    app.use('/api/pac', require('../routes/pacSupervision'))
+    server = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)) })
+    base = `http://127.0.0.1:${server.address().port}`
+  })
+  after(async () => { await new Promise((r) => server.close(r)) })
+
+  const sim = async (qs = '', id = 6) => (await fetch(`${base}/api/pac/supervision/simulator${qs}`, {
+    headers: { Authorization: `Bearer ${jwt.sign({ id, role: 'pac' }, process.env.JWT_SECRET)}` },
+  })).json()
+
+  test('S2 default: level 1 ($299), 10 S1 × 4 missions, S1 commission 10 %', async () => {
+    const d = await sim()
+    assert.equal(d.inputs.mission_level, 1)
+    assert.equal(d.inputs.avg_fee_usd, 299)
+    assert.equal(d.monthly.total_missions, 40)
+    assert.equal(d.monthly.gross_revenue_usd, 40 * 299)
+    assert.equal(d.monthly.commissions_usd, Math.round(40 * 299 * 0.10))
+    assert.equal(d.monthly.estimated_bonus_usd, Math.round((40 * 299 - Math.round(40 * 299 * 0.10)) * 0.05))
+    assert.deepEqual(d.fee_grid, { 1: 299, 2: 499, 3: 899 })
+    assert.match(d.note, /not a promise of income/)
+  })
+  for (const [level, fee] of [[2, 499], [3, 899]]) {
+    test(`mission_level=${level} → $${fee}`, async () => {
+      assert.equal((await sim(`?mission_level=${level}`)).inputs.avg_fee_usd, fee)
+    })
+  }
+  test('a free-form avg_fee_usd is ignored', async () => {
+    assert.equal((await sim('?avg_fee_usd=5000')).inputs.avg_fee_usd, 299)
+  })
+  test('S3: supervises S2 (15 % commission), capped at 5', async () => {
+    const d = await sim('?supervisees=9', 7)
+    assert.equal(d.inputs.supervisees, 5)
+    assert.equal(d.inputs.supervisee_commission_rate, 0.15)
   })
 })
