@@ -22,7 +22,7 @@ const express   = require('express')
 const rateLimit = require('express-rate-limit')
 const { query } = require('../db')
 const { auth, requireAdmin } = require('../lib/auth')
-const { PAC_TIERS, BONUS_RATE } = require('../lib/pacTiers')
+const { PAC_TIERS, BONUS_RATE, REFERRAL } = require('../lib/pacTiers')
 const { MISSION_FEES_USD } = require('../lib/missionFees')
 const { loadProgress } = require('../lib/pacProgress')
 const { loadNetwork } = require('../lib/pacNetwork')
@@ -70,7 +70,10 @@ router.get('/finance', auth, requireAdmin, limiter, async (req, res) => {
           COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) * 100         AS fees_cents,
           COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) AS commissions_cents,
           COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND GREATEST(payment_confirmed_at, completed_at) >= ${MONTH}), 0) * 100          AS fees_month_cents,
-          COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND GREATEST(payment_confirmed_at, completed_at) >= ${MONTH}), 0) AS commissions_month_cents
+          COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND GREATEST(payment_confirmed_at, completed_at) >= ${MONTH}), 0) AS commissions_month_cents,
+          -- S3 referral commissions, paid by B&E (lib/missionReferral.js)
+          COALESCE(SUM(referral_commission_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) AS referral_cents,
+          COALESCE(SUM(referral_commission_cents) FILTER (WHERE status = 'completed' AND GREATEST(payment_confirmed_at, completed_at) >= ${MONTH}), 0) AS referral_month_cents
         FROM missions`),
       query(`
         SELECT level, COUNT(*) AS count, COALESCE(SUM(fee_usd), 0) * 100 AS fees_cents
@@ -122,10 +125,12 @@ router.get('/finance', auth, requireAdmin, limiter, async (req, res) => {
         paid: n(m.paid),
         fees_cents: n(m.fees_cents),
         commissions_cents: n(m.commissions_cents),
-        net_be_cents: n(m.fees_cents) - n(m.commissions_cents),
+        referral_commissions_cents: n(m.referral_cents),
+        net_be_cents: n(m.fees_cents) - n(m.commissions_cents) - n(m.referral_cents),
         fees_month_cents: n(m.fees_month_cents),
         commissions_month_cents: n(m.commissions_month_cents),
-        net_be_month_cents: n(m.fees_month_cents) - n(m.commissions_month_cents),
+        referral_commissions_month_cents: n(m.referral_month_cents),
+        net_be_month_cents: n(m.fees_month_cents) - n(m.commissions_month_cents) - n(m.referral_month_cents),
         by_level: missionLevels.rows.map(r => ({ level: r.level, count: n(r.count), fees_cents: n(r.fees_cents) })),
         fee_grid_usd: MISSION_FEES_USD,
       },
@@ -260,6 +265,43 @@ router.get('/pac/:id/overview', auth, requireAdmin, limiter, async (req, res) =>
   } catch (err) {
     console.error(JSON.stringify({ event: 'admin.pac_overview.error', message: err.message }))
     res.status(500).json({ error: 'Failed to load agent overview' })
+  }
+})
+
+// ── GET /api/admin/mission-referrals?status= — S3 → S3 referrals (lib/missionReferral.js)
+const REFERRAL_STATUSES = ['pending', 'accepted', 'declined', 'expired', 'cancelled']
+router.get('/mission-referrals', auth, requireAdmin, limiter, async (req, res) => {
+  try {
+    const status = REFERRAL_STATUSES.includes(req.query.status) ? req.query.status : null
+    const [list, counts] = await Promise.all([
+      query(`
+        SELECT r.id, r.mission_id, r.status, r.created_at, r.expires_at, r.responded_at,
+               fp.full_name AS referrer_name, tp.full_name AS referee_name,
+               m.company_name, m.location, m.fee_usd, m.status AS mission_status,
+               m.referral_commission_cents
+          FROM mission_referrals r
+          JOIN missions m ON m.id = r.mission_id
+          LEFT JOIN pac_profiles fp ON fp.user_id = r.referrer_user_id
+          LEFT JOIN pac_profiles tp ON tp.user_id = r.referee_user_id
+         WHERE ($1::text IS NULL OR r.status = $1)
+         ORDER BY r.created_at DESC LIMIT 200`, [status]),
+      query(`SELECT status, COUNT(*)::int AS n FROM mission_referrals GROUP BY status`),
+    ])
+    res.json({
+      rate: REFERRAL.rate, expiry_hours: REFERRAL.expiry_hours,
+      counts: Object.fromEntries(REFERRAL_STATUSES.map(s => [s, counts.rows.find(r => r.status === s)?.n || 0])),
+      referrals: list.rows.map(r => ({
+        id: r.id, mission_id: r.mission_id, status: r.status,
+        created_at: r.created_at, expires_at: r.expires_at, responded_at: r.responded_at,
+        referrer: r.referrer_name || '—', referee: r.referee_name || '—',
+        company_name: r.company_name || null, location: r.location || null,
+        fee_usd: r.fee_usd ?? null, mission_status: r.mission_status,
+        referral_commission_cents: r.referral_commission_cents ?? null,
+      })),
+    })
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'admin.mission_referrals.error', message: err.message }))
+    res.status(500).json({ error: 'Failed to load referrals' })
   }
 })
 

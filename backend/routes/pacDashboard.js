@@ -113,6 +113,17 @@ async function buildDashboard (userId) {
     }
   }
 
+  // S3 referral commissions earned on missions this agent referred (lib/missionReferral.js)
+  const referral = tier === 'S3'
+    ? (await query(`
+        SELECT
+          COALESCE(SUM(referral_commission_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) AS total,
+          COALESCE(SUM(referral_commission_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL
+                       AND date_trunc('month', GREATEST(payment_confirmed_at, completed_at)) = date_trunc('month', NOW())), 0) AS month,
+          COUNT(*)::int AS referred
+          FROM missions WHERE referred_by = $1`, [userId])).rows[0]
+    : null
+
   const uplineChain = uplineRes.rows.map(r => ({ name: r.full_name || '—', tier: r.pac_tier, email: r.email || null }))
 
   return {
@@ -139,6 +150,8 @@ async function buildDashboard (userId) {
       pending_cents: Number(m.pending),
       ca_total_cents: Number(m.ca_total),
       avg_per_mission_cents: Number(m.completed_total) > 0 ? Math.round(Number(m.earned_total) / Number(m.completed_total)) : 0,
+      // S3 only: commissions on missions referred to another S3 (null for S1 / S2)
+      referral: referral ? { total_cents: Number(referral.total), month_cents: Number(referral.month), referred_missions: Number(referral.referred) } : null,
     },
     quality: {
       admin_score: progress.adminAvg,

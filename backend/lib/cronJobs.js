@@ -478,6 +478,14 @@ const startCronJobs = () => {
   setTimeout(runAchievementCheck,   20 * 60 * 1000)
   setInterval(runAchievementCheck, 24 * 60 * 60 * 1000)
 
+  // S3 mission referrals — close proposals past 72 h (or whose mission moved on);
+  // delayed 3 min from boot, then every 15 min. Accept also refuses expired ones.
+  const { expireReferrals } = require('./missionReferral')
+  const runReferralExpiry = () => expireReferrals().catch(e =>
+    console.error(JSON.stringify({ event: 'mission_referral.expiry_error', err: e.message })))
+  setTimeout(runReferralExpiry,   3 * 60 * 1000)
+  setInterval(runReferralExpiry, 15 * 60 * 1000)
+
   // PAC license renewal reminders — delayed 22 min from boot, then every 24 h
   setTimeout(runPacRenewalReminders,   22 * 60 * 1000)
   setInterval(runPacRenewalReminders, 24 * 60 * 60 * 1000)

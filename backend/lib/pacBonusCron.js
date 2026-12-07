@@ -79,7 +79,8 @@ async function getNetBERevenue (supervisedPacIds, year, month) {
     SELECT
       COUNT(*)                                    AS mission_count,
       COALESCE(SUM(m.fee_usd), 0) * 100          AS gross_cents,
-      COALESCE(SUM(m.commission_amount_cents), 0) AS commissions_cents
+      -- agent commissions + S3 referral commissions: both are paid by B&E
+      COALESCE(SUM(m.commission_amount_cents + COALESCE(m.referral_commission_cents, 0)), 0) AS commissions_cents
     FROM missions m
     JOIN pac_profiles pp ON pp.user_id = m.assigned_to
     WHERE pp.id IN (${placeholders})

@@ -107,6 +107,10 @@ export default function PACDashboardCounters ({ data = null } = {}) {
         <div style={S.grid}>
           <Counter value={fmtUsd(earnings.total_cents)} label={t('pac.dash.earned_total')} accent="#2ecc71" testId="pac-dash-earned" />
           <Counter value={fmtUsd(earnings.month_cents)} label={t('pac.dash.earned_month')} />
+          {earnings.referral && (
+            <Counter value={fmtUsd(earnings.referral.total_cents)} label={t('pac.dash.referral_earned', { n: earnings.referral.referred_missions })}
+              accent="#C9A84C" testId="pac-dash-referral" />
+          )}
           <Counter value={fmtUsd(earnings.last_month_cents)} label={t('pac.dash.earned_last_month')} />
           <Counter value={fmtUsd(earnings.pending_cents)} label={t('pac.dash.pending')} accent="#f39c12" />
           <Counter value={fmtUsd(earnings.ca_total_cents)} label={t('pac.dash.ca_total')} />
