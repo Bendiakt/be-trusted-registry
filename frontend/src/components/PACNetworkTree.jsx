@@ -43,6 +43,9 @@ function MemberNode ({ node, t, asAdmin = false }) {
           <Badge tier={node.tier} />
           <strong style={{ color: '#fff', fontSize: '0.9rem' }}>{node.name}</strong>
           {node.location && <span style={{ color: '#666', fontSize: '0.75rem' }}>📍 {node.location}</span>}
+          {node.email && (
+            <a href={`mailto:${node.email}`} data-testid="pac-net-email" style={{ color: '#C9A84C', fontSize: '0.75rem', textDecoration: 'none' }}>✉ {node.email}</a>
+          )}
           <span style={{ color: '#555', fontSize: '0.7rem' }}>{t(node.depth === 1 ? 'pac.net.level_1' : 'pac.net.level_2')}</span>
           {hasChildren && (
             <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}

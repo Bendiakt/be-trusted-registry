@@ -130,13 +130,15 @@ router.get('/supervision/team', auth, requirePacMFA, pacLimiter, async (req, res
         pp.full_name,
         pp.location,
         pp.supervision_score,
-        u.email,
+        -- Email shared inside the organisation only: hidden for pending, suspended
+        -- or terminated links (the agent is not, or no longer, in the organisation).
+        CASE WHEN ps.status = 'active' THEN u.email END AS email,
         -- Missions this month
-        COUNT(m.id) FILTER (WHERE date_trunc('month', m.completed_at) = date_trunc('month', NOW())
+        COUNT(m.id) FILTER (WHERE date_trunc('month', GREATEST(m.payment_confirmed_at, m.completed_at)) = date_trunc('month', NOW())
           AND m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL)  AS missions_completed_month,
         -- Gross revenue this month (for bonus preview)
         COALESCE(SUM(m.fee_usd) FILTER (
-          WHERE date_trunc('month', m.completed_at) = date_trunc('month', NOW())
+          WHERE date_trunc('month', GREATEST(m.payment_confirmed_at, m.completed_at)) = date_trunc('month', NOW())
           AND m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL
         ), 0) * 100             AS gross_revenue_cents_month,
         -- Total missions ever
@@ -188,7 +190,7 @@ router.get('/supervision/org', auth, requirePacMFA, pacLimiter, async (req, res)
 
     // Get direct S2s
     const s2s = await query(`
-      SELECT pp.id, pp.full_name, pp.location, pp.supervision_score, u.email,
+      SELECT pp.id, pp.full_name, pp.location, pp.supervision_score, CASE WHEN ps.status = 'active' THEN u.email END AS email,
              ps.status AS supervision_status, ps.approved_at
       FROM pac_supervision ps
       JOIN pac_profiles pp ON pp.id = ps.supervised_id
@@ -198,9 +200,11 @@ router.get('/supervision/org', auth, requirePacMFA, pacLimiter, async (req, res)
     `, [pac.id])
 
     // For each S2, get their S1s
+    // The S1s of an S2 belong to this organisation only while that S2 link is active.
     const orgTree = await Promise.all(s2s.rows.map(async s2 => {
+      if (s2.supervision_status !== 'active') return { ...s2, s1s: [] }
       const s1s = await query(`
-        SELECT pp.id, pp.full_name, pp.location, pp.supervision_score, u.email,
+        SELECT pp.id, pp.full_name, pp.location, pp.supervision_score, CASE WHEN ps.status = 'active' THEN u.email END AS email,
                ps.status AS supervision_status,
                COUNT(m.id) FILTER (WHERE m.status='completed' AND m.payment_confirmed_at IS NOT NULL) AS missions_total
         FROM pac_supervision ps
@@ -223,8 +227,8 @@ router.get('/supervision/org', auth, requirePacMFA, pacLimiter, async (req, res)
       FROM missions m
       JOIN pac_profiles pp ON pp.user_id = m.assigned_to
       JOIN pac_supervision ps ON ps.supervised_id = pp.id
-      WHERE ps.supervisor_id = $1
-        AND date_trunc('month', m.completed_at) = date_trunc('month', NOW())
+      WHERE ps.supervisor_id = $1 AND ps.status = 'active'
+        AND date_trunc('month', GREATEST(m.payment_confirmed_at, m.completed_at)) = date_trunc('month', NOW())
         AND m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL
     `, [pac.id])
 

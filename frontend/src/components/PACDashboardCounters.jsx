@@ -67,10 +67,27 @@ export default function PACDashboardCounters ({ data = null } = {}) {
           <Counter value={profile.tier_name} label={t('pac.dash.tier_commission', { pct: profile.commission_pct })} accent={tierColor} testId="pac-dash-tier" />
           <Counter value={`#${position.rank}`} label={t('pac.dash.rank', { of: position.of, tier: position.tier })} testId="pac-dash-rank" />
           <Counter value={profile.upline ? profile.upline.name : '—'} label={profile.upline ? t('pac.dash.upline', { tier: profile.upline.tier }) : t('pac.dash.no_upline')} />
+          {(profile.upline_chain || []).slice(1).map(u => (
+            <Counter key={`up-${u.tier}`} value={u.name} label={t('pac.dash.org_head', { tier: u.tier })} />
+          ))}
           <Counter value={t(`pac.dash.kyc_${profile.kyc_status}`, { defaultValue: profile.kyc_status })} label={t('pac.dash.kyc')}
             accent={profile.kyc_status === 'approved' ? '#2ecc71' : '#f39c12'} />
         </div>
       </div>
+
+      {/* Organisation contacts: upline only (the downline is in the tree) */}
+      {profile.upline_chain?.some(u => u.email) && (
+        <div style={S.section} data-testid="pac-dash-contacts">
+          <h3 style={S.h}>{t('pac.dash.contacts')}</h3>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.4rem' }}>
+            {profile.upline_chain.filter(u => u.email).map(u => (
+              <li key={`c-${u.tier}`} style={{ color: '#ccc', fontSize: '0.85rem' }}>
+                <strong>{u.name}</strong> ({u.tier}) — <a href={`mailto:${u.email}`} style={{ color: '#C9A84C' }}>{u.email}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Activity */}
       <div style={S.section}>

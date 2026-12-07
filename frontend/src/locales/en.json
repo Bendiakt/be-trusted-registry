@@ -384,6 +384,8 @@
       "rank": "Rank among {{of}} {{tier}} agents (missions completed)",
       "upline": "My manager ({{tier}})",
       "no_upline": "No manager",
+      "org_head": "Head of my organisation ({{tier}})",
+      "contacts": "My organisation contacts",
       "kyc": "KYC",
       "kyc_approved": "Approved",
       "kyc_pending": "Pending",

@@ -384,6 +384,8 @@
       "rank": "在 {{of}} 名 {{tier}} 代理中的排名（已完成任务）",
       "upline": "我的负责人（{{tier}}）",
       "no_upline": "无负责人",
+      "org_head": "我的组织负责人（{{tier}}）",
+      "contacts": "我的组织联系人",
       "kyc": "KYC",
       "kyc_approved": "已批准",
       "kyc_pending": "待审核",
