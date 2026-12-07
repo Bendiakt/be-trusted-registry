@@ -2,7 +2,7 @@ const express = require('express')
 const router = express.Router()
 const Stripe = require('stripe')
 const { query } = require('../db')
-const { auth, requireAdmin, requirePacMFA } = require('../lib/authUtils')
+const { auth, requireAdmin, requireAdminMFA, requirePacMFA } = require('../lib/authUtils')
 const { validate, schemas } = require('../lib/validators')
 const { checkFraud } = require('../lib/fraudDetection')
 const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecision,
@@ -35,6 +35,20 @@ const getStripe = () => {
 const { PLANS, TRADER_PLANS } = require('../lib/plans')
 const { PAC_TIERS, normalizeTier, tierConfig, tierBelow } = require('../lib/pacTiers')
 const { loadProgress, unmetResponse } = require('../lib/pacProgress')
+
+
+// Records a paid subscription invoice in payments (idempotent: invoice.id is the key),
+// so trader and PAC membership revenue shows in the admin figures like certifications.
+async function recordInvoicePayment (invoice, { userId, companyId = null, planId }) {
+  await query(
+    `INSERT INTO payments
+       (user_id, company_id, stripe_session_id, stripe_payment_intent_id, amount_cents, currency, plan_id, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed')
+     ON CONFLICT (stripe_session_id) DO NOTHING`,
+    [userId, companyId, invoice.id, invoice.payment_intent ? String(invoice.payment_intent) : null,
+     invoice.amount_paid || 0, invoice.currency || 'usd', planId]
+  )
+}
 
 router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSession), async (req, res) => {
   try {
@@ -606,7 +620,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           ? new Date(sub.current_period_end * 1000).toISOString()
           : null
         const pacResult = await query(
-          `SELECT pp.id, pp.pac_tier, pp.full_name, pp.license_suspended_at,
+          `SELECT pp.id, pp.user_id, pp.pac_tier, pp.full_name, pp.license_suspended_at,
                   pp.license_suspended_tier, pp.membership_active, u.email
            FROM pac_profiles pp
            JOIN users u ON u.id = pp.user_id
@@ -639,6 +653,10 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
            isReinstatement ? tierCfg?.commission_rate ?? null : null,
            isReinstatement ? tierCfg?.max_supervised ?? null : null]
         )
+        await recordInvoicePayment(invoice, {
+          userId: pac.user_id,
+          planId: planId || `pac_${String(reinstatedTier || pac.pac_tier || '').toLowerCase()}_annual`,
+        })
         if (isReinstatement) {
           sendLicenseReinstated({ email: pac.email, full_name: pac.full_name, tier: reinstatedTier }).catch(() => {})
           console.log(JSON.stringify({ event: 'pac.membership.reinstated', pacId: pac.id, tier: reinstatedTier, invoiceId: invoice.id }))
@@ -691,6 +709,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
            WHERE id = $5`,
           [customerId, invoice.subscription, planId || 'trader_monthly', periodEnd, user.id]
         )
+
+        await recordInvoicePayment(invoice, { userId: user.id, planId: planId || 'trader_monthly' })
 
         console.log(JSON.stringify({
           event:          'trader.subscription.activated',
@@ -1337,7 +1357,7 @@ router.get('/history', auth, async (req, res) => {
  */
 const LIVE_TEST_AMOUNT_CENTS = 100
 
-router.post('/live-test-checkout', auth, requireAdmin, async (req, res) => {
+router.post('/live-test-checkout', auth, requireAdminMFA, async (req, res) => {
   try {
     const frontend = process.env.FRONTEND_URL || 'http://localhost:5173'
     const session = await getStripe().checkout.sessions.create({

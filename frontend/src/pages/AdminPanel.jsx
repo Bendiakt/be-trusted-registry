@@ -8,6 +8,8 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 import MetricsDashboard from '../components/MetricsDashboard'
 import LiveTestPaymentCard from '../components/LiveTestPaymentCard'
 import AdminTwoFactor from '../components/AdminTwoFactor'
+import AdminFinance from '../components/AdminFinance'
+import AdminPacNetwork, { AdminPacAgent } from '../components/AdminPacNetwork'
 
 export default function AdminPanel() {
   const { t } = useTranslation()
@@ -41,6 +43,7 @@ export default function AdminPanel() {
   const [docReviewing, setDocReviewing]     = useState({})
   // PAC state
   const [pacSubTab, setPacSubTab]           = useState('agents')
+  const [pacAgentView, setPacAgentView]     = useState(null)   // pac_profiles.id shown in the 360° view
   const [pacAgents, setPacAgents]           = useState([])
   const [pacAgentFilter, setPacAgentFilter] = useState({ tier: '', kyc_status: '' })
   const [pacSupervision, setPacSupervision] = useState([])
@@ -479,7 +482,7 @@ export default function AdminPanel() {
 
   const G = {
     page:    { minHeight: '100vh', background: '#111', fontFamily: 'sans-serif', color: '#eee' },
-    nav:     { background: '#1a1a1a', borderBottom: '1px solid #333', padding: '0 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '60px' },
+    nav:     { background: '#1a1a1a', borderBottom: '1px solid #333', padding: '0.6rem 2rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between', minHeight: '60px' },
     logo:    { color: '#C9A84C', fontWeight: '900', fontSize: '1.2rem', letterSpacing: '0.1em' },
     main:    { maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' },
     card:    { background: '#1a1a1a', border: '1px solid #333', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' },
@@ -492,6 +495,7 @@ export default function AdminPanel() {
 
   const TABS = [
     { id: 'overview',  label: t('admin.tabs.overview') },
+    { id: 'finance',   label: t('admin.tabs.finance') },
     { id: 'users',     label: t('admin.tabs.users') },
     { id: 'companies', label: t('admin.tabs.companies') },
     { id: 'missions',  label: t('admin.tabs.missions') },
@@ -522,7 +526,7 @@ export default function AdminPanel() {
 
       <main style={G.main}>
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '2rem', borderBottom: '1px solid #222' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', marginBottom: '2rem', borderBottom: '1px solid #222' }}>
           {TABS.map(({ id, label }) => (
             <button key={id} onClick={() => setTab(id)} style={{
               padding: '0.75rem 1.5rem', background: 'transparent', border: 'none', cursor: 'pointer',
@@ -539,6 +543,8 @@ export default function AdminPanel() {
 
         {/* Business metrics (admin-only: includes revenue) */}
         {tab === 'map' && <CompanyMap />}
+
+        {tab === 'finance' && <AdminFinance />}
 
         {tab === 'metrics' && (
           <>
@@ -1181,11 +1187,12 @@ export default function AdminPanel() {
         {tab === 'pac' && (
           <div>
             {/* Sub-tabs */}
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
               {[
                 { id: 'agents',     label: '👤 ' + t('admin.ui.agents_kyc') },
                 { id: 'supervision',label: '🔗 ' + t('admin.ui.supervision_requests') },
                 { id: 'bonus',      label: '💰 ' + t('admin.ui.bonus_statements') },
+                { id: 'network',    label: '🌳 ' + t('admin.net.tab') },
               ].map(({ id, label }) => (
                 <button key={id} onClick={() => setPacSubTab(id)} style={{
                   padding: '0.5rem 1.1rem', borderRadius: '8px', border: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: pacSubTab === id ? '700' : '500',
@@ -1196,7 +1203,12 @@ export default function AdminPanel() {
               ))}
             </div>
 
+            {pacSubTab === 'network' && <AdminPacNetwork />}
+
             {/* Agents & KYC */}
+            {pacSubTab === 'agents' && pacAgentView && (
+              <AdminPacAgent pacId={pacAgentView} onClose={() => setPacAgentView(null)} />
+            )}
             {pacSubTab === 'agents' && (
               <div style={G.card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -1270,6 +1282,13 @@ export default function AdminPanel() {
                               <td style={G.td}>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                                   <button
+                                    onClick={() => { setPacAgentView(a.id); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}
+                                    style={{ ...G.btn, padding: '0.25rem 0.75rem', fontSize: '0.7rem' }}
+                                    data-testid={`admin-pac-360-${a.id}`}
+                                  >
+                                    {t('admin.net.open_agent')}
+                                  </button>
+                                  <button
                                     onClick={() => openKycModal(a)}
                                     style={{ ...G.btn, padding: '0.25rem 0.75rem', fontSize: '0.7rem' }}
                                   >
@@ -1280,12 +1299,12 @@ export default function AdminPanel() {
                                       disabled={!!upgradeApproving[a.id]}
                                       onClick={async () => {
                                         const targetTier = a.eligible_for_s3 ? 'S3' : 'S2'
-                                        if (!window.confirm(`Approuver le passage de ${a.full_name || 'cet agent'} en ${targetTier} ?`)) return
+                                        if (!window.confirm(t('admin.net.confirm_upgrade', { name: a.full_name || '—', tier: targetTier }))) return
                                         setUpgradeApproving(prev => ({ ...prev, [a.id]: true }))
                                         try {
                                           await api.patch(`/api/admin/pac/${a.user_id}/approve-upgrade`, { tier: targetTier })
                                           setPacAgents(prev => prev.map(ag => ag.id === a.id
-                                            ? { ...ag, pac_tier: targetTier.toLowerCase(), eligible_for_s2: false, eligible_for_s3: false }
+                                            ? { ...ag, pac_tier: targetTier, eligible_for_s2: false, eligible_for_s3: false }
                                             : ag
                                           ))
                                         } catch (e) {

@@ -31,7 +31,7 @@ function Stat ({ value, label }) {
   )
 }
 
-function MemberNode ({ node, t }) {
+function MemberNode ({ node, t, asAdmin = false }) {
   const [open, setOpen] = useState(true)
   const hasChildren = node.children?.length > 0
   return (
@@ -56,35 +56,38 @@ function MemberNode ({ node, t }) {
           <Stat value={node.missions_total} label={t('pac.net.missions_total')} />
           <Stat value={fmtUsd(node.ca_month_cents)} label={t('pac.net.ca_month')} />
           <Stat value={fmtUsd(node.ca_total_cents)} label={t('pac.net.ca_total')} />
-          <Stat value={fmtUsd(node.my_bonus_month_est_cents)} label={t('pac.net.my_bonus')} />
+          <Stat value={fmtUsd(node.my_bonus_month_est_cents)} label={t(asAdmin ? 'pac.net.upline_bonus' : 'pac.net.my_bonus')} />
         </div>
       </div>
       {hasChildren && open && (
         <ul style={{ margin: 0, paddingLeft: '1rem', borderLeft: '1px solid #333' }}>
-          {node.children.map(c => <MemberNode key={c.id} node={c} t={t} />)}
+          {node.children.map(c => <MemberNode key={c.id} node={c} t={t} asAdmin={asAdmin} />)}
         </ul>
       )}
     </li>
   )
 }
 
-export default function PACNetworkTree () {
+// `data`: a network already loaded (admin views); `compact`: the tree only, without the
+// summary counters; `asAdmin`: the root is the agent being viewed, not "me".
+export default function PACNetworkTree ({ data = null, compact = false, asAdmin = false } = {}) {
   const { t } = useTranslation()
-  const [n, setN] = useState(null)
+  const [n, setN] = useState(data)
   const [error, setError] = useState(false)
 
   useEffect(() => {
+    if (data) return
     Promise.resolve().then(() => api.get('/api/pac/network'))
       .then(res => { if (res?.data?.tree) setN(res.data); else setError(true) })
       .catch(() => setError(true))
-  }, [])
+  }, [data])
 
   if (error) return <div style={{ color: '#888' }}>{t('pac.dash.error')}</div>
   if (!n) return <div style={{ color: '#666' }}>{t('pac.dash.loading')}</div>
 
   return (
     <div data-testid="pac-network">
-      <div style={box}>
+      {!compact && <div style={box}>
         <h3 style={h}>{t('pac.net.title')}</h3>
         <p style={{ color: '#888', fontSize: '0.82rem', margin: '0 0 1rem' }}>{t('pac.net.subtitle')}</p>
         <div style={grid}>
@@ -98,22 +101,23 @@ export default function PACNetworkTree () {
           <Counter value={fmtUsd(n.me.commission_month_cents + n.bonus.total_month_est_cents)} label={t('pac.net.total_income_month')} accent="#2ecc71" testId="pac-net-total-income" />
         </div>
         <div style={{ color: '#666', fontSize: '0.72rem', marginTop: '0.75rem' }}>{t('pac.dash.bonus_note')}</div>
-      </div>
+      </div>}
 
       <div style={box}>
-        <h3 style={h}>{t('pac.net.tree')}</h3>
+        {!compact && <h3 style={h}>{t('pac.net.tree')}</h3>}
         {/* root = the agent */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <Badge tier={n.me.tier} />
           <strong style={{ color: '#C9A84C' }}>{n.me.name}</strong>
-          <span style={{ color: '#666', fontSize: '0.75rem' }}>({t('pac.net.me')})</span>
+          {!asAdmin && <span style={{ color: '#666', fontSize: '0.75rem' }}>({t('pac.net.me')})</span>}
+          {asAdmin && <span style={{ color: '#888', fontSize: '0.75rem' }}>{fmtUsd(n.me.ca_month_cents)} · {t('pac.net.missions_short', { n: n.me.missions_month })}</span>}
           {n.can_supervise && <span style={{ color: '#666', fontSize: '0.75rem' }}>· {t('pac.net.direct_of', { n: n.totals.direct, max: n.capacity })}</span>}
         </div>
-        {!n.can_supervise && <p style={{ color: '#888', fontSize: '0.82rem' }} data-testid="pac-net-locked">{t('pac.net.s1_locked')}</p>}
+        {!n.can_supervise && !asAdmin && <p style={{ color: '#888', fontSize: '0.82rem' }} data-testid="pac-net-locked">{t('pac.net.s1_locked')}</p>}
         {n.can_supervise && n.tree.length === 0 && <p style={{ color: '#888', fontSize: '0.82rem' }}>{t('pac.net.empty')}</p>}
         {n.tree.length > 0 && (
           <ul style={{ margin: '0.25rem 0 0', paddingLeft: '0.75rem', borderLeft: '1px solid #333' }}>
-            {n.tree.map(node => <MemberNode key={node.id} node={node} t={t} />)}
+            {n.tree.map(node => <MemberNode key={node.id} node={node} t={t} asAdmin={asAdmin} />)}
           </ul>
         )}
       </div>

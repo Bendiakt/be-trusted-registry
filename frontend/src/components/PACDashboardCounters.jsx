@@ -38,16 +38,19 @@ const criterionValue = (c) => {
   return `${c.value ?? 0} / ${c.target}`
 }
 
-export default function PACDashboardCounters () {
+// `data`: counters already loaded (admin 360° view, GET /api/admin/pac/:id/overview);
+// without it the component loads the signed-in agent's own dashboard.
+export default function PACDashboardCounters ({ data = null } = {}) {
   const { t } = useTranslation()
-  const [d, setD] = useState(null)
+  const [d, setD] = useState(data)
   const [error, setError] = useState(false)
 
   useEffect(() => {
+    if (data) return
     Promise.resolve().then(() => api.get('/api/pac/dashboard'))
       .then(res => { if (res?.data?.profile) setD(res.data); else setError(true) })
       .catch(() => setError(true))
-  }, [])
+  }, [data])
 
   if (error) return <div style={{ color: '#888' }} data-testid="pac-dash-error">{t('pac.dash.error')}</div>
   if (!d) return <div style={{ color: '#666' }}>{t('pac.dash.loading')}</div>
