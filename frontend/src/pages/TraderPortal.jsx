@@ -21,6 +21,7 @@ const TrustPill = ({ score }) => {
 }
 
 const ExpiryBadge = ({ expiresAt }) => {
+  const { t } = useTranslation()
   if (!expiresAt) return null
   const days = Math.ceil((new Date(expiresAt) - Date.now()) / 86400000)
   if (days > 30) return null
@@ -28,7 +29,7 @@ const ExpiryBadge = ({ expiresAt }) => {
   const bg    = days <= 7 ? 'rgba(231,76,60,0.12)' : 'rgba(243,156,18,0.12)'
   return (
     <span style={{ display:'inline-flex', alignItems:'center', gap:'0.25rem', background:bg, color, border:`1px solid ${color}44`, borderRadius:'20px', padding:'0.15rem 0.55rem', fontSize:'0.68rem', fontWeight:'700', whiteSpace:'nowrap' }}>
-      ⚠ {days}d
+      ⚠ {t('trader.days_short', { count: days })}
     </span>
   )
 }
@@ -86,7 +87,7 @@ export default function TraderPortal() {
     if (user.role === 'pac') { navigate('/pac'); return }
     // admin and trader are both allowed — RoleRoute in App.jsx already enforces this
     setUser({ name: user.name, email: user.email, role: user.role })
-    document.title = 'Supplier Registry — MyDD'
+    document.title = t('trader.doc_title')
     if (searchParams.get('subscription') === 'success') {
       setSubscribed(true)
       setSubSuccess(true)
@@ -257,7 +258,7 @@ export default function TraderPortal() {
           {c.sector  && <span>🏭 {c.sector}</span>}
           {tab === 'watchlist' && c.expires_at && (
             <span style={{ color: isExpiring ? '#f39c12' : '#555' }}>
-              📅 exp. {new Date(c.expires_at).toLocaleDateString()}
+              📅 {t('trader.exp_short')} {new Date(c.expires_at).toLocaleDateString()}
             </span>
           )}
         </div>
@@ -276,7 +277,7 @@ export default function TraderPortal() {
           <button
             onClick={() => toggleWatch(c.id)}
             disabled={togglingId === c.id}
-            title={isWatched ? 'Remove from watchlist' : 'Add to watchlist'}
+            title={isWatched ? t('trader.watch_remove') : t('trader.watch_add')}
             style={{ display:'flex', alignItems:'center', justifyContent:'center', background: isWatched ? 'rgba(201,168,76,0.12)' : 'transparent', color: isWatched ? '#C9A84C' : '#555', border:`1px solid ${isWatched ? '#C9A84C44' : '#2a2a2a'}`, padding:'0.5rem 0.7rem', borderRadius:'6px', fontSize:'0.85rem', cursor:'pointer', transition:'all 0.15s' }}
           >
             {isWatched ? '★' : '☆'}
@@ -284,7 +285,7 @@ export default function TraderPortal() {
           {/* Compare toggle */}
           <button
             onClick={() => toggleCompare(c)}
-            title={compareIds.has(c.id) ? 'Remove from comparison' : compareList.length >= 3 ? 'Max 3 companies' : 'Add to comparison'}
+            title={compareIds.has(c.id) ? t('trader.compare_remove') : compareList.length >= 3 ? t('trader.compare_max') : t('trader.compare_add')}
             disabled={!compareIds.has(c.id) && compareList.length >= 3}
             style={{ display:'flex', alignItems:'center', justifyContent:'center', background: compareIds.has(c.id) ? 'rgba(99,179,237,0.14)' : 'transparent', color: compareIds.has(c.id) ? '#63b3ed' : '#555', border:`1px solid ${compareIds.has(c.id) ? 'rgba(99,179,237,0.4)' : '#2a2a2a'}`, padding:'0.5rem 0.7rem', borderRadius:'6px', fontSize:'0.8rem', cursor: !compareIds.has(c.id) && compareList.length >= 3 ? 'not-allowed' : 'pointer', transition:'all 0.15s', opacity: !compareIds.has(c.id) && compareList.length >= 3 ? 0.4 : 1 }}
           >
@@ -297,11 +298,11 @@ export default function TraderPortal() {
 
   // ── Comparison panel ────────────────────────────────────────────────────────
   const COMPARE_FIELDS = [
-    { key: 'sector',      label: 'Sector' },
-    { key: 'country',     label: 'Country' },
-    { key: 'level',       label: 'Level',       fmt: v => ['—','Bronze','Silver','Gold'][v] || '—' },
-    { key: 'trust_score', label: 'Trust Score',  fmt: v => v != null ? `${v}/100` : '—' },
-    { key: 'expires_at',  label: 'Cert expires', fmt: v => v ? new Date(v).toLocaleDateString() : '—' },
+    { key: 'sector',      label: t('trader.field_sector') },
+    { key: 'country',     label: t('trader.field_country') },
+    { key: 'level',       label: t('trader.field_level'), fmt: v => (v >= 1 && v <= 3 ? t(`trader.level_${v}`) : '—') },
+    { key: 'trust_score', label: t('trader.field_trust'),  fmt: v => v != null ? `${v}/100` : '—' },
+    { key: 'expires_at',  label: t('trader.field_expires'), fmt: v => v ? new Date(v).toLocaleDateString() : '—' },
   ]
 
   function ComparePanel() {
@@ -310,7 +311,7 @@ export default function TraderPortal() {
       <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:200, overflowY:'auto', display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'2rem 1rem' }}>
         <div style={{ background:'#111', border:'1px solid #2a2a2a', borderRadius:'16px', width:'100%', maxWidth:'800px', padding:'1.5rem' }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.5rem' }}>
-            <h2 style={{ color:'#fff', fontSize:'1.05rem', fontWeight:'700', margin:0 }}>⇌ Company Comparison</h2>
+            <h2 style={{ color:'#fff', fontSize:'1.05rem', fontWeight:'700', margin:0 }}>{t('trader.compare_title')}</h2>
             <button onClick={() => setShowCompare(false)} style={{ background:'transparent', border:'none', color:'#888', cursor:'pointer', fontSize:'1.2rem' }}>✕</button>
           </div>
 
@@ -320,7 +321,7 @@ export default function TraderPortal() {
             {compareList.map(c => (
               <div key={c.id} style={{ textAlign:'center' }}>
                 <div style={{ fontWeight:'700', color:'#fff', fontSize:'0.9rem', marginBottom:'0.25rem' }}>{c.name}</div>
-                <Link to={`/verify/${c.id}`} style={{ fontSize:'0.72rem', color:'#C9A84C', textDecoration:'none' }}>View profile →</Link>
+                <Link to={`/verify/${c.id}`} style={{ fontSize:'0.72rem', color:'#C9A84C', textDecoration:'none' }}>{t('trader.view_profile')}</Link>
               </div>
             ))}
           </div>
@@ -345,10 +346,10 @@ export default function TraderPortal() {
 
           <div style={{ marginTop:'1.5rem', display:'flex', gap:'0.75rem', justifyContent:'flex-end' }}>
             <button onClick={() => { setCompareMap({}); setShowCompare(false) }} style={{ padding:'0.55rem 1.2rem', background:'transparent', color:'#888', border:'1px solid #2a2a2a', borderRadius:'6px', cursor:'pointer', fontFamily:'inherit', fontSize:'0.85rem' }}>
-              Clear comparison
+              {t('trader.clear_comparison')}
             </button>
             <button onClick={() => setShowCompare(false)} style={{ padding:'0.55rem 1.2rem', background:'linear-gradient(135deg,#C9A84C,#9A7B2E)', color:'#111', border:'none', borderRadius:'6px', cursor:'pointer', fontFamily:'inherit', fontSize:'0.85rem', fontWeight:'700' }}>
-              Done
+              {t('trader.done')}
             </button>
           </div>
         </div>
@@ -380,17 +381,17 @@ export default function TraderPortal() {
           <div style={{ maxWidth: 560, margin: isMobile ? '1.5rem auto' : '4rem auto', background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 16, padding: isMobile ? '1.5rem 1.25rem' : '3rem 2.5rem', textAlign: 'center' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>🔒</div>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fff', marginBottom: '0.5rem' }}>
-              Accès Trader Portal
+              {t('trader.paywall_title')}
             </div>
             <div style={{ color: '#777', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '2rem' }}>
-              Accédez au registre complet des fournisseurs certifiés, à votre watchlist avec alertes d'expiration, et aux exports CSV.
+              {t('trader.paywall_desc')}
             </div>
 
             {/* Plan selector */}
             <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', justifyContent: 'center', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
               {[
-                { id: 'monthly', label: 'Mensuel', price: '$49/mois', sub: 'Sans engagement' },
-                { id: 'annual',  label: 'Annuel',  price: '$499/an',  sub: '2 mois offerts ✦' },
+                { id: 'monthly', label: t('trader.plan_monthly'), price: t('trader.plan_monthly_price'), sub: t('trader.plan_monthly_sub') },
+                { id: 'annual',  label: t('trader.plan_annual'),  price: t('trader.plan_annual_price'),  sub: t('trader.plan_annual_sub') },
               ].map(p => (
                 <div
                   key={p.id}
@@ -398,7 +399,7 @@ export default function TraderPortal() {
                   style={{ flex: 1, padding: '1rem', borderRadius: 10, cursor: 'pointer', border: selectedPlan === p.id ? '1.5px solid #C9A84C' : '1px solid #2a2a2a', background: selectedPlan === p.id ? 'rgba(201,168,76,0.08)' : '#111', position: 'relative' }}
                 >
                   {p.id === 'annual' && (
-                    <div style={{ position: 'absolute', top: -10, right: 10, background: '#C9A84C', color: '#111', fontSize: '0.6rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Meilleur prix</div>
+                    <div style={{ position: 'absolute', top: -10, right: 10, background: '#C9A84C', color: '#111', fontSize: '0.6rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('trader.best_price')}</div>
                   )}
                   <div style={{ fontWeight: 700, color: selectedPlan === p.id ? '#C9A84C' : '#ccc', marginBottom: '0.2rem' }}>{p.label}</div>
                   <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#fff' }}>{p.price}</div>
@@ -412,11 +413,11 @@ export default function TraderPortal() {
               disabled={checkingOut}
               style={{ width: '100%', background: 'linear-gradient(135deg,#C9A84C,#9A7B2E)', color: '#111', padding: '0.9rem', borderRadius: 10, border: 'none', fontSize: '1rem', fontWeight: 800, cursor: checkingOut ? 'wait' : 'pointer', letterSpacing: '0.03em', opacity: checkingOut ? 0.7 : 1 }}
             >
-              {checkingOut ? 'Redirection…' : `S'abonner — ${selectedPlan === 'annual' ? '$499/an' : '$49/mois'}`}
+              {checkingOut ? t('trader.redirecting') : t('trader.subscribe', { price: t(selectedPlan === 'annual' ? 'trader.plan_annual_price' : 'trader.plan_monthly_price') })}
             </button>
 
             <div style={{ marginTop: '1rem', color: '#444', fontSize: '0.75rem' }}>
-              Paiement sécurisé via Stripe · Résiliation à tout moment
+              {t('trader.secure_payment')}
             </div>
           </div>
         )}
@@ -429,8 +430,8 @@ export default function TraderPortal() {
           <div style={{ background: 'rgba(46,204,113,0.1)', border: '1px solid rgba(46,204,113,0.3)', borderRadius: 10, padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '1.3rem' }}>🎉</span>
             <div>
-              <div style={{ color: '#2ecc71', fontWeight: 700 }}>Abonnement activé avec succès !</div>
-              <div style={{ color: '#888', fontSize: '0.82rem', marginTop: '0.2rem' }}>Bienvenue sur le Trader Portal. Votre accès est maintenant actif.</div>
+              <div style={{ color: '#2ecc71', fontWeight: 700 }}>{t('trader.sub_success_title')}</div>
+              <div style={{ color: '#888', fontSize: '0.82rem', marginTop: '0.2rem' }}>{t('trader.sub_success_body')}</div>
             </div>
           </div>
         )}
@@ -446,28 +447,28 @@ export default function TraderPortal() {
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:'0.75rem', marginBottom:'1.75rem' }}>
             <div style={G.stat}>
               <div style={{ fontSize:'1.5rem', fontWeight:'800', color:'#C9A84C' }}>{stats.watched_total}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>Watched</div>
+              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_watched')}</div>
             </div>
             <div style={G.stat}>
               <div style={{ fontSize:'1.5rem', fontWeight:'800', color:'#2ecc71' }}>{stats.watched_certified}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>Certified</div>
+              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_certified')}</div>
             </div>
             <div style={G.stat}>
               <div style={{ fontSize:'1.5rem', fontWeight:'800', color: stats.expiring_soon > 0 ? '#f39c12' : '#eee' }}>{stats.expiring_soon}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>Expiring &lt;30d</div>
+              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_expiring')}</div>
             </div>
             <div style={G.stat}>
               <div style={{ fontSize:'1.5rem', fontWeight:'800', color:'#888' }}>{stats.uncertified}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>Uncertified</div>
+              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_uncertified')}</div>
             </div>
           </div>
         )}
 
         {/* Tabs */}
         <div style={{ display:'flex', gap:'0.5rem', marginBottom:'1.25rem' }}>
-          <button style={G.tab(tab === 'registry')}  onClick={() => { setTab('registry');  setPage(1) }}>🌐 Registry</button>
+          <button style={G.tab(tab === 'registry')}  onClick={() => { setTab('registry');  setPage(1) }}>{t('trader.tab_registry')}</button>
           <button style={G.tab(tab === 'watchlist')} onClick={() => { setTab('watchlist'); setPage(1) }}>
-            ★ Watchlist {stats?.watched_total > 0 ? `(${stats.watched_total})` : ''}
+            {t('trader.tab_watchlist')} {stats?.watched_total > 0 ? `(${stats.watched_total})` : ''}
           </button>
           {tab === 'watchlist' && (
             <button
@@ -529,13 +530,13 @@ export default function TraderPortal() {
           <div style={{ textAlign:'center', padding:'4rem 1rem' }}>
             <div style={{ fontSize:'3rem', marginBottom:'1rem', opacity:0.25 }}>{tab === 'watchlist' ? '★' : '🏭'}</div>
             <div style={{ color:'#ccc', fontWeight:'700', fontSize:'1.1rem', marginBottom:'0.5rem' }}>
-              {tab === 'watchlist' ? 'Your watchlist is empty' : t('trader.empty_title')}
+              {tab === 'watchlist' ? t('trader.watchlist_empty_title') : t('trader.empty_title')}
             </div>
             <div style={{ color:'#555', fontSize:'0.875rem', maxWidth:'340px', margin:'0 auto 1.5rem' }}>
-              {tab === 'watchlist' ? 'Browse the registry and click ☆ to track companies.' : t('trader.empty_desc')}
+              {tab === 'watchlist' ? t('trader.watchlist_empty_desc') : t('trader.empty_desc')}
             </div>
             {tab === 'watchlist' && (
-              <button onClick={() => setTab('registry')} style={G.btn}>Browse Registry →</button>
+              <button onClick={() => setTab('registry')} style={G.btn}>{t('trader.browse_registry')}</button>
             )}
           </div>
         )}
@@ -565,7 +566,7 @@ export default function TraderPortal() {
       {compareList.length > 0 && (
         <div style={{ position:'fixed', bottom:0, left:0, right:0, background:'#1a1a1a', borderTop:'1px solid #2a2a2a', padding:'0.75rem 1.5rem', display:'flex', alignItems:'center', justifyContent:'space-between', gap:'1rem', zIndex:100, flexWrap:'wrap' }}>
           <div style={{ display:'flex', alignItems:'center', gap:'0.75rem', flexWrap:'wrap' }}>
-            <span style={{ color:'#888', fontSize:'0.8rem' }}>⇌ Comparing:</span>
+            <span style={{ color:'#888', fontSize:'0.8rem' }}>{t('trader.comparing')}</span>
             {compareList.map(c => (
               <span key={c.id} style={{ background:'rgba(99,179,237,0.12)', border:'1px solid rgba(99,179,237,0.3)', color:'#63b3ed', borderRadius:'999px', padding:'0.25rem 0.75rem', fontSize:'0.78rem', display:'inline-flex', alignItems:'center', gap:'0.4rem' }}>
                 {c.name}
@@ -575,11 +576,11 @@ export default function TraderPortal() {
           </div>
           <div style={{ display:'flex', gap:'0.5rem' }}>
             <button onClick={() => setCompareMap({})} style={{ background:'transparent', border:'1px solid #333', color:'#666', padding:'0.45rem 0.9rem', borderRadius:'6px', cursor:'pointer', fontSize:'0.8rem', fontFamily:'inherit' }}>
-              Clear
+              {t('trader.clear')}
             </button>
             <button onClick={() => setShowCompare(true)} disabled={compareList.length < 2}
               style={{ background:'linear-gradient(135deg,#C9A84C,#9A7B2E)', color:'#111', border:'none', padding:'0.45rem 1.1rem', borderRadius:'6px', cursor: compareList.length < 2 ? 'not-allowed' : 'pointer', opacity: compareList.length < 2 ? 0.5 : 1, fontWeight:'700', fontSize:'0.82rem', fontFamily:'inherit' }}>
-              Compare {compareList.length < 2 ? `(need ${2 - compareList.length} more)` : `${compareList.length} companies →`}
+              {compareList.length < 2 ? t('trader.compare_need', { count: 2 - compareList.length }) : t('trader.compare_n', { count: compareList.length })}
             </button>
           </div>
         </div>

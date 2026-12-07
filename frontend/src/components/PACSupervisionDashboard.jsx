@@ -255,7 +255,7 @@ function S2Dashboard () {
       setTeam(teamRes.data)
       setTasks(tasksRes.data)
       setBonus(bonusRes.data)
-      // Load simulator with defaults
+      // Simulator: mission value from the fee grid, level 1 by default
       const simRes = await api.get('/api/pac/supervision/simulator')
       setSim(simRes.data)
     } catch (e) {
@@ -266,6 +266,15 @@ function S2Dashboard () {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  const simulateLevel = async (level) => {
+    try {
+      const simRes = await api.get(`/api/pac/supervision/simulator?mission_level=${level}`)
+      setSim(simRes.data)
+    } catch (e) {
+      console.error(e)
+    }
+  }
 
   const handleSupervise = async () => {
     if (!superviseId) return
@@ -375,17 +384,32 @@ function S2Dashboard () {
       {sim && (
         <div style={G.card}>
           <h3 style={G.h2}>Simulateur de revenus</h3>
+          {sim.fee_grid && (
+            <div style={{ ...G.row, marginBottom: 12, flexWrap: 'wrap' }} role="group" aria-label="Niveau de mission">
+              {Object.entries(sim.fee_grid).map(([lv, fee]) => (
+                <button
+                  key={lv}
+                  type="button"
+                  aria-pressed={Number(lv) === sim.inputs.mission_level}
+                  onClick={() => simulateLevel(lv)}
+                  style={{ ...G.btn, background: Number(lv) === sim.inputs.mission_level ? '#C9A84C' : '#1a1a1a', color: Number(lv) === sim.inputs.mission_level ? '#000' : '#e2e2e2' }}
+                >
+                  Niveau {lv} — ${fee}
+                </button>
+              ))}
+            </div>
+          )}
           <div style={G.grid2}>
             <div>
               <div style={G.label}>Missions/agent/mois</div>
               <div style={{ ...G.value, ...G.gold }}>{sim.inputs.missions_per_agent_month}</div>
             </div>
             <div>
-              <div style={G.label}>Valeur moyenne mission</div>
+              <div style={G.label}>Frais de mission (grille)</div>
               <div style={{ ...G.value, ...G.gold }}>${sim.inputs.avg_fee_usd}</div>
             </div>
             <div>
-              <div style={G.label}>Bonus mensuel estimé (10 S1)</div>
+              <div style={G.label}>Bonus mensuel estimé ({sim.inputs.supervisees ?? '—'} {sim.inputs.supervisee_tier || ''})</div>
               <div style={{ ...G.value, ...G.green }}>${sim.monthly.estimated_bonus_usd}</div>
             </div>
             <div>
@@ -393,6 +417,9 @@ function S2Dashboard () {
               <div style={{ ...G.value, ...G.green }}>${sim.annual.estimated_bonus_usd}</div>
             </div>
           </div>
+          <p style={{ fontSize: '0.75rem', color: '#555', marginTop: 8 }}>
+            Illustration calculée sur la grille des frais de mission, pas une promesse de revenu. Le bonus n'est dû que sur des missions réellement payées par le client.
+          </p>
         </div>
       )}
 

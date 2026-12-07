@@ -240,7 +240,7 @@ const sendMissionAssigned = async ({ email, name, companyName, location, fee, mi
         </tr>
         <tr>
           <td style="padding:8px 0;color:#aaa">Mission Fee</td>
-          <td style="padding:8px 0;text-align:right;color:#b8972a"><strong>$${fee || 500} USD</strong></td>
+          <td style="padding:8px 0;text-align:right;color:#b8972a"><strong>${fee ? `$${fee} USD` : '—'}</strong></td>
         </tr>
       </table>
       <a href="${process.env.FRONTEND_URL || 'https://mydd.work'}/pac"

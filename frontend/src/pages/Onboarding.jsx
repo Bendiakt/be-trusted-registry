@@ -30,25 +30,22 @@ const SECTORS = [
   'Retail', 'Services', 'Other',
 ]
 
+// Labels, delays, items and prices come from the locales; prices are the ones
+// Stripe charges (dashboard.pricing.plans.levelN_price = backend lib/plans.js).
 const LEVEL_INFO = [
-  { n: 1, label: 'Bronze · Level 1', color: '#CD7F32', bg: 'rgba(205,127,50,0.08)', border: 'rgba(205,127,50,0.3)',
-    time: '5–7 days', price: 'From $299',
-    items: ['Management identity', 'Legal existence', 'Declared address'] },
-  { n: 2, label: 'Silver · Level 2', color: '#A8A9AD', bg: 'rgba(168,169,173,0.1)', border: 'rgba(168,169,173,0.4)',
-    time: '10–14 days', price: 'From $499', featured: true,
-    items: ['Includes Bronze', 'Selected documentary elements', 'Financial & operational elements'] },
-  { n: 3, label: 'Gold · Level 3',  color: '#C9A84C', bg: 'rgba(201,168,76,0.08)', border: 'rgba(201,168,76,0.35)',
-    time: '14–21 days', price: 'From $899',
-    items: ['Includes Silver', 'On-site PAC inspection', 'Detailed field report'] },
+  { n: 1, color: '#CD7F32', bg: 'rgba(205,127,50,0.08)', border: 'rgba(205,127,50,0.3)' },
+  { n: 2, color: '#A8A9AD', bg: 'rgba(168,169,173,0.1)', border: 'rgba(168,169,173,0.4)', featured: true },
+  { n: 3, color: '#C9A84C', bg: 'rgba(201,168,76,0.08)', border: 'rgba(201,168,76,0.35)' },
 ]
+const LEVEL_ITEMS = 3
 
 const DOCS = [
-  { icon: '🏢', label: 'Certificate of incorporation / Trade licence' },
-  { icon: '🪪', label: 'Director / owner identity documents (passport or ID)' },
-  { icon: '📍', label: 'Proof of registered address' },
-  { icon: '📊', label: 'Latest financial statements (Level 2+)' },
-  { icon: '🔍', label: 'Beneficial ownership declaration (Level 2+)' },
-  { icon: '🏭', label: 'Site visit access grant (Level 3 — PAC inspection)' },
+  { icon: '🏢', key: 'doc1' },
+  { icon: '🪪', key: 'doc2' },
+  { icon: '📍', key: 'doc3' },
+  { icon: '📊', key: 'doc4' },
+  { icon: '🔍', key: 'doc5' },
+  { icon: '🏭', key: 'doc6' },
 ]
 
 export default function Onboarding() {
@@ -255,7 +252,7 @@ export default function Onboarding() {
               {DOCS.map((doc, i) => (
                 <li key={i} style={{ display:'flex', gap:'0.85rem', alignItems:'flex-start', padding:'0.8rem 1rem', background:'#f3f0ec', borderRadius:'10px' }}>
                   <span style={{ fontSize:'1.2rem', flexShrink:0 }}>{doc.icon}</span>
-                  <span style={{ fontSize:'0.875rem', color:'#6e6a63', lineHeight:'1.5' }}>{doc.label}</span>
+                  <span style={{ fontSize:'0.875rem', color:'#6e6a63', lineHeight:'1.5' }}>{t(`onboarding.${doc.key}`)}</span>
                 </li>
               ))}
             </ul>
@@ -284,14 +281,14 @@ export default function Onboarding() {
                 <button key={lv.n} onClick={() => setChosenLevel(lv.n)}
                   style={{ width:'100%', textAlign:'left', padding:'1rem 1.15rem', background: chosenLevel === lv.n ? lv.bg : '#f3f0ec', border:`2px solid ${chosenLevel === lv.n ? lv.color : 'transparent'}`, borderRadius:'12px', cursor:'pointer', fontFamily:'inherit', transition:'all 0.15s' }}>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:'1rem', marginBottom:'0.4rem' }}>
-                    <strong style={{ fontSize:'0.9rem', color:'#28251d' }}>{lv.label}</strong>
+                    <strong style={{ fontSize:'0.9rem', color:'#28251d' }}>{t(`onboarding.level${lv.n}_label`)}</strong>
                     <div style={{ textAlign:'right', flexShrink:0 }}>
-                      <div style={{ fontSize:'0.8rem', fontWeight:'700', color: lv.color }}>{lv.price}</div>
-                      <div style={{ fontSize:'0.72rem', color:'#9b988f' }}>{lv.time}</div>
+                      <div style={{ fontSize:'0.8rem', fontWeight:'700', color: lv.color }}>{t(`dashboard.pricing.plans.level${lv.n}_price`)}</div>
+                      <div style={{ fontSize:'0.72rem', color:'#9b988f' }}>{t(`onboarding.level${lv.n}_time`)}</div>
                     </div>
                   </div>
                   <ul style={{ margin:0, paddingLeft:'1rem', color:'#6e6a63', fontSize:'0.8rem', lineHeight:'1.75' }}>
-                    {lv.items.map((it, j) => <li key={j}>{it}</li>)}
+                    {Array.from({ length: LEVEL_ITEMS }, (_, j) => <li key={j}>{t(`onboarding.level${lv.n}_item${j + 1}`)}</li>)}
                   </ul>
                   {lv.featured && (
                     <div style={{ marginTop:'0.5rem', fontSize:'0.72rem', fontWeight:'700', color: lv.color, textTransform:'uppercase', letterSpacing:'0.08em' }}>{t('onboarding.most_popular')}</div>
@@ -309,7 +306,7 @@ export default function Onboarding() {
               <button style={G.btnSec} onClick={() => setStep(2)}>{t('onboarding.back')}</button>
               <button style={G.btn} onClick={finish}>
                 {chosenLevel
-                  ? t('onboarding.finish_with_level', { level: LEVEL_INFO.find(l => l.n === chosenLevel)?.label })
+                  ? t('onboarding.finish_with_level', { level: t(`onboarding.level${chosenLevel}_label`) })
                   : t('onboarding.go_to_dashboard')}
               </button>
             </div>

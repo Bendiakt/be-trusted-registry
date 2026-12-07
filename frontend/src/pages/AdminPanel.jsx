@@ -56,7 +56,7 @@ export default function AdminPanel() {
   const [upgradeApproving, setUpgradeApproving]   = useState({}) // { [pacId]: bool }
   // Mission create modal
   const [createMissionModal, setCreateMissionModal] = useState(false)
-  const [createMissionForm, setCreateMissionForm]   = useState({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '500', pac_tier_required: 'S1', due_date: '' })
+  const [createMissionForm, setCreateMissionForm]   = useState({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '', level: '2', pac_tier_required: 'S1', due_date: '' })
   const [createMissionSaving, setCreateMissionSaving] = useState(false)
   // Per-mission assign / cancel / client-score
   const [assignModal, setAssignModal]               = useState(null) // { missionId }
@@ -325,11 +325,13 @@ export default function AdminPanel() {
     try {
       const res = await api.post('/api/admin/missions', {
         ...createMissionForm,
-        fee_usd: parseInt(createMissionForm.fee_usd, 10) || 500,
+        level: parseInt(createMissionForm.level, 10) || null,
+        // empty = the grid fee of the level (backend lib/missionFees.js)
+        fee_usd: parseInt(createMissionForm.fee_usd, 10) >= 0 ? parseInt(createMissionForm.fee_usd, 10) : null,
       })
       setMissions(prev => [res.data.mission, ...prev])
       setCreateMissionModal(false)
-      setCreateMissionForm({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '500', pac_tier_required: 'S1', due_date: '' })
+      setCreateMissionForm({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '', level: '2', pac_tier_required: 'S1', due_date: '' })
     } catch (e) {
       alert(e.response?.data?.error || t('admin.ui.err_create'))
     } finally {
@@ -913,7 +915,7 @@ export default function AdminPanel() {
                       { key: 'company_name', label: t('admin.ui.f_company'), type: 'text',   ph: t('admin.ui.ph_company') },
                       { key: 'location',     label: t('admin.ui.f_location'),       type: 'text',   ph: 'Paris, France' },
                       { key: 'type',         label: t('admin.ui.f_type'),    type: 'text',   ph: 'supply_chain, esg, finance…' },
-                      { key: 'fee_usd',      label: t('admin.ui.f_fee'),     type: 'number', ph: '500' },
+                      { key: 'fee_usd',      label: t('admin.ui.f_fee'),     type: 'number', ph: t('admin.ui.ph_fee_grid') },
                       { key: 'due_date',     label: t('admin.ui.f_due'),        type: 'date',   ph: '' },
                     ].map(({ key, label, type, ph }) => (
                       <div key={key}>
@@ -923,6 +925,14 @@ export default function AdminPanel() {
                           style={{ ...G.inp, width: '100%', boxSizing: 'border-box' }} />
                       </div>
                     ))}
+                    <div>
+                      <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('admin.ui.f_level')}</label>
+                      <select value={createMissionForm.level} onChange={e => setCreateMissionForm(f => ({ ...f, level: e.target.value }))} style={{ ...G.inp, width: '100%' }}>
+                        <option value="1">{t('admin.ui.level_1')}</option>
+                        <option value="2">{t('admin.ui.level_2')}</option>
+                        <option value="3">{t('admin.ui.level_3')}</option>
+                      </select>
+                    </div>
                     <div>
                       <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('admin.ui.f_tier')}</label>
                       <select value={createMissionForm.pac_tier_required} onChange={e => setCreateMissionForm(f => ({ ...f, pac_tier_required: e.target.value }))} style={{ ...G.inp, width: '100%' }}>
@@ -1044,7 +1054,7 @@ export default function AdminPanel() {
                         )}
 
                         {/* Fee */}
-                        <span style={{ color: '#C9A84C', fontSize: '0.8rem', fontWeight: '700' }}>${m.fee_usd || 500}</span>
+                        <span style={{ color: '#C9A84C', fontSize: '0.8rem', fontWeight: '700' }}>{m.fee_usd != null ? `$${m.fee_usd}` : '—'}</span>
 
                         {/* View report link (completed missions) */}
                         {m.status === 'completed' && (

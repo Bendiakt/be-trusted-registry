@@ -289,7 +289,7 @@ export default function PACPortal() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                           <div style={{ textAlign: 'center' }}>
-                            <div style={{ color: '#C9A84C', fontWeight: '800', fontSize: '1rem' }}>${m.fee || '500'}</div>
+                            <div style={{ color: '#C9A84C', fontWeight: '800', fontSize: '1rem' }}>{m.fee != null ? `$${m.fee}` : '—'}</div>
                             <div style={{ color: '#555', fontSize: '0.7rem' }}>{t('pac.missions.fee')}</div>
                           </div>
 

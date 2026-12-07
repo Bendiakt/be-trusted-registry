@@ -61,6 +61,14 @@ const resetPasswordLimiter = makeRateLimiter({
   message: { error: 'Too many reset attempts. Try again later.' },
 })
 
+// GET /verify-email had no limit: cap token guesses per IP.
+const verifyEmailLimiter = makeRateLimiter({
+  _prefix: 'rl:auth:verify:',
+  windowMs: 15 * 60 * 1000, max: 10,
+  standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Too many verification attempts. Try again later.' },
+})
+
 const profileLimiter = makeRateLimiter({
   _prefix: 'rl:auth:profile:',
   windowMs: 15 * 60 * 1000, max: 10,
@@ -160,7 +168,7 @@ router.post('/register', registerLimiter, validate(schemas.register), async (req
 })
 
 // ── GET /verify-email ─────────────────────────────────────────────────────────
-router.get('/verify-email', async (req, res) => {
+router.get('/verify-email', verifyEmailLimiter, async (req, res) => {
   const token = String(req.query.token || '').trim()
   if (!token) return res.status(400).json({ error: 'Missing token' })
   try {
