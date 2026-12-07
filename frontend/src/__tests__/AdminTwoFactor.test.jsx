@@ -73,3 +73,18 @@ test('setup answering TOTP_ALREADY_ENABLED hides the panel', async () => {
   fireEvent.click(await screen.findByTestId('admin-2fa-start'))
   await waitFor(() => expect(container.innerHTML).toBe(''))
 })
+
+test('PAC portal: own explanation line, and onEnabled runs once 2FA is on', async () => {
+  api.get
+    .mockResolvedValueOnce({ data: { enabled: false } })
+    .mockResolvedValueOnce({ data: { qr: QR, secret: 'K' } })
+  api.post.mockResolvedValueOnce({ data: {} })
+  const onEnabled = vi.fn()
+  render(<AdminTwoFactor requiredKey="pac.twofa_required" onEnabled={onEnabled} />)
+  expect(await screen.findByText('pac.twofa_required')).toBeInTheDocument()
+  fireEvent.click(screen.getByTestId('admin-2fa-start'))
+  fireEvent.change(await screen.findByTestId('admin-2fa-code'), { target: { value: '123456' } })
+  fireEvent.click(screen.getByTestId('admin-2fa-confirm'))
+  await screen.findByTestId('admin-2fa-done')
+  expect(onEnabled).toHaveBeenCalledTimes(1)
+})

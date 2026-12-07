@@ -2,7 +2,7 @@ const express = require('express')
 const router = express.Router()
 const Stripe = require('stripe')
 const { query } = require('../db')
-const { auth, requireAdmin } = require('../lib/authUtils')
+const { auth, requireAdmin, requirePacMFA } = require('../lib/authUtils')
 const { validate, schemas } = require('../lib/validators')
 const { checkFraud } = require('../lib/fraudDetection')
 const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecision,
@@ -1179,7 +1179,7 @@ const PAC_UPGRADE_NAMES = {
 }
 const MIN_MISSIONS_UPGRADE = { S2: PAC_TIERS.S2.min_missions_to_reach, S3: PAC_TIERS.S3.min_missions_to_reach }
 
-router.post('/pac-upgrade-checkout', auth, async (req, res) => {
+router.post('/pac-upgrade-checkout', auth, requirePacMFA, async (req, res) => {
   try {
     if (req.user.role !== 'pac') {
       return res.status(403).json({ error: 'Only PAC agents can upgrade' })

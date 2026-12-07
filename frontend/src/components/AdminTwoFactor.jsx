@@ -1,7 +1,9 @@
 /**
- * AdminTwoFactor — lets an admin turn on two-factor authentication (TOTP).
+ * AdminTwoFactor — lets an admin or a PAC agent turn on two-factor authentication (TOTP).
  *
- * Admin write routes answer 403 MFA_REQUIRED until 2FA is enabled. This panel:
+ * Admin write routes and the PAC portal routes answer 403 MFA_REQUIRED until 2FA
+ * is enabled. `requiredKey` sets the explanation line; `onEnabled` runs once 2FA is on
+ * (the PAC portal reloads its data). This panel:
  *   GET  /api/auth/2fa/status → { enabled }        (hidden once 2FA is on)
  *   GET  /api/auth/2fa/setup  → { qr, secret }     (QR code + manual key)
  *   POST /api/auth/2fa/verify { token }            (first 6-digit code turns it on)
@@ -13,7 +15,7 @@ import api from '../lib/api'
 const box = { border: '1px solid #C9A84C', borderRadius: '10px', padding: '1rem 1.25rem', marginBottom: '1.5rem', background: '#1a1608', color: '#ddd', fontSize: '0.9rem' }
 const btn = { background: '#C9A84C', color: '#111', border: 'none', borderRadius: '6px', padding: '0.5rem 1rem', fontWeight: 700, cursor: 'pointer' }
 
-export default function AdminTwoFactor () {
+export default function AdminTwoFactor ({ requiredKey = 'admin.twofa.required', onEnabled } = {}) {
   const { t } = useTranslation()
   const [enabled, setEnabled] = useState(null)   // null = unknown (hidden)
   const [setup, setSetup]     = useState(null)   // { qr, secret }
@@ -47,6 +49,7 @@ export default function AdminTwoFactor () {
     try {
       await api.post('/api/auth/2fa/verify', { token: code })
       setDone(true); setEnabled(true); setSetup(null)
+      onEnabled?.()
     } catch {
       setError(t('admin.twofa.invalid_code'))
     } finally { setBusy(false) }
@@ -58,7 +61,7 @@ export default function AdminTwoFactor () {
   return (
     <div data-testid="admin-2fa" style={box}>
       <strong style={{ color: '#C9A84C' }}>{t('admin.twofa.title')}</strong>
-      <p style={{ margin: '0.5rem 0 0.75rem' }}>{t('admin.twofa.required')}</p>
+      <p style={{ margin: '0.5rem 0 0.75rem' }}>{t(requiredKey)}</p>
       {!setup && (
         <button type="button" data-testid="admin-2fa-start" style={btn} disabled={busy} onClick={start}>
           {busy ? t('admin.twofa.loading') : t('admin.twofa.start')}

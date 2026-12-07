@@ -371,7 +371,8 @@
       "entries": "条记录",
       "commission_note": "您的佣金如何计算？",
       "commission_desc": "每个任务均有固定费用。当客户公司通过 Stripe 确认付款后，您的佣金（作为 {{tier}} 级代理，佣金比例为 {{pct}}%）将自动计算。款项由 B&E Consult FZCO 按您的月度周期处理。"
-    }
+    },
+    "twofa_required": "PAC 代理必须启用双重身份验证：在此账户启用之前，任务、报告、KYC 和收益将保持锁定。"
   },
   "verify": {
     "subtitle": "官方供应商认证核查",

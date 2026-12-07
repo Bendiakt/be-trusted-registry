@@ -5,7 +5,7 @@ const rateLimit  = require('express-rate-limit')
 const router     = express.Router()
 
 const { query }                           = require('../db')
-const { auth }                            = require('../lib/authUtils')
+const { auth, requirePacMFA }             = require('../lib/authUtils')
 const { mapMissionRow }                   = require('../lib/mappers')
 const { logAudit }                        = require('../lib/audit')
 const { sendMissionAssigned,
@@ -40,7 +40,7 @@ const pacPublicLimiter = rateLimit({
 })
 
 // ── GET /api/pac/missions ─────────────────────────────────────────────────────
-router.get('/missions', auth, pacReadLimiter, async (req, res) => {
+router.get('/missions', auth, requirePacMFA, pacReadLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
     const result = await query(
@@ -58,7 +58,7 @@ router.get('/missions', auth, pacReadLimiter, async (req, res) => {
 })
 
 // ── GET /api/pac/missions/:id ─────────────────────────────────────────────────
-router.get('/missions/:id', auth, pacReadLimiter, async (req, res) => {
+router.get('/missions/:id', auth, requirePacMFA, pacReadLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
     const missionId = parseInt(req.params.id, 10)
@@ -89,7 +89,7 @@ router.get('/missions/:id', auth, pacReadLimiter, async (req, res) => {
 })
 
 // ── GET /api/pac/missions/:id/pdf ─────────────────────────────────────────────
-router.get('/missions/:id/pdf', auth, pacReadLimiter, async (req, res) => {
+router.get('/missions/:id/pdf', auth, requirePacMFA, pacReadLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac' && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' })
@@ -265,7 +265,7 @@ router.get('/profile', auth, pacReadLimiter, async (req, res) => {
 })
 
 // ── POST /api/pac/profile ─────────────────────────────────────────────────────
-router.post('/profile', auth, pacWriteLimiter, validate(schemas.updatePacProfile), async (req, res) => {
+router.post('/profile', auth, requirePacMFA, pacWriteLimiter, validate(schemas.updatePacProfile), async (req, res) => {
   if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
   try {
     const { name, location, languages, certifications, bio } = req.body
@@ -295,7 +295,7 @@ router.post('/profile', auth, pacWriteLimiter, validate(schemas.updatePacProfile
 })
 
 // ── POST /api/pac/missions/:id/accept ────────────────────────────────────────
-router.post('/missions/:id/accept', auth, pacWriteLimiter, async (req, res) => {
+router.post('/missions/:id/accept', auth, requirePacMFA, pacWriteLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
     const missionId = parseInt(req.params.id, 10)
@@ -335,7 +335,7 @@ router.post('/missions/:id/accept', auth, pacWriteLimiter, async (req, res) => {
 })
 
 // ── POST /api/pac/missions/:id/complete ──────────────────────────────────────
-router.post('/missions/:id/complete', auth, pacWriteLimiter, validate(schemas.submitMissionReport), async (req, res) => {
+router.post('/missions/:id/complete', auth, requirePacMFA, pacWriteLimiter, validate(schemas.submitMissionReport), async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
     const missionId = parseInt(req.params.id, 10)
@@ -420,7 +420,7 @@ router.post('/missions/:id/complete', auth, pacWriteLimiter, validate(schemas.su
 // ── GET /api/pac/progress — achievement progress for the logged-in agent ──────
 // Returns current stats vs. the next-tier thresholds so the frontend
 // can render the progress bars without computing anything.
-router.get('/progress', auth, pacReadLimiter, async (req, res) => {
+router.get('/progress', auth, requirePacMFA, pacReadLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'PAC agents only' })
 
@@ -682,7 +682,7 @@ router.get('/directory/:id', pacPublicLimiter, async (req, res) => {
 // ── GET /api/pac/earnings ─────────────────────────────────────────────────────
 // Returns the agent's commission earnings per completed mission, plus aggregate
 // totals. Only missions assigned to the requesting PAC user are returned.
-router.get('/earnings', auth, pacReadLimiter, async (req, res) => {
+router.get('/earnings', auth, requirePacMFA, pacReadLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
 

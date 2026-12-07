@@ -371,7 +371,8 @@
       "entries": "entrada(s)",
       "commission_note": "¿Cómo se calculan sus comisiones?",
       "commission_desc": "Cada misión tiene un honorario fijo. Su comisión ({{pct}}% como agente {{tier}}) se calcula cuando la empresa cliente confirma el pago a través de Stripe. Los pagos son procesados por B&E Consult FZCO en su ciclo mensual."
-    }
+    },
+    "twofa_required": "La autenticación en dos pasos es obligatoria para los agentes PAC: misiones, informes, KYC y ganancias permanecen bloqueados hasta activarla en esta cuenta."
   },
   "verify": {
     "subtitle": "Verificación oficial de proveedor",

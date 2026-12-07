@@ -172,16 +172,17 @@ const requireAdmin = (req, res, next) => {
  * Admins without TOTP configured receive a 403 with code MFA_REQUIRED so
  * the frontend can redirect them to the TOTP setup screen.
  */
+// totp_enabled, not totp_secret: GET /2fa/setup stores the secret before the
+// first code is confirmed, so a secret alone does not mean 2FA is on.
+const hasTotpEnabled = async (userId) => {
+  const result = await query('SELECT totp_enabled FROM users WHERE id = $1 LIMIT 1', [userId])
+  return result.rows[0]?.totp_enabled === true
+}
+
 const requireAdminMFA = async (req, res, next) => {
   if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' })
   try {
-    const result = await query(
-      'SELECT totp_enabled FROM users WHERE id = $1 LIMIT 1',
-      [req.user.id]
-    )
-    // totp_enabled, not totp_secret: GET /2fa/setup stores the secret before the
-    // first code is confirmed, so a secret alone does not mean 2FA is on.
-    if (result.rows[0]?.totp_enabled !== true) {
+    if (!(await hasTotpEnabled(req.user.id))) {
       return res.status(403).json({
         error: 'MFA required. Enable two-factor authentication to access admin functions.',
         code:  'MFA_REQUIRED',
@@ -190,6 +191,29 @@ const requireAdminMFA = async (req, res, next) => {
     return next()
   } catch (err) {
     console.error(JSON.stringify({ event: 'requireAdminMFA.error', err: err.message }))
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+}
+
+/**
+ * requirePacMFA — PAC agents handle KYC data, client sites and field reports:
+ * their portal routes require 2FA. Must come after auth. A PAC without TOTP
+ * enabled gets 403 MFA_REQUIRED (the portal then shows the 2FA setup panel).
+ * Other roles pass through to the route's own role check (e.g. admins reading a
+ * mission PDF), so this never widens access.
+ */
+const requirePacMFA = async (req, res, next) => {
+  if (req.user?.role !== 'pac') return next()
+  try {
+    if (!(await hasTotpEnabled(req.user.id))) {
+      return res.status(403).json({
+        error: 'MFA required. Enable two-factor authentication to use the PAC portal.',
+        code:  'MFA_REQUIRED',
+      })
+    }
+    return next()
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'requirePacMFA.error', err: err.message }))
     return res.status(500).json({ error: 'Internal server error' })
   }
 }
@@ -241,6 +265,7 @@ module.exports = {
   auth,
   requireAdmin,
   requireAdminMFA,
+  requirePacMFA,
   requireRole,
   // validators
   validatePassword,
