@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
+import TraderStats from '../components/TraderStats'
 import { getSession, clearSession } from '../lib/session'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
@@ -229,7 +230,6 @@ export default function TraderPortal() {
     btn:     { background:'linear-gradient(135deg,#C9A84C,#9A7B2E)', color:'#111', padding:'0.55rem 1.1rem', borderRadius:'6px', border:'none', fontWeight:'700', cursor:'pointer', fontSize:'0.8rem' },
     outline: { background:'transparent', color:'#C9A84C', padding:'0.55rem 1.1rem', borderRadius:'6px', border:'1px solid #C9A84C', fontWeight:'600', cursor:'pointer', fontSize:'0.8rem' },
     tab:     (active) => ({ padding:'0.5rem 1.2rem', borderRadius:'6px', border:'none', cursor:'pointer', fontWeight:active?'700':'400', background:active?'linear-gradient(135deg,#C9A84C,#9A7B2E)':'#1f1f1f', color:active?'#111':'#888', fontSize:'0.85rem', transition:'all 0.15s' }),
-    stat:    { background:'#1a1a1a', border:'1px solid #2a2a2a', borderRadius:'10px', padding:'1rem 1.25rem', display:'flex', flexDirection:'column', gap:'0.25rem' },
   }
 
   const lvlLabel = (l) => l > 0 ? `L${l}` : '—'
@@ -443,26 +443,7 @@ export default function TraderPortal() {
         </div>
 
         {/* Stats banner */}
-        {stats && (
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:'0.75rem', marginBottom:'1.75rem' }}>
-            <div style={G.stat}>
-              <div style={{ fontSize:'1.5rem', fontWeight:'800', color:'#C9A84C' }}>{stats.watched_total}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_watched')}</div>
-            </div>
-            <div style={G.stat}>
-              <div style={{ fontSize:'1.5rem', fontWeight:'800', color:'#2ecc71' }}>{stats.watched_certified}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_certified')}</div>
-            </div>
-            <div style={G.stat}>
-              <div style={{ fontSize:'1.5rem', fontWeight:'800', color: stats.expiring_soon > 0 ? '#f39c12' : '#eee' }}>{stats.expiring_soon}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_expiring')}</div>
-            </div>
-            <div style={G.stat}>
-              <div style={{ fontSize:'1.5rem', fontWeight:'800', color:'#888' }}>{stats.uncertified}</div>
-              <div style={{ color:'#555', fontSize:'0.75rem' }}>{t('trader.stat_uncertified')}</div>
-            </div>
-          </div>
-        )}
+        <TraderStats stats={stats} />
 
         {/* Tabs */}
         <div style={{ display:'flex', gap:'0.5rem', marginBottom:'1.25rem' }}>

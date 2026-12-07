@@ -72,33 +72,71 @@ const writeLimiter = makeRateLimiter({
 })
 
 // ── GET /api/trader/stats ─────────────────────────────────────────────────────
-// Dashboard KPIs: watchlist size, cert coverage, expiring-soon count.
+// Dashboard KPIs for the trader's watchlist. Each watched company falls in exactly
+// one certification bucket, from its best certificate (a valid active one first,
+// otherwise the latest active/expired one):
+//   certified   — active and not past its expiry date
+//   expired     — status expired, or active but past its expiry date
+//   uncertified — no active or expired certificate at all
+// so certified + expired + uncertified = watched_total. expiring_soon is the subset
+// of certified that expires within 30 days. Risk and trust come from the latest
+// trust_scores row. watched_certified is kept as an alias of certified.
+const EXPIRING_DAYS = 30
+
 router.get('/stats', requireTrader, requireActiveSubscription, readLimiter, async (req, res) => {
   try {
-    const userId = req.user.id
-    const stats = await query(
-      `SELECT
-         COUNT(*)                                                                AS watched_total,
-         COUNT(*) FILTER (WHERE c.certification_level > 0)                     AS watched_certified,
-         COUNT(*) FILTER (WHERE cert.expires_at < NOW() + INTERVAL '30 days'
-                            AND cert.expires_at > NOW()
-                            AND cert.status = 'active')                        AS expiring_soon,
-         COUNT(*) FILTER (WHERE cert.status = 'expired'
-                           OR c.certification_level = 0)                       AS uncertified
-       FROM trader_watchlist tw
-       JOIN companies     c    ON c.id   = tw.company_id
-       LEFT JOIN certifications cert
-              ON cert.company_id = c.id
-             AND cert.status IN ('active', 'expired')
-             AND cert.id = (
-                   SELECT id FROM certifications
-                    WHERE company_id = c.id
-                    ORDER BY created_at DESC LIMIT 1
-                 )
-      WHERE tw.user_id = $1`,
-      [userId]
+    const result = await query(
+      `WITH w AS (
+         SELECT tw.added_at,
+                cert.status AS cert_status, cert.level AS cert_level, cert.expires_at,
+                (cert.status = 'active' AND (cert.expires_at IS NULL OR cert.expires_at > NOW())) AS is_valid,
+                ts.score, ts.risk_level
+           FROM trader_watchlist tw
+           JOIN companies c ON c.id = tw.company_id
+           LEFT JOIN LATERAL (
+             SELECT status, level, expires_at
+               FROM certifications
+              WHERE company_id = c.id AND status IN ('active', 'expired')
+              ORDER BY (status = 'active' AND (expires_at IS NULL OR expires_at > NOW())) DESC,
+                       expires_at DESC NULLS LAST, id DESC
+              LIMIT 1
+           ) cert ON true
+           LEFT JOIN LATERAL (
+             SELECT score, risk_level FROM trust_scores
+              WHERE company_id = c.id ORDER BY computed_at DESC LIMIT 1
+           ) ts ON true
+          WHERE tw.user_id = $1
+       )
+       SELECT COUNT(*)::int                                                         AS watched_total,
+              COUNT(*) FILTER (WHERE is_valid)::int                                 AS certified,
+              COUNT(*) FILTER (WHERE is_valid AND expires_at <= NOW() + make_interval(days => $2::int))::int AS expiring_soon,
+              COUNT(*) FILTER (WHERE cert_status IS NOT NULL AND NOT is_valid)::int AS expired,
+              COUNT(*) FILTER (WHERE cert_status IS NULL)::int                      AS uncertified,
+              COUNT(*) FILTER (WHERE is_valid AND cert_level = 1)::int              AS level_1,
+              COUNT(*) FILTER (WHERE is_valid AND cert_level = 2)::int              AS level_2,
+              COUNT(*) FILTER (WHERE is_valid AND cert_level >= 3)::int             AS level_3,
+              COUNT(*) FILTER (WHERE risk_level = 'high')::int                      AS high_risk,
+              ROUND(AVG(score))::int                                                AS avg_trust,
+              COUNT(*) FILTER (WHERE added_at > NOW() - INTERVAL '30 days')::int    AS added_30d
+         FROM w`,
+      [req.user.id, EXPIRING_DAYS]
     )
-    res.json(stats.rows[0] || { watched_total: 0, watched_certified: 0, expiring_soon: 0, uncertified: 0 })
+    const r = result.rows[0] || {}
+    const n = (v) => Number(v) || 0
+    const certified = n(r.certified)
+    res.json({
+      watched_total: n(r.watched_total),
+      certified,
+      watched_certified: certified,
+      expiring_soon: n(r.expiring_soon),
+      expiring_days: EXPIRING_DAYS,
+      expired: n(r.expired),
+      uncertified: n(r.uncertified),
+      by_level: { 1: n(r.level_1), 2: n(r.level_2), 3: n(r.level_3) },
+      high_risk: n(r.high_risk),
+      avg_trust: r.avg_trust == null ? null : Number(r.avg_trust),
+      added_30d: n(r.added_30d),
+    })
   } catch (err) {
     console.error(JSON.stringify({ event: 'trader.stats.error', userId: req.user?.id, err: err.message }))
     res.status(500).json({ error: 'Failed to load stats' })
