@@ -14,7 +14,7 @@ const rateLimit = require('express-rate-limit')
 const { query } = require('../db')
 const { auth, requirePacMFA } = require('../lib/authUtils')
 const { PAC_TIERS, BONUS_RATE, normalizeTier } = require('../lib/pacTiers')
-const { buildProgress } = require('../lib/pacProgress')
+const { buildProgress, PROGRESS_COLUMNS } = require('../lib/pacProgress')
 const { loadNetwork } = require('../lib/pacNetwork')
 
 const router  = express.Router()
@@ -23,8 +23,9 @@ const limiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, le
 const TIER_ORDER = ['S1', 'S2', 'S3']
 
 async function loadProfile (userId) {
+  // PROGRESS_COLUMNS after pp.*: its computed months_as_s2 / months_active win.
   const { rows } = await query(`
-    SELECT pp.*, GREATEST(0, EXTRACT(MONTH FROM AGE(NOW(), u.created_at))::int) AS months_active
+    SELECT pp.*, ${PROGRESS_COLUMNS}
       FROM pac_profiles pp
       JOIN users u ON u.id = pp.user_id
      WHERE pp.user_id = $1

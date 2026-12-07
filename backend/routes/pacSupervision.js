@@ -26,6 +26,7 @@ const { auth, requireAdmin, requirePacMFA } = require('../lib/auth')
 const rateLimit = require('express-rate-limit')
 const { logAudit } = require('../lib/audit')
 const { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig } = require('../lib/pacTiers')
+const { loadProgress, unmetResponse } = require('../lib/pacProgress')
 
 const pacLimiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false })
 
@@ -577,18 +578,10 @@ router.post('/upgrade-request', auth, requirePacMFA, pacLimiter, async (req, res
     const nextTier = tierConfig(pac.pac_tier)?.next ?? null
     if (!nextTier) return res.status(400).json({ error: 'Already at maximum tier (S3)' })
 
-    // Require minimum completed missions (lib/pacTiers.js: S1→S2: 5, S2→S3: 10)
-    const MIN_MISSIONS = { S2: PAC_TIERS.S2.min_missions_to_reach, S3: PAC_TIERS.S3.min_missions_to_reach }
-    const { rows: mRows } = await query(
-      `SELECT COUNT(*) AS cnt FROM missions WHERE assigned_to = $1 AND status = 'completed'`,
-      [req.user.id]
-    )
-    const completed = parseInt(mRows[0].cnt, 10)
-    if (completed < MIN_MISSIONS[nextTier]) {
-      return res.status(400).json({
-        error: `You need at least ${MIN_MISSIONS[nextTier]} completed missions to apply for ${nextTier}. You have ${completed}.`,
-        completed, required: MIN_MISSIONS[nextTier],
-      })
+    // Every upgrade criterion must be met (lib/pacProgress.js — same checklist as /api/pac/progress)
+    const progress = await loadProgress(query, req.user.id)
+    if (!progress || !progress.eligible) {
+      return res.status(400).json(progress ? unmetResponse(progress) : { error: 'PAC profile not found' })
     }
 
     // Set pac_tier to requested and kyc_status to pending

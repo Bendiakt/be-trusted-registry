@@ -19,7 +19,7 @@ process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-refresh
 // S3 (pac 1, user 101) → S2 (pac 2, user 102) → S1 (pac 3, user 103) and S1 (pac 4, user 104)
 const PROFILES = {
   101: { id: 1, user_id: 101, full_name: 'Sam Senior', pac_tier: 'S3', commission_rate: '0.20', kyc_status: 'approved', membership_active: true, missions_completed: 30, missions_on_time: 27, admin_score_total: 45, admin_score_count: 10, client_score_total: 44, client_score_count: 10, double_rejections: 0, months_active: 20 },
-  103: { id: 3, user_id: 103, full_name: 'Ana Associate', pac_tier: 'S1', commission_rate: '0.10', kyc_status: 'approved', membership_active: false, missions_completed: 4, missions_on_time: 4, admin_score_total: 18, admin_score_count: 4, client_score_total: 0, client_score_count: 0, double_rejections: 0, months_active: 3 },
+  103: { id: 3, user_id: 103, full_name: 'Ana Associate', pac_tier: 'S1', commission_rate: '0.10', kyc_status: 'approved', membership_active: false, missions_completed: 4, missions_on_time: 4, admin_score_total: 18, admin_score_count: 4, client_score_total: 0, client_score_count: 0, double_rejections: 0, months_active: 2 },
 }
 const DOWNLINE_OF = {
   1: [
@@ -110,7 +110,7 @@ describe('buildNetwork (pure)', () => {
 })
 
 describe('buildProgress (shared criteria)', () => {
-  test('S1 with 4 missions, good scores, 3 months: 3 of 5 criteria met → 60 %', () => {
+  test('S1 with 4 missions, good scores, 2 months: 3 of 5 criteria met → 60 %', () => {
     const p = buildProgress(PROFILES[103])
     assert.equal(p.targetTier, 'S2')
     assert.equal(p.totalCount, 5)

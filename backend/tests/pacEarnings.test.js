@@ -101,40 +101,10 @@ function onTimeRate(on_time, completed) {
   return completed > 0 ? +(on_time / completed).toFixed(2) : 0
 }
 
-/**
- * Build S1→S2 criteria array.
- * Each entry: { key, value, target, met }
- */
-function s1Criteria(p) {
-  const adminAvg  = scoreAvg(p.admin_score_total, p.admin_score_count)
-  const otr       = onTimeRate(p.missions_on_time, p.missions_completed)
-  return [
-    { key: 'missions',          value: p.missions_completed, target: 10,   met: p.missions_completed >= 10 },
-    { key: 'admin_score',       value: adminAvg,             target: 4.0,  met: adminAvg >= 4.0 },
-    { key: 'on_time_rate',      value: otr,                  target: 0.85, met: otr >= 0.85 },
-    { key: 'double_rejections', value: p.double_rejections,  target: 0,    met: p.double_rejections === 0 },
-    { key: 'seniority',         value: p.months_active,      target: 6,    met: p.months_active >= 6 },
-  ]
-}
-
-/**
- * Build S2→S3 criteria array.
- */
-function s2Criteria(p) {
-  const adminAvg  = scoreAvg(p.admin_score_total,  p.admin_score_count)
-  const clientAvg = scoreAvg(p.client_score_total, p.client_score_count)
-  const otr       = onTimeRate(p.missions_on_time, p.missions_completed)
-  return [
-    { key: 'missions',         value: p.missions_completed,      target: 25,   met: p.missions_completed >= 25 },
-    { key: 'l2_missions',      value: p.l2_missions_completed,   target: 10,   met: p.l2_missions_completed >= 10 },
-    { key: 'admin_score',      value: adminAvg,                  target: 4.5,  met: adminAvg >= 4.5 },
-    { key: 'client_score',     value: clientAvg,                 target: 4.3,  met: clientAvg >= 4.3 },
-    { key: 'on_time_rate',     value: otr,                       target: 0.90, met: otr >= 0.90 },
-    { key: 'supervised_s1',    value: p.supervised_s1_completed, target: 3,    met: p.supervised_s1_completed >= 3 },
-    { key: 'no_disputes',      value: p.double_rejections,       target: 0,    met: p.double_rejections === 0 },
-    { key: 'months_as_s2',     value: p.months_as_s2,            target: 12,   met: p.months_as_s2 >= 12 },
-  ]
-}
+// S1→S2 and S2→S3 criteria: the real lib/pacProgress.js (thresholds in lib/pacTiers.js).
+const { buildProgress } = require('../lib/pacProgress')
+const s1Criteria = (p) => buildProgress({ ...p, pac_tier: 'S1' }).criteria
+const s2Criteria = (p) => buildProgress({ ...p, pac_tier: 'S2' }).criteria
 
 /**
  * Progress percentage from criteria array.
@@ -401,8 +371,8 @@ describe('Progress — S2→S3 criteria', () => {
     assert.ok(!c.find(x => x.key === 'client_score').met)
   })
 
-  test('months_as_s2 below 12 → not met', () => {
-    const c = s2Criteria({ ...fullS2, months_as_s2: 11 })
+  test('months_as_s2 below 6 → not met', () => {
+    const c = s2Criteria({ ...fullS2, months_as_s2: 5 })
     assert.ok(!c.find(x => x.key === 'months_as_s2').met)
   })
 
@@ -416,9 +386,9 @@ describe('Progress — S2→S3 criteria', () => {
     assert.equal(c.find(x => x.key === 'l2_missions').target, 10)
   })
 
-  test('target for months_as_s2 is 12', () => {
+  test('target for months_as_s2 is 6', () => {
     const c = s2Criteria(fullS2)
-    assert.equal(c.find(x => x.key === 'months_as_s2').target, 12)
+    assert.equal(c.find(x => x.key === 'months_as_s2').target, 6)
   })
 })
 

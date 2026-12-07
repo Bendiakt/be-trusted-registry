@@ -122,76 +122,77 @@ describe('Bonus final calculation', () => {
   })
 })
 
-// ── Upgrade request minimum missions ─────────────────────────────────────────
-describe('PAC upgrade minimum mission requirements', () => {
-  test('S1→S2 requires 5 completed missions', () => {
-    assert.strictEqual(PAC_TIERS.S2.min_missions_to_reach, 5)
+// ── Upgrade criteria (lib/pacProgress.js — the real code, not a copy) ────────
+const { buildProgress } = require('../lib/pacProgress')
+
+const s1Agent = (o = {}) => ({
+  pac_tier: 'S1', missions_completed: 10, missions_on_time: 9, double_rejections: 0,
+  admin_score_total: 40, admin_score_count: 10, months_active: 3, ...o,
+})
+const s2Agent = (o = {}) => ({
+  pac_tier: 'S2', missions_completed: 25, missions_on_time: 23, l2_missions_completed: 10,
+  admin_score_total: 45, admin_score_count: 10, client_score_total: 43, client_score_count: 10,
+  supervised_s1_completed: 3, double_rejections: 0, months_as_s2: 6, ...o,
+})
+
+describe('Upgrade thresholds — one source (lib/pacTiers.js)', () => {
+  test('S1→S2: 10 quality missions, B&E score 4.0, 85 % on time, 0 double rejection, 3 months', () => {
+    assert.deepStrictEqual({ ...PAC_TIERS.S2.upgrade_criteria },
+      { missions: 10, admin_score: 4.0, on_time_rate: 0.85, double_rejections: 0, seniority_months: 3 })
   })
-  test('S2→S3 requires 10 completed missions', () => {
-    assert.strictEqual(PAC_TIERS.S3.min_missions_to_reach, 10)
+  test('S2→S3: 25 missions, 10 L2, scores 4.5 / 4.3, 90 % on time, 3 S1 supervised, 0 dispute, 6 months as S2', () => {
+    assert.deepStrictEqual({ ...PAC_TIERS.S3.upgrade_criteria },
+      { missions: 25, l2_missions: 10, admin_score: 4.5, client_score: 4.3, on_time_rate: 0.90,
+        supervised_s1: 3, double_rejections: 0, months_as_s2: 6 })
   })
 })
 
-// ── Achievement eligibility logic ─────────────────────────────────────────────
 describe('Achievement eligibility — S1→S2 criteria', () => {
-  // Mirror the eligibility function from cronJobs (pure logic, no DB)
-  const isEligibleS2 = (agent) =>
-    agent.missions_completed >= 10 &&
-    agent.admin_avg >= 4.0 &&
-    agent.on_time_rate >= 0.85 &&
-    agent.double_rejections === 0 &&
-    agent.months_active >= 6
-
-  test('all criteria met → eligible', () => {
-    assert.ok(isEligibleS2({ missions_completed: 10, admin_avg: 4.0, on_time_rate: 0.85, double_rejections: 0, months_active: 6 }))
-  })
-  test('missing one mission → not eligible', () => {
-    assert.ok(!isEligibleS2({ missions_completed: 9, admin_avg: 4.5, on_time_rate: 0.90, double_rejections: 0, months_active: 8 }))
-  })
-  test('admin_avg below threshold → not eligible', () => {
-    assert.ok(!isEligibleS2({ missions_completed: 15, admin_avg: 3.9, on_time_rate: 0.90, double_rejections: 0, months_active: 8 }))
-  })
-  test('on_time_rate below threshold → not eligible', () => {
-    assert.ok(!isEligibleS2({ missions_completed: 15, admin_avg: 4.2, on_time_rate: 0.84, double_rejections: 0, months_active: 8 }))
-  })
-  test('has double rejection → not eligible', () => {
-    assert.ok(!isEligibleS2({ missions_completed: 15, admin_avg: 4.2, on_time_rate: 0.90, double_rejections: 1, months_active: 8 }))
-  })
-  test('seniority below 6 months → not eligible', () => {
-    assert.ok(!isEligibleS2({ missions_completed: 15, admin_avg: 4.2, on_time_rate: 0.90, double_rejections: 0, months_active: 5 }))
-  })
-  test('exact boundary values → eligible', () => {
-    assert.ok(isEligibleS2({ missions_completed: 10, admin_avg: 4.0, on_time_rate: 0.85, double_rejections: 0, months_active: 6 }))
+  const ok = (o) => buildProgress(s1Agent(o)).eligible
+  test('exact boundary values → eligible', () => assert.ok(ok()))
+  test('9 missions → not eligible', () => assert.ok(!ok({ missions_completed: 9, missions_on_time: 9 })))
+  test('B&E score 3.9 → not eligible', () => assert.ok(!ok({ admin_score_total: 39 })))
+  test('on-time 80 % → not eligible', () => assert.ok(!ok({ missions_on_time: 8 })))
+  test('one double rejection → not eligible', () => assert.ok(!ok({ double_rejections: 1 })))
+  test('2 months on the platform → not eligible', () => assert.ok(!ok({ months_active: 2 })))
+  test('progress reports 5 criteria and 100 %', () => {
+    const p = buildProgress(s1Agent())
+    assert.strictEqual(p.totalCount, 5); assert.strictEqual(p.pct, 100); assert.strictEqual(p.targetTier, 'S2')
   })
 })
 
 describe('Achievement eligibility — S2→S3 criteria', () => {
-  const isEligibleS3 = (agent) =>
-    agent.missions_completed >= 25 &&
-    agent.l2_missions_completed >= 10 &&
-    agent.admin_avg >= 4.5 &&
-    agent.client_avg >= 4.3 &&
-    agent.on_time_rate >= 0.90 &&
-    agent.supervised_s1_completed >= 3 &&
-    agent.months_as_s2 >= 12
+  const ok = (o) => buildProgress(s2Agent(o)).eligible
+  test('exact boundary values → eligible', () => assert.ok(ok()))
+  test('24 missions → not eligible', () => assert.ok(!ok({ missions_completed: 24, missions_on_time: 22 })))
+  test('9 L2 missions → not eligible', () => assert.ok(!ok({ l2_missions_completed: 9 })))
+  test('B&E score 4.4 → not eligible', () => assert.ok(!ok({ admin_score_total: 44 })))
+  test('client score 4.2 → not eligible', () => assert.ok(!ok({ client_score_total: 42 })))
+  test('2 S1 missions supervised → not eligible', () => assert.ok(!ok({ supervised_s1_completed: 2 })))
+  test('a dispute → not eligible', () => assert.ok(!ok({ double_rejections: 1 })))
+  test('5 months as S2 → not eligible', () => assert.ok(!ok({ months_as_s2: 5 })))
+  test('S3 has no next tier', () => {
+    const p = buildProgress({ pac_tier: 'S3' })
+    assert.strictEqual(p.targetTier, null); assert.strictEqual(p.eligible, false)
+  })
+})
 
-  test('all criteria met → eligible', () => {
-    assert.ok(isEligibleS3({ missions_completed: 25, l2_missions_completed: 10, admin_avg: 4.5, client_avg: 4.3, on_time_rate: 0.90, supervised_s1_completed: 3, months_as_s2: 12 }))
+describe('Upgrade gates and cron use the shared checklist', () => {
+  const src = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8')
+  for (const f of ['routes/pacSupervision.js', 'routes/payments.js']) {
+    test(`${f} refuses an upgrade until every criterion is met`, () => {
+      assert.match(src(f), /loadProgress\(query, req\.user\.id\)[\s\S]{0,120}!progress\.eligible/)
+      assert.doesNotMatch(src(f), /min_missions_to_reach|MIN_MISSIONS/)
+    })
+  }
+  test('the achievement cron uses buildProgress (no copied thresholds)', () => {
+    const c = src('lib/cronJobs.js')
+    assert.match(c, /buildProgress\(agent\)/)
+    assert.doesNotMatch(c, />= 25 &&|months_active >= /)
   })
-  test('insufficient L2 missions → not eligible', () => {
-    assert.ok(!isEligibleS3({ missions_completed: 30, l2_missions_completed: 9, admin_avg: 4.8, client_avg: 4.5, on_time_rate: 0.95, supervised_s1_completed: 5, months_as_s2: 14 }))
-  })
-  test('admin_avg below 4.5 → not eligible', () => {
-    assert.ok(!isEligibleS3({ missions_completed: 30, l2_missions_completed: 12, admin_avg: 4.4, client_avg: 4.5, on_time_rate: 0.95, supervised_s1_completed: 5, months_as_s2: 14 }))
-  })
-  test('client_avg below 4.3 → not eligible', () => {
-    assert.ok(!isEligibleS3({ missions_completed: 30, l2_missions_completed: 12, admin_avg: 4.6, client_avg: 4.2, on_time_rate: 0.95, supervised_s1_completed: 5, months_as_s2: 14 }))
-  })
-  test('insufficient S1 supervised → not eligible', () => {
-    assert.ok(!isEligibleS3({ missions_completed: 30, l2_missions_completed: 12, admin_avg: 4.6, client_avg: 4.4, on_time_rate: 0.95, supervised_s1_completed: 2, months_as_s2: 14 }))
-  })
-  test('insufficient months as S2 → not eligible', () => {
-    assert.ok(!isEligibleS3({ missions_completed: 30, l2_missions_completed: 12, admin_avg: 4.6, client_avg: 4.4, on_time_rate: 0.95, supervised_s1_completed: 5, months_as_s2: 11 }))
+  test('months are counted over years (13 months → 13, not 1)', () => {
+    const { monthsSince } = require('../lib/pacProgress')
+    assert.match(monthsSince('x'), /EXTRACT\(YEAR FROM AGE\(NOW\(\), x\)\) \* 12/)
   })
 })
 
@@ -204,12 +205,11 @@ describe('PAC progress endpoint — criteria structure', () => {
     assert.ok(progressSrc.includes('criteria'), 'criteria not returned in progress response')
   })
   test('criteria come from lib/pacProgress.js (shared with the dashboard)', () => {
-    assert.ok(progressSrc.includes('buildProgress'))
+    assert.ok(progressSrc.includes('loadProgress'))
   })
   test('S1→S2 uses 5 criteria', () => {
-    const libSrc = require('fs').readFileSync(require('path').join(__dirname, '../lib/pacProgress.js'), 'utf8')
-    const s2Criteria = libSrc.match(/key:.*'missions'.*key:.*'admin_score'.*key:.*'on_time_rate'.*key:.*'double_rejections'.*key:.*'seniority'/s)
-    assert.ok(s2Criteria, 'S1→S2 criteria set incomplete')
+    const keys = buildProgress({ pac_tier: 'S1' }).criteria.map(c => c.key)
+    assert.deepStrictEqual(keys, ['missions', 'admin_score', 'on_time_rate', 'double_rejections', 'seniority'])
   })
 })
 

@@ -18,7 +18,6 @@ const assert = require('node:assert/strict')
 const MAX_SUPERVISED  = { S2: 10, S3: 5 }
 const BONUS_RATE      = { L1: 0.05, L2: 0.02 }
 const COMMISSION_RATE = { S1: 0.10, S2: 0.15, S3: 0.20 }
-const MIN_MISSIONS    = { S2: 5, S3: 10 }
 
 const VALID_TASK_TYPES = [
   'weekly_checkin', 'weekly_report_review', 'weekly_mentoring', 'weekly_spot_check',
@@ -132,15 +131,6 @@ function nextTier(currentTier) {
   if (currentTier === 'S1') return 'S2'
   if (currentTier === 'S2') return 'S3'
   return null
-}
-
-/**
- * Mission count gate for tier upgrade.
- */
-function meetsUpgradeMissions(currentTier, completedMissions) {
-  const target = nextTier(currentTier)
-  if (!target) return false
-  return completedMissions >= MIN_MISSIONS[target]
 }
 
 /**
@@ -423,28 +413,7 @@ describe('Tier upgrade logic', () => {
     assert.equal(nextTier('S3'), null)
   })
 
-  test('S1→S2 requires 5 missions', () => {
-    assert.equal(MIN_MISSIONS.S2, 5)
-  })
-  test('S2→S3 requires 10 missions', () => {
-    assert.equal(MIN_MISSIONS.S3, 10)
-  })
-
-  test('S1 with 5 missions meets S2 requirement', () => {
-    assert.ok(meetsUpgradeMissions('S1', 5))
-  })
-  test('S1 with 4 missions does not meet S2 requirement', () => {
-    assert.ok(!meetsUpgradeMissions('S1', 4))
-  })
-  test('S2 with 10 missions meets S3 requirement', () => {
-    assert.ok(meetsUpgradeMissions('S2', 10))
-  })
-  test('S2 with 9 missions does not meet S3 requirement', () => {
-    assert.ok(!meetsUpgradeMissions('S2', 9))
-  })
-  test('S3 cannot upgrade regardless of missions', () => {
-    assert.ok(!meetsUpgradeMissions('S3', 999))
-  })
+  // Upgrade thresholds: see tests/pac.test.js (real lib/pacProgress.js checklist).
 })
 
 describe('Admin bonus pay guard', () => {

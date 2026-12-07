@@ -6,7 +6,7 @@ const router     = express.Router()
 
 const { query }                           = require('../db')
 const { auth, requirePacMFA }             = require('../lib/authUtils')
-const { buildProgress }                   = require('../lib/pacProgress')
+const { loadProgress }                    = require('../lib/pacProgress')
 const { mapMissionRow }                   = require('../lib/mappers')
 const { logAudit }                        = require('../lib/audit')
 const { sendMissionAssigned,
@@ -425,27 +425,11 @@ router.get('/progress', auth, requirePacMFA, pacReadLimiter, async (req, res) =>
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'PAC agents only' })
 
-    const { rows } = await query(`
-      SELECT
-        pp.pac_tier, pp.eligible_for_s2, pp.eligible_for_s3,
-        pp.missions_completed, pp.missions_on_time,
-        pp.l2_missions_completed, pp.supervised_s1_completed,
-        pp.double_rejections, pp.months_as_s2,
-        pp.admin_score_total, pp.admin_score_count,
-        pp.client_score_total, pp.client_score_count,
-        pp.promotion_date_s2, pp.promotion_date_s3,
-        pp.tier_anniversary, pp.membership_active,
-        GREATEST(0, EXTRACT(MONTH FROM AGE(NOW(), u.created_at))::int) AS months_active
-      FROM pac_profiles pp
-      JOIN users u ON u.id = pp.user_id
-      WHERE pp.user_id = $1
-      LIMIT 1
-    `, [req.user.id])
+    const progress = await loadProgress(query, req.user.id)
+    if (!progress) return res.status(404).json({ error: 'PAC profile not found' })
+    const p = progress.row
 
-    if (!rows.length) return res.status(404).json({ error: 'PAC profile not found' })
-    const p = rows[0]
-
-    const { tier, targetTier, criteria, pct } = buildProgress(p)
+    const { tier, targetTier, criteria, pct, eligible } = progress
 
     res.json({
       current_tier:    tier,
@@ -453,6 +437,7 @@ router.get('/progress', auth, requirePacMFA, pacReadLimiter, async (req, res) =>
       eligible_for_s2: p.eligible_for_s2,
       eligible_for_s3: p.eligible_for_s3,
       progress_pct:    pct,
+      eligible,
       criteria,
       tier_anniversary: p.tier_anniversary,
       membership_active: p.membership_active,
