@@ -97,3 +97,14 @@ describe('POST /api/admin/missions', () => {
     assert.equal((await create({ level: 7 })).status, 400)
   })
 })
+
+describe('no 500 USD default left', () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')
+  test('no fee fallback to 500 in the source; the auto-created level-3 mission uses the grid', () => {
+    for (const f of ['routes/payments.js', 'routes/pac.js', 'lib/mappers.js', 'lib/mailer.js', 'db.js']) {
+      assert.doesNotMatch(read(f), /fee(_usd|Usd)?\s*\|\|\s*500|DEFAULT 500/, f)
+    }
+    assert.doesNotMatch(read('routes/payments.js'), /'available', 500/)
+    assert.match(read('routes/payments.js'), /MISSION_FEES_USD\[3\]/)
+  })
+})

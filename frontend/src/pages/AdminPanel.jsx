@@ -1054,7 +1054,7 @@ export default function AdminPanel() {
                         )}
 
                         {/* Fee */}
-                        <span style={{ color: '#C9A84C', fontSize: '0.8rem', fontWeight: '700' }}>${m.fee_usd || 500}</span>
+                        <span style={{ color: '#C9A84C', fontSize: '0.8rem', fontWeight: '700' }}>{m.fee_usd != null ? `$${m.fee_usd}` : '—'}</span>
 
                         {/* View report link (completed missions) */}
                         {m.status === 'completed' && (

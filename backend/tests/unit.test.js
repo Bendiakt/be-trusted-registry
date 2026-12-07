@@ -702,7 +702,7 @@ describe('mapMissionRow — defaults', () => {
 
   test('company_name defaults to empty string', () => assert.strictEqual(out.company_name, ''))
   test('location defaults to empty string',     () => assert.strictEqual(out.location, ''))
-  test('fee defaults to 500',                   () => assert.strictEqual(out.fee, 500))
+  test('fee has no default (null when the mission has none)', () => assert.strictEqual(out.fee, null))
   test('reportText defaults to null',           () => assert.strictEqual(out.reportText, null))
   test('outcome defaults to null',              () => assert.strictEqual(out.outcome, null))
   test('completedAt defaults to null',          () => assert.strictEqual(out.completedAt, null))

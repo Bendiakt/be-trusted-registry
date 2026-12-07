@@ -3,6 +3,7 @@ const router = express.Router()
 const Stripe = require('stripe')
 const { query } = require('../db')
 const { auth, requireAdmin } = require('../lib/authUtils')
+const { MISSION_FEES_USD } = require('../lib/missionFees')
 const { validate, schemas } = require('../lib/validators')
 const { checkFraud } = require('../lib/fraudDetection')
 const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecision,
@@ -409,8 +410,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
       // Level 3: auto-create a PAC site inspection mission (one per company max)
       if (planLevel === 3) {
         await query(
-          `INSERT INTO missions (company_id, company_name, location, type, description, status, fee_usd)
-           SELECT $1, $2, $3, 'site_inspection', $4, 'available', 500
+          `INSERT INTO missions (company_id, company_name, location, type, description, status, fee_usd, level)
+           SELECT $1, $2, $3, 'site_inspection', $4, 'available', $5, 3
            WHERE NOT EXISTS (
              SELECT 1 FROM missions WHERE company_id = $1 AND type = 'site_inspection'
            )`,
@@ -419,6 +420,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
             companyRow.name || null,
             companyRow.country || null,
             `Site inspection for Level 3 certification — ${companyRow.name || 'company #' + resolvedCompanyId}`,
+            MISSION_FEES_USD[3],
           ]
         ).catch((e) => console.error(JSON.stringify({ event: 'payments.mission_auto_create.error', err: e.message })))
         console.log(JSON.stringify({ event: 'mission.created', companyId: resolvedCompanyId, level: 3 }))
@@ -1407,7 +1409,10 @@ router.post('/mission-checkout', auth, validate(schemas.missionCheckout), async 
       return res.status(409).json({ error: 'Mission fee already paid' })
     }
 
-    const feeUsd    = mission.fee_usd || 500
+    // No silent default: a mission without a fee is not payable (fees come from
+    // lib/missionFees.js when the mission is created).
+    const feeUsd = Number(mission.fee_usd)
+    if (!(feeUsd > 0)) return res.status(409).json({ error: 'Mission fee not set' })
     const amountCents = feeUsd * 100
     const missionLabel = mission.title || `Mission #${mission.id}`
 

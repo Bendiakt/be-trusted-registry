@@ -176,7 +176,7 @@ const initDb = async () => {
       location TEXT,
       type TEXT,
       description TEXT,
-      fee_usd INTEGER NOT NULL DEFAULT 500,
+      fee_usd INTEGER NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `)
@@ -185,7 +185,7 @@ const initDb = async () => {
   await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS location     TEXT")
   await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS type         TEXT")
   await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS description  TEXT")
-  await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS fee_usd      INTEGER NOT NULL DEFAULT 500")
+  await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS fee_usd      INTEGER")
   await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS level        SMALLINT")
   await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS report_text  TEXT")
   await query("ALTER TABLE missions ADD COLUMN IF NOT EXISTS outcome      TEXT")
