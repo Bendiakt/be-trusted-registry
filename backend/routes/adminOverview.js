@@ -69,8 +69,8 @@ router.get('/finance', auth, requireAdmin, limiter, async (req, res) => {
           COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NULL), 0) * 100             AS awaiting_fees_cents,
           COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) * 100         AS fees_cents,
           COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) AS commissions_cents,
-          COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND payment_confirmed_at >= ${MONTH}), 0) * 100          AS fees_month_cents,
-          COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at >= ${MONTH}), 0) AS commissions_month_cents
+          COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND GREATEST(payment_confirmed_at, completed_at) >= ${MONTH}), 0) * 100          AS fees_month_cents,
+          COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND GREATEST(payment_confirmed_at, completed_at) >= ${MONTH}), 0) AS commissions_month_cents
         FROM missions`),
       query(`
         SELECT level, COUNT(*) AS count, COALESCE(SUM(fee_usd), 0) * 100 AS fees_cents

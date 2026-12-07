@@ -98,9 +98,13 @@ export default function PACPortal() {
       setMsg({ text: t('pac.missions.mission_accepted'), type: 'success' })
       setMissions(prev => prev.map(m => m.id === id ? { ...m, status: 'assigned' } : m))
     } catch (e) {
-      const code = e?.response?.data?.code
-      const key = code === 'MFA_REQUIRED' ? 'pac.twofa_required' : code === 'KYC_NOT_APPROVED' ? 'pac.missions.kyc_required' : 'pac.missions.error_accept'
-      setMsg({ text: t(key), type: 'error' })
+      const data = e?.response?.data || {}
+      const code = data.code
+      const key = code === 'MFA_REQUIRED' ? 'pac.twofa_required'
+        : code === 'KYC_NOT_APPROVED' ? 'pac.missions.kyc_required'
+        : code === 'TIER_NOT_ALLOWED' ? 'pac.missions.tier_required'
+        : 'pac.missions.error_accept'
+      setMsg({ text: t(key, { tier: data.required_tier }), type: 'error' })
     }
   }
 

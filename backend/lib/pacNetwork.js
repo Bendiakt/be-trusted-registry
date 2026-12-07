@@ -6,7 +6,8 @@
  * ACTIVE rows of pac_supervision (supervisor_id → supervised_id, both pac_profiles.id).
  *
  * Figures use the same rules as the monthly bonus (lib/pacBonusCron.js):
- *   - only completed missions whose payment is confirmed count (payment_confirmed_at)
+ *   - only completed missions whose payment is confirmed count, dated by the later of
+ *     payment and completion (when the commission is earned)
  *   - CA of a member = Σ fee_usd of their missions
  *   - net B&E revenue = Σ fee_usd − Σ commission paid to the member
  *   - bonus for the upline = BONUS_RATE.L1 × net of direct members,
@@ -48,13 +49,13 @@ async function getMemberStats (userIds) {
     SELECT m.assigned_to AS user_id,
       COUNT(*) FILTER (WHERE m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL)                                         AS missions_total,
       COUNT(*) FILTER (WHERE m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL
-                         AND date_trunc('month', m.payment_confirmed_at) = date_trunc('month', NOW()))                              AS missions_month,
+                         AND date_trunc('month', GREATEST(m.payment_confirmed_at, m.completed_at)) = date_trunc('month', NOW()))                              AS missions_month,
       COALESCE(SUM(m.fee_usd) FILTER (WHERE m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL), 0) * 100              AS ca_total_cents,
       COALESCE(SUM(m.fee_usd) FILTER (WHERE m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL
-                         AND date_trunc('month', m.payment_confirmed_at) = date_trunc('month', NOW())), 0) * 100                    AS ca_month_cents,
+                         AND date_trunc('month', GREATEST(m.payment_confirmed_at, m.completed_at)) = date_trunc('month', NOW())), 0) * 100                    AS ca_month_cents,
       COALESCE(SUM(m.commission_amount_cents) FILTER (WHERE m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL), 0)     AS commission_total_cents,
       COALESCE(SUM(m.commission_amount_cents) FILTER (WHERE m.status = 'completed' AND m.payment_confirmed_at IS NOT NULL
-                         AND date_trunc('month', m.payment_confirmed_at) = date_trunc('month', NOW())), 0)                         AS commission_month_cents,
+                         AND date_trunc('month', GREATEST(m.payment_confirmed_at, m.completed_at)) = date_trunc('month', NOW())), 0)                         AS commission_month_cents,
       COUNT(*) FILTER (WHERE m.status IN ('assigned', 'in_progress'))                                                              AS in_progress
     FROM missions m
     WHERE m.assigned_to = ANY($1::int[])
