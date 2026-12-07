@@ -146,6 +146,7 @@ describe('PACPortal — portal UI', () => {
   it('renders mission company names when missions are returned', async () => {
     mockPACSession()
     render(<PACPortal />)
+    fireEvent.click(await screen.findByText('pac.tabs.missions'))
     await waitFor(() => {
       expect(screen.getByText('Delta Corp')).toBeInTheDocument()
       expect(screen.getByText('Echo Ltd')).toBeInTheDocument()
@@ -155,6 +156,7 @@ describe('PACPortal — portal UI', () => {
   it('shows "no missions" message when missions list is empty', async () => {
     mockPACSession([])
     render(<PACPortal />)
+    fireEvent.click(await screen.findByText('pac.tabs.missions'))
     await waitFor(() => {
       expect(screen.getByText('pac.missions.no_missions')).toBeInTheDocument()
     })

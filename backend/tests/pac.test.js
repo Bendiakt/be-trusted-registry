@@ -203,9 +203,12 @@ describe('PAC progress endpoint — criteria structure', () => {
   test('progress endpoint returns criteria array', () => {
     assert.ok(progressSrc.includes('criteria'), 'criteria not returned in progress response')
   })
+  test('criteria come from lib/pacProgress.js (shared with the dashboard)', () => {
+    assert.ok(progressSrc.includes('buildProgress'))
+  })
   test('S1→S2 uses 5 criteria', () => {
-    // Count S1 criteria keys in source
-    const s2Criteria = progressSrc.match(/key:.*'missions'.*key:.*'admin_score'.*key:.*'on_time_rate'.*key:.*'double_rejections'.*key:.*'seniority'/s)
+    const libSrc = require('fs').readFileSync(require('path').join(__dirname, '../lib/pacProgress.js'), 'utf8')
+    const s2Criteria = libSrc.match(/key:.*'missions'.*key:.*'admin_score'.*key:.*'on_time_rate'.*key:.*'double_rejections'.*key:.*'seniority'/s)
     assert.ok(s2Criteria, 'S1→S2 criteria set incomplete')
   })
 })

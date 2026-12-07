@@ -92,6 +92,12 @@ describe('every PAC portal route carries the guard', () => {
     assert.deepEqual(missing, [])
   })
 
+  test('routes/pacDashboard.js: every route', () => {
+    const routes = routesOf('routes/pacDashboard.js')
+    assert.ok(routes.length >= 2)
+    assert.deepEqual(routes.filter(r => !/requirePacMFA/.test(r.rest)).map(r => `${r.verb} ${r.p}`), [])
+  })
+
   test('routes/payments.js: PAC upgrade checkout', () => {
     const r = routesOf('routes/payments.js').find(x => x.p === '/pac-upgrade-checkout')
     assert.match(r.rest, /requirePacMFA/)
