@@ -14,7 +14,7 @@
  *  - Country select rendered after countries preload
  *  - Login and Register nav links present
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
 
 vi.mock('react-router-dom', () => ({
@@ -157,5 +157,44 @@ describe('PublicRegistry', () => {
       expect(document.querySelector('a[href="/verify/1"]')).toBeInTheDocument()
       expect(document.querySelector('a[href="/verify/2"]')).toBeInTheDocument()
     })
+  })
+})
+
+describe('PublicRegistry — search requests', () => {
+  const listing = (name) => ({ data: { data: [{ ...COMPANIES[0], id: name.length, name }], pagination: { total: 1, pages: 1 } } })
+  const searchCalls = () => api.get.mock.calls.map(c => c[0]).filter(u => u.includes('q='))
+
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('sends one request per pause in typing, not one per key', async () => {
+    api.get.mockImplementation((url) => Promise.resolve(url.includes('q=') ? listing('Acme Search') : REGISTRY_RESPONSE))
+    render(<PublicRegistry />)
+    await screen.findByText('Alpha Corp')
+    const input = screen.getByPlaceholderText('trader.search_placeholder')
+    for (const v of ['a', 'ac', 'acm', 'acme']) fireEvent.change(input, { target: { value: v } })
+    expect(await screen.findByText('Acme Search')).toBeInTheDocument()
+    expect(searchCalls()).toEqual([expect.stringContaining('q=acme')])
+  })
+
+  it('an older, slower answer never replaces the latest results', async () => {
+    const pending = {}
+    api.get.mockImplementation((url) => {
+      const q = new URLSearchParams(url.split('?')[1]).get('q')
+      if (!q) return Promise.resolve(REGISTRY_RESPONSE)
+      return new Promise(r => { pending[q] = r })
+    })
+    render(<PublicRegistry />)
+    await screen.findByText('Alpha Corp')
+    const input = screen.getByPlaceholderText('trader.search_placeholder')
+    fireEvent.change(input, { target: { value: 'old' } })
+    await waitFor(() => expect(pending.old).toBeDefined())
+    fireEvent.change(input, { target: { value: 'new' } })
+    await waitFor(() => expect(pending.new).toBeDefined())
+    pending.new(listing('Newest Result'))
+    expect(await screen.findByText('Newest Result')).toBeInTheDocument()
+    pending.old(listing('Stale Result'))
+    await new Promise(r => setTimeout(r, 20))
+    expect(screen.queryByText('Stale Result')).not.toBeInTheDocument()
+    expect(screen.getByText('Newest Result')).toBeInTheDocument()
   })
 })

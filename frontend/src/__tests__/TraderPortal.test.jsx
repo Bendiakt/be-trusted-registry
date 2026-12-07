@@ -318,3 +318,28 @@ describe('TraderPortal — compare feature', () => {
     expect(toggleBtns[3]).toBeDisabled()
   })
 })
+
+describe('TraderPortal — list requests', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('a registry answer that arrives after switching to the watchlist is ignored', async () => {
+    getSession.mockReturnValue(TRADER_SESSION)
+    let resolveRegistry
+    const page = (name) => ({ data: { data: [{ ...COMPANIES[0], id: name.length, name }], pagination: { total: 1, pages: 1 } } })
+    api.get.mockImplementation((url) => {
+      if (url.startsWith('/api/trader/watchlist?limit=1000')) return Promise.resolve({ data: { data: [] } })
+      if (url.startsWith('/api/trader/stats')) return Promise.resolve({ data: {} })
+      if (url.startsWith('/api/trader/watchlist')) return Promise.resolve(page('Watched Co'))
+      if (url.includes('limit=300')) return Promise.resolve({ data: { data: [] } })
+      return new Promise(r => { resolveRegistry = r })  // slow registry listing
+    })
+    render(<TraderPortal />)
+    await waitFor(() => expect(resolveRegistry).toBeDefined())
+    fireEvent.click(screen.getByRole('button', { name: /★ Watchlist/ }))
+    expect(await screen.findByText('Watched Co')).toBeInTheDocument()
+    resolveRegistry(page('Registry Co'))
+    await new Promise(r => setTimeout(r, 20))
+    expect(screen.queryByText('Registry Co')).not.toBeInTheDocument()
+    expect(screen.getByText('Watched Co')).toBeInTheDocument()
+  })
+})

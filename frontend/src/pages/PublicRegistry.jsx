@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
+import useDebouncedValue from '../lib/useDebouncedValue'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
 
@@ -28,6 +29,8 @@ export default function PublicRegistry() {
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState('')
   const [q, setQ]                 = useState('')
+  const search                    = useDebouncedValue(q.trim(), 300)
+  const requestRef                = useRef(0)
 
   useEffect(() => {
     const BASE = 'https://mydd.work'
@@ -57,22 +60,26 @@ export default function PublicRegistry() {
   }, [])
 
   const fetchRegistry = useCallback(async (pg = 1) => {
+    // Only the latest request may update the list: an older, slower answer
+    // must not overwrite the results of what the visitor typed last.
+    const id = ++requestRef.current
     setLoading(true); setError('')
     try {
       const params = new URLSearchParams({ page: pg, limit: 18 })
-      if (q)       params.set('q', q)
+      if (search)  params.set('q', search)
       if (level)   params.set('level', level)
       if (country) params.set('country', country)
       const res = await api.get(`/api/registry?${params}`)
+      if (id !== requestRef.current) return
       setCompanies(res.data.data)
       setTotal(res.data.pagination.total)
       setPages(res.data.pagination.pages)
       setPage(pg)
-    } catch { setError(t('trader.error')) }
-    finally { setLoading(false) }
-  }, [q, level, country, t])
+    } catch { if (id === requestRef.current) setError(t('trader.error')) }
+    finally { if (id === requestRef.current) setLoading(false) }
+  }, [search, level, country, t])
 
-  useEffect(() => { fetchRegistry(1) }, [q, level, country]) // eslint-disable-line
+  useEffect(() => { fetchRegistry(1) }, [search, level, country]) // eslint-disable-line
 
   // SEO title
   useEffect(() => { document.title = 'MyDD — Certified Supplier Search' }, [])

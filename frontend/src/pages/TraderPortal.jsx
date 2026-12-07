@@ -8,6 +8,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 import Skeleton from '../components/Skeleton'
 import { useMobile } from '../lib/useMobile'
 import useNow from '../lib/useNow'
+import useDebouncedValue from '../lib/useDebouncedValue'
 
 const LEVEL_COLORS = { 0: '#555', 1: '#CD7F32', 2: '#C0C0C0', 3: '#C9A84C' }
 
@@ -52,6 +53,7 @@ export default function TraderPortal() {
   const [loading, setLoading]       = useState(true)
   const [error, setError]           = useState('')
   const [q, setQ]                   = useState('')
+  const search                      = useDebouncedValue(q.trim(), 300)
   const [level, setLevel]           = useState(0)
   const [country, setCountry]       = useState('')
   const [countries, setCountries]   = useState([])
@@ -65,6 +67,9 @@ export default function TraderPortal() {
   const [checkingOut, setCheckingOut]   = useState(false)
   const [selectedPlan, setSelectedPlan] = useState('annual') // 'monthly' | 'annual'
   const countriesLoaded                 = useRef(false)
+  // Latest registry/watchlist request: older answers (slow request, tab switched,
+  // query changed) are dropped instead of overwriting the list.
+  const requestRef                      = useRef(0)
   const [compareMap, setCompareMap]     = useState({}) // { [id]: company } — persists across pages
   const [showCompare, setShowCompare]   = useState(false)
 
@@ -139,13 +144,15 @@ export default function TraderPortal() {
 
   // ── fetch registry (public) ────────────────────────────────────────────────
   const fetchRegistry = useCallback(async (pg = 1) => {
+    const id = ++requestRef.current
     setLoading(true); setError('')
     try {
       const params = new URLSearchParams({ page: pg, limit: 20 })
-      if (q)       params.set('q', q)
+      if (search)  params.set('q', search)
       if (level)   params.set('level', level)
       if (country) params.set('country', country)
       const res = await api.get(`/api/registry?${params}`)
+      if (id !== requestRef.current) return
       setCompanies(res.data.data)
       setTotal(res.data.pagination.total)
       setPages(res.data.pagination.pages)
@@ -155,30 +162,32 @@ export default function TraderPortal() {
         setCountries([...new Set(res2.data.data.map(c => c.country).filter(Boolean))].sort())
         countriesLoaded.current = true
       }
-    } catch { setError(t('trader.error')) }
-    finally  { setLoading(false) }
-  }, [q, level, country, t])
+    } catch { if (id === requestRef.current) setError(t('trader.error')) }
+    finally  { if (id === requestRef.current) setLoading(false) }
+  }, [search, level, country, t])
 
   // ── fetch watchlist (full, with cert status) ───────────────────────────────
   const fetchWatchlist = useCallback(async (pg = 1) => {
+    const id = ++requestRef.current
     setLoading(true); setError('')
     try {
       const params = new URLSearchParams({ page: pg, limit: 20 })
-      if (q) params.set('q', q)
+      if (search) params.set('q', search)
       const res = await api.get(`/api/trader/watchlist?${params}`)
+      if (id !== requestRef.current) return
       setCompanies(res.data.data)
       setTotal(res.data.pagination.total)
       setPages(res.data.pagination.pages)
       setPage(pg)
-    } catch { setError(t('trader.error')) }
-    finally  { setLoading(false) }
-  }, [q, t])
+    } catch { if (id === requestRef.current) setError(t('trader.error')) }
+    finally  { if (id === requestRef.current) setLoading(false) }
+  }, [search, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the loading state for the request this effect starts
     if (tab === 'registry') fetchRegistry(1)
     else                    fetchWatchlist(1)
-  }, [tab, q, level, country]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, search, level, country]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── toggle watchlist membership ────────────────────────────────────────────
   const toggleWatch = async (companyId) => {
