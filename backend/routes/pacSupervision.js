@@ -27,6 +27,7 @@ const rateLimit = require('express-rate-limit')
 const { logAudit } = require('../lib/audit')
 const { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig } = require('../lib/pacTiers')
 
+const { MISSION_FEES_USD, parseLevel } = require('../lib/missionFees')
 const pacLimiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false })
 
 // ── Helper: get PAC profile for current user ─────────────────────────────────
@@ -384,17 +385,17 @@ router.get('/supervision/simulator', auth, requirePacMFA, pacLimiter, async (req
       return res.status(403).json({ error: 'S2 or S3 only' })
     }
 
-    const {
-      supervisees    = MAX_SUPERVISED[pac.pac_tier],
-      missions_month = pac.pac_tier === 'S2' ? 4  : 8,
-      avg_fee_usd    = pac.pac_tier === 'S2' ? 499 : 999,
-      supervisee_tier = PAC_TIERS[pac.pac_tier].supervises
-    } = req.query
-
-    const n         = Math.min(parseInt(supervisees, 10), MAX_SUPERVISED[pac.pac_tier])
-    const mPerAgent = parseInt(missions_month, 10)
-    const avgFee    = parseInt(avg_fee_usd, 10)
-    const commRate  = COMMISSION_RATE[supervisee_tier] || 0.10
+    // Mission value comes from the fee grid only (lib/missionFees.js: 299 / 499 / 899);
+    // default level 1, the most prudent estimate. No free-form average fee.
+    const supervisee_tier = PAC_TIERS[pac.pac_tier].supervises
+    const maxN      = MAX_SUPERVISED[pac.pac_tier]
+    const nRaw      = Number.parseInt(req.query.supervisees ?? maxN, 10)
+    const n         = Math.max(0, Math.min(Number.isFinite(nRaw) ? nRaw : maxN, maxN))
+    const mRaw      = Number.parseInt(req.query.missions_month ?? (pac.pac_tier === 'S2' ? 4 : 8), 10)
+    const mPerAgent = Math.max(0, Math.min(Number.isFinite(mRaw) ? mRaw : 0, 31))
+    const level     = parseLevel(req.query.mission_level) ?? 1
+    const avgFee    = MISSION_FEES_USD[level]
+    const commRate  = PAC_TIERS[supervisee_tier].commission_rate
 
     const totalMissions   = n * mPerAgent
     const grossRevMonth   = totalMissions * avgFee
@@ -404,7 +405,8 @@ router.get('/supervision/simulator', auth, requirePacMFA, pacLimiter, async (req
     const bonusAnnual     = bonusMonth * 12
 
     res.json({
-      inputs: { supervisees: n, missions_per_agent_month: mPerAgent, avg_fee_usd: avgFee, supervisee_tier },
+      inputs: { supervisees: n, max_supervisees: maxN, missions_per_agent_month: mPerAgent, mission_level: level, avg_fee_usd: avgFee, supervisee_tier, supervisee_commission_rate: commRate },
+      fee_grid: MISSION_FEES_USD,
       monthly: {
         total_missions: totalMissions,
         gross_revenue_usd: grossRevMonth,
@@ -414,7 +416,7 @@ router.get('/supervision/simulator', auth, requirePacMFA, pacLimiter, async (req
         estimated_bonus_usd: bonusMonth
       },
       annual: { estimated_bonus_usd: bonusAnnual },
-      note: 'Bonus paid M+1 after admin validation. Requires ≥80% task completion for full bonus.'
+      note: 'Illustration based on the mission fee grid, not a promise of income. Bonus paid M+1 after admin validation, only on missions paid by the client; requires ≥80% task completion for the full bonus.'
     })
   } catch (err) {
     console.error(JSON.stringify({ event: 'pac_simulator_error', message: err.message }))

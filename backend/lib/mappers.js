@@ -39,7 +39,7 @@ const mapMissionRow = (row) => {
     location:     row.location     || '',
     type:         row.type         || '',
     description:  row.description  || '',
-    fee:          row.fee_usd      || 500,
+    fee:          row.fee_usd      ?? null,
     assigned_to:  row.assigned_to,
     status:       row.status,
     createdAt:    row.created_at,

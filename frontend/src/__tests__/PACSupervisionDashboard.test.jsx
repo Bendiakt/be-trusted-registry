@@ -58,7 +58,8 @@ const BONUS = {
 }
 
 const SIM = {
-  inputs: { missions_per_agent_month: 3, avg_fee_usd: 500 },
+  inputs: { missions_per_agent_month: 3, avg_fee_usd: 299, mission_level: 1, supervisees: 10, supervisee_tier: 'S1' },
+  fee_grid: { 1: 299, 2: 499, 3: 899 },
   monthly: { estimated_bonus_usd: '225.00' },
   annual:  { estimated_bonus_usd: '2700.00' },
 }
@@ -171,6 +172,15 @@ describe('PACSupervisionDashboard — S2Dashboard', () => {
     await waitFor(() => expect(screen.getByText('Simulateur de revenus')).toBeInTheDocument())
     expect(screen.getByText('$225.00')).toBeInTheDocument()
     expect(screen.getByText('$2700.00')).toBeInTheDocument()
+  })
+
+  test('simulator offers the fee grid levels and reloads with the chosen level', async () => {
+    render(<PACSupervisionDashboard pacTier="S2" />)
+    await waitFor(() => expect(screen.getByText('Niveau 3 — $899')).toBeInTheDocument())
+    expect(screen.getByText('Niveau 1 — $299')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByText('Niveau 3 — $899'))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/pac/supervision/simulator?mission_level=3'))
+    expect(screen.getByText(/pas une promesse de revenu/)).toBeInTheDocument()
   })
 
   test('bonus history row renders amount and status pill', async () => {

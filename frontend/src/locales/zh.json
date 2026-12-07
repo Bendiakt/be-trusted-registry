@@ -739,7 +739,12 @@
       "resource": "资源",
       "user": "用户",
       "ip_address": "IP 地址",
-      "timestamp": "时间"
+      "timestamp": "时间",
+      "f_level": "等级",
+      "level_1": "1级 · 铜级 — 299 美元",
+      "level_2": "2级 · 银级 — 499 美元",
+      "level_3": "3级 · 金级 — 899 美元",
+      "ph_fee_grid": "留空 = 该等级费用"
     },
     "live_test": {
       "title": "真实支付测试 — 1.00 美元",

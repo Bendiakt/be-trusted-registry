@@ -739,7 +739,12 @@
       "resource": "Resource",
       "user": "User",
       "ip_address": "IP address",
-      "timestamp": "Timestamp"
+      "timestamp": "Timestamp",
+      "f_level": "Level",
+      "level_1": "Level 1 · Bronze — $299",
+      "level_2": "Level 2 · Silver — $499",
+      "level_3": "Level 3 · Gold — $899",
+      "ph_fee_grid": "Empty = fee of the level"
     },
     "live_test": {
       "title": "Live payment test — US$1.00",

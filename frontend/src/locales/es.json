@@ -739,7 +739,12 @@
       "resource": "Recurso",
       "user": "Usuario",
       "ip_address": "Dirección IP",
-      "timestamp": "Fecha y hora"
+      "timestamp": "Fecha y hora",
+      "f_level": "Nivel",
+      "level_1": "Nivel 1 · Bronce — 299 $",
+      "level_2": "Nivel 2 · Plata — 499 $",
+      "level_3": "Nivel 3 · Oro — 899 $",
+      "ph_fee_grid": "Vacío = tarifa del nivel"
     },
     "live_test": {
       "title": "Prueba de pago real — 1,00 US$",
