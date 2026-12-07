@@ -9,8 +9,6 @@
 
 const crypto  = require('crypto')
 const jwt     = require('jsonwebtoken')
-const rateLimit              = require('express-rate-limit')
-const { ipKeyGenerator }     = require('express-rate-limit')
 const { makeRateLimiter }    = require('./rateLimiter')
 const { query }              = require('../db')
 
@@ -56,16 +54,7 @@ const issueRefreshToken = (user) => {
   return { token, jti }
 }
 
-// ── Rate limiters ─────────────────────────────────────────────────────────────
-
 // ── Rate limiters — Redis-backed when REDIS_URL is set, memory otherwise ──────
-
-const registerLimiter = makeRateLimiter({
-  _prefix:    'rl:register:',
-  windowMs:   60 * 60 * 1000,
-  max:        5,
-  message:    { error: 'Too many registration attempts. Try again later.' },
-})
 
 /** General public read limiter — guards scraping / enumeration. */
 const publicReadLimiter = makeRateLimiter({
@@ -87,46 +76,6 @@ const apiKeyReadLimiter = makeRateLimiter({
   keyGenerator: (req) => `key:${req.apiKey?.id || 'unknown'}`,
   validate: { keyGeneratorIpFallback: false },
   message:  { error: 'API key rate limit exceeded. Reduce request frequency.' },
-})
-
-/** Per-IP + per-email login limiter. */
-const loginLimiter = makeRateLimiter({
-  _prefix:  'rl:login:',
-  windowMs: 15 * 60 * 1000,
-  max:      10,
-  keyGenerator: (req) => {
-    const email = String(req.body?.email || '').trim().toLowerCase()
-    return `${ipKeyGenerator(req)}:${email}`
-  },
-  message: { error: 'Too many login attempts. Try again later.' },
-})
-
-/** Limits token verification to prevent automated scanning. */
-const verifyEmailLimiter = makeRateLimiter({
-  _prefix:  'rl:verify:',
-  windowMs: 15 * 60 * 1000,
-  max:      10,
-  message:  { error: 'Too many verification attempts. Try again later.' },
-})
-
-const resendVerifyLimiter = makeRateLimiter({
-  _prefix:  'rl:resend:',
-  windowMs: 15 * 60 * 1000,
-  max:      3,
-})
-
-const forgotLimiter = makeRateLimiter({
-  _prefix:  'rl:forgot:',
-  windowMs: 15 * 60 * 1000,
-  max:      5,
-  message:  { error: 'Too many password reset requests. Try again later.' },
-})
-
-const resetPasswordLimiter = makeRateLimiter({
-  _prefix:  'rl:reset:',
-  windowMs: 15 * 60 * 1000,
-  max:      10,
-  message:  { error: 'Too many reset attempts. Try again later.' },
 })
 
 // ── Middleware ────────────────────────────────────────────────────────────────
@@ -253,14 +202,8 @@ module.exports = {
   issueAccessToken,
   issueRefreshToken,
   // limiters
-  registerLimiter,
   publicReadLimiter,
   apiKeyReadLimiter,
-  loginLimiter,
-  verifyEmailLimiter,
-  resendVerifyLimiter,
-  forgotLimiter,
-  resetPasswordLimiter,
   // middleware
   auth,
   requireAdmin,

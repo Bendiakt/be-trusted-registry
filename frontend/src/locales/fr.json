@@ -775,7 +775,12 @@
       "resource": "Ressource",
       "user": "Utilisateur",
       "ip_address": "Adresse IP",
-      "timestamp": "Horodatage"
+      "timestamp": "Horodatage",
+      "f_level": "Niveau",
+      "level_1": "Niveau 1 · Bronze — 299 $",
+      "level_2": "Niveau 2 · Argent — 499 $",
+      "level_3": "Niveau 3 · Or — 899 $",
+      "ph_fee_grid": "Vide = frais du niveau"
     },
     "live_test": {
       "title": "Test de paiement live — 1,00 $ US",
