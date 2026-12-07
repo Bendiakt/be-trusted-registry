@@ -13,7 +13,7 @@ const assert = require('node:assert/strict')
 const fs     = require('node:fs')
 const path   = require('node:path')
 
-const { PLANS, REVENUE_TOTAL_USD_SQL } = require('../lib/plans')
+const { PLANS, TRADER_PLANS, REVENUE_TOTAL_USD_SQL } = require('../lib/plans')
 
 const LOCALES = ['fr', 'en', 'es', 'pt', 'ar', 'zh']
 const localeDir = path.join(__dirname, '..', '..', 'frontend', 'src', 'locales')
@@ -50,6 +50,21 @@ describe('onboarding level picker', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'Onboarding.jsx'), 'utf8')
     assert.doesNotMatch(src, /\$\s?\d/, 'hard-coded dollar amount in Onboarding.jsx')
     assert.match(src, /dashboard\.pricing\.plans\.level\$\{lv\.n\}_price/)
+  })
+})
+
+describe('trader subscription prices shown = prices charged', () => {
+  for (const lang of LOCALES) {
+    test(`${lang}: monthly / annual match TRADER_PLANS`, () => {
+      const tr = JSON.parse(fs.readFileSync(path.join(localeDir, `${lang}.json`), 'utf8')).trader
+      assert.equal(digits(tr.plan_monthly_price), TRADER_PLANS.trader_monthly.price / 100, `${lang} plan_monthly_price`)
+      assert.equal(digits(tr.plan_annual_price), TRADER_PLANS.trader_annual.price / 100, `${lang} plan_annual_price`)
+    })
+  }
+
+  test('TraderPortal.jsx has no hard-coded dollar amount', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'TraderPortal.jsx'), 'utf8')
+    assert.doesNotMatch(src, /\$\s?\d/)
   })
 })
 
