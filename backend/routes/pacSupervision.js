@@ -26,8 +26,8 @@ const { auth, requireAdmin } = require('../lib/auth')
 const rateLimit = require('express-rate-limit')
 const { logAudit } = require('../lib/audit')
 const { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig } = require('../lib/pacTiers')
-const { MISSION_FEES_USD, parseLevel } = require('../lib/missionFees')
 
+const { MISSION_FEES_USD, parseLevel } = require('../lib/missionFees')
 const pacLimiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false })
 
 // ── Helper: get PAC profile for current user ─────────────────────────────────

@@ -3,13 +3,13 @@ const router = express.Router()
 const Stripe = require('stripe')
 const { query } = require('../db')
 const { auth, requireAdmin } = require('../lib/authUtils')
-const { MISSION_FEES_USD } = require('../lib/missionFees')
 const { validate, schemas } = require('../lib/validators')
 const { checkFraud } = require('../lib/fraudDetection')
 const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecision,
         sendLicenseSuspended, sendLicenseReinstated,
         sendMissionFeeReceipt, sendMissionCommissionEarned } = require('../lib/mailer')
 const { dispatchWebhook } = require('../lib/webhookDispatch')
+const { MISSION_FEES_USD } = require('../lib/missionFees')
 const { isBlockedCompany } = require('../lib/blocklist')
 const { refuseIfNotEligible } = require('../lib/certEligibility')
 
