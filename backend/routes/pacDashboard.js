@@ -13,14 +13,13 @@ const express   = require('express')
 const rateLimit = require('express-rate-limit')
 const { query } = require('../db')
 const { auth, requirePacMFA } = require('../lib/authUtils')
-const { PAC_TIERS, BONUS_RATE, normalizeTier } = require('../lib/pacTiers')
+const { PAC_TIERS, BONUS_RATE, normalizeTier, allowedTiers: tiersFor } = require('../lib/pacTiers')
 const { buildProgress, PROGRESS_COLUMNS } = require('../lib/pacProgress')
 const { loadNetwork } = require('../lib/pacNetwork')
 
 const router  = express.Router()
 const limiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false })
 
-const TIER_ORDER = ['S1', 'S2', 'S3']
 
 async function loadProfile (userId) {
   // PROGRESS_COLUMNS after pp.*: its computed months_as_s2 / months_active win.
@@ -44,21 +43,21 @@ async function buildDashboard (userId) {
   if (!pac) return null
   const tier = pac.pac_tier
   const rate = Number(pac.commission_rate ?? PAC_TIERS[tier]?.commission_rate ?? 0.10)
-  const allowedTiers = TIER_ORDER.slice(0, TIER_ORDER.indexOf(tier) + 1)
+  const allowedTiers = tiersFor(tier)
 
   const [missionsRes, rankRes, uplineRes, availableRes, bonusRes, pendingSupRes] = await Promise.all([
     query(`
       SELECT
         COUNT(*) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL)                                  AS completed_total,
         COUNT(*) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL
-                           AND date_trunc('month', payment_confirmed_at) = date_trunc('month', NOW()))                     AS completed_month,
+                           AND date_trunc('month', GREATEST(payment_confirmed_at, completed_at)) = date_trunc('month', NOW()))                     AS completed_month,
         COUNT(*) FILTER (WHERE status IN ('assigned', 'in_progress'))                                                      AS in_progress,
         COUNT(*) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NULL)                                      AS awaiting_payment,
         COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) AS earned_total,
         COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL
-                           AND date_trunc('month', payment_confirmed_at) = date_trunc('month', NOW())), 0)                 AS earned_month,
+                           AND date_trunc('month', GREATEST(payment_confirmed_at, completed_at)) = date_trunc('month', NOW())), 0)                 AS earned_month,
         COALESCE(SUM(commission_amount_cents) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL
-                           AND date_trunc('month', payment_confirmed_at) = date_trunc('month', NOW() - INTERVAL '1 month')), 0) AS earned_last_month,
+                           AND date_trunc('month', GREATEST(payment_confirmed_at, completed_at)) = date_trunc('month', NOW() - INTERVAL '1 month')), 0) AS earned_last_month,
         COALESCE(SUM(ROUND(fee_usd * 100 * $2)) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NULL), 0)   AS pending,
         COALESCE(SUM(fee_usd) FILTER (WHERE status = 'completed' AND payment_confirmed_at IS NOT NULL), 0) * 100            AS ca_total
       FROM missions WHERE assigned_to = $1`, [userId, rate]),
@@ -70,7 +69,7 @@ async function buildDashboard (userId) {
       SELECT up.full_name, up.pac_tier
         FROM pac_supervision ps JOIN pac_profiles up ON up.id = ps.supervisor_id
        WHERE ps.supervised_id = $1 AND ps.status = 'active' LIMIT 1`, [pac.id]),
-    query(`SELECT COUNT(*)::int AS n FROM missions WHERE status = 'available' AND pac_tier_required = ANY($1::text[])`, [allowedTiers]),
+    query(`SELECT COUNT(*)::int AS n FROM missions WHERE status = 'available' AND COALESCE(pac_tier_required, 'S1') = ANY($1::text[])`, [allowedTiers]),
     query(`
       SELECT COALESCE(SUM(final_bonus_cents) FILTER (WHERE status = 'paid'), 0) AS paid_total
         FROM pac_bonus_payouts WHERE supervisor_id = $1`, [pac.id]),

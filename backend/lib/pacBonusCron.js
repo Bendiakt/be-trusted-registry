@@ -12,7 +12,8 @@
  *   ✓ Monthly report submitted on time   → checked via pac_supervision_tasks
  *   ✓ Minimum active supervisees: S2 ≥ 3, S3 ≥ 2
  *   ✓ No unresolved incidents            → placeholder (admin flag)
- *   ✓ Only missions with payment_confirmed_at in month M count
+ *   ✓ Only missions earned in month M count: completed AND paid, dated by the later
+ *     of the two (a mission paid in M and completed in M+1 counts in M+1)
  *
  * Bonus rates:
  *   S2 L1: 5% of net B&E revenue from supervised S1s
@@ -68,7 +69,7 @@ async function getActiveSuperviseeCount (supervisorId) {
 /**
  * Compute net B&E revenue for missions completed by a set of PAC agents in month M.
  * Net = Σ(fee_usd) − Σ(commission_amount_cents/100)
- * Only missions where payment_confirmed_at falls in month M.
+ * Only missions earned in month M: GREATEST(payment_confirmed_at, completed_at) in M.
  */
 async function getNetBERevenue (supervisedPacIds, year, month) {
   if (!supervisedPacIds.length) return { gross: 0, commissions: 0, net: 0, count: 0 }
@@ -84,8 +85,8 @@ async function getNetBERevenue (supervisedPacIds, year, month) {
     WHERE pp.id IN (${placeholders})
       AND m.status = 'completed'
       AND m.payment_confirmed_at IS NOT NULL
-      AND EXTRACT(YEAR  FROM m.payment_confirmed_at) = $1
-      AND EXTRACT(MONTH FROM m.payment_confirmed_at) = $2
+      AND EXTRACT(YEAR  FROM GREATEST(m.payment_confirmed_at, m.completed_at)) = $1
+      AND EXTRACT(MONTH FROM GREATEST(m.payment_confirmed_at, m.completed_at)) = $2
   `, [year, month, ...supervisedPacIds])
 
   const gross       = parseInt(rows[0].gross_cents, 10)

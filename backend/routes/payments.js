@@ -7,8 +7,9 @@ const { validate, schemas } = require('../lib/validators')
 const { checkFraud } = require('../lib/fraudDetection')
 const { sendPaymentConfirmation, sendPacMembershipConfirmation, sendPacKycDecision,
         sendLicenseSuspended, sendLicenseReinstated,
-        sendMissionFeeReceipt, sendMissionCommissionEarned } = require('../lib/mailer')
+        sendMissionFeeReceipt } = require('../lib/mailer')
 const { dispatchWebhook } = require('../lib/webhookDispatch')
+const { settleMissionCommission } = require('../lib/missionCommission')
 const { MISSION_FEES_USD } = require('../lib/missionFees')
 const { isBlockedCompany } = require('../lib/blocklist')
 const { refuseIfNotEligible } = require('../lib/certEligibility')
@@ -197,25 +198,23 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           [session.payment_intent ? String(session.payment_intent) : null, session.id]
         )
 
-        // Confirm payment on mission + compute commission
+        // Confirm payment on the mission. The PAC commission is settled only once the
+        // mission is also completed (lib/missionCommission.js), in either order.
         const mResult = await query(
           `UPDATE missions
-              SET payment_confirmed_at  = NOW(),
-                  commission_amount_cents = ROUND(fee_usd * COALESCE(
-                    (SELECT commission_rate FROM pac_profiles WHERE user_id = assigned_to LIMIT 1), 0.10
-                  ) * 100)::INTEGER
+              SET payment_confirmed_at = NOW(), updated_at = NOW()
             WHERE id = $1 AND payment_confirmed_at IS NULL
-            RETURNING id, fee_usd, company_id, assigned_to, commission_amount_cents`,
+            RETURNING id, fee_usd, company_id, assigned_to, status`,
           [missionId]
         )
         const m = mResult.rows[0]
         console.log(JSON.stringify({
           event: 'mission.fee.confirmed', missionId, sessionId: session.id,
-          feeUsd: m?.fee_usd, commissionCents: m?.commission_amount_cents,
+          feeUsd: m?.fee_usd, status: m?.status,
         }))
 
-        // Notify admin via DB notification
         if (m) {
+          // Notify admin via DB notification
           query(`
             INSERT INTO notifications (user_id, type, title, body)
             SELECT id, 'info', $1, $2 FROM users WHERE role = 'admin' LIMIT 3
@@ -242,23 +241,9 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
             }
           }).catch(() => {})
 
-          // Email PAC agent: commission earned
-          if (m.assigned_to) {
-            query(
-              `SELECT u.email, u.name FROM users u WHERE u.id = $1`,
-              [m.assigned_to]
-            ).then(({ rows }) => {
-              if (rows[0]) {
-                sendMissionCommissionEarned({
-                  email:         rows[0].email,
-                  name:          rows[0].name,
-                  companyName:   session.metadata?.companyName || null,
-                  commissionUsd: ((m.commission_amount_cents || 0) / 100).toFixed(2),
-                  missionId,
-                }).catch(() => {})
-              }
-            }).catch(() => {})
-          }
+          // Mission already completed -> the commission is due now (the agent is notified there).
+          await settleMissionCommission(missionId).catch(e =>
+            console.error(JSON.stringify({ event: 'mission.commission.settle_error', missionId, err: e.message })))
         }
 
         return res.json({ received: true })
@@ -425,8 +410,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
       // Level 3: auto-create a PAC site inspection mission (one per company max)
       if (planLevel === 3) {
         await query(
-          `INSERT INTO missions (company_id, company_name, location, type, description, status, fee_usd, level)
-           SELECT $1, $2, $3, 'site_inspection', $4, 'available', $5, 3
+          `INSERT INTO missions (company_id, company_name, location, type, description, status, fee_usd, level, pac_tier_required)
+           SELECT $1, $2, $3, 'site_inspection', $4, 'available', $5, 3, 'S3'
            WHERE NOT EXISTS (
              SELECT 1 FROM missions WHERE company_id = $1 AND type = 'site_inspection'
            )`,
@@ -1419,6 +1404,9 @@ router.post('/mission-checkout', auth, validate(schemas.missionCheckout), async 
     if (!mission) return res.status(404).json({ error: 'Mission not found' })
     if (mission.payment_confirmed_at) {
       return res.status(409).json({ error: 'Mission fee already paid' })
+    }
+    if (mission.status === 'cancelled') {
+      return res.status(409).json({ error: 'Mission cancelled', code: 'MISSION_CANCELLED' })
     }
 
     // No silent default: a mission without a fee is not payable (fees come from

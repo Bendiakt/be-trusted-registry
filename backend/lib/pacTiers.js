@@ -78,4 +78,25 @@ const tierBelow = (tier) => {
   return code === 'S3' ? 'S2' : 'S1'
 }
 
-module.exports = { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig, tierBelow }
+const TIER_ORDER = Object.freeze(['S1', 'S2', 'S3'])
+
+/**
+ * Mission tiers an agent may work: S1 → [S1], S2 → [S1, S2], S3 → [S1, S2, S3].
+ * Unknown / missing tier → [] (no mission).
+ */
+const allowedTiers = (tier) => {
+  const code = normalizeTier(tier)
+  return code ? TIER_ORDER.slice(0, TIER_ORDER.indexOf(code) + 1) : []
+}
+
+/** True when an agent of `agentTier` may work a mission requiring `requiredTier` (missing → S1). */
+const canWorkTier = (agentTier, requiredTier) =>
+  allowedTiers(agentTier).includes(normalizeTier(requiredTier) || 'S1')
+
+/** Tier a mission requires by default: the mission level (1, 2, 3) maps to S1, S2, S3. */
+const tierForLevel = (level) => {
+  const n = Number(level)
+  return Number.isInteger(n) && n >= 1 && n <= 3 ? `S${n}` : 'S1'
+}
+
+module.exports = { PAC_TIERS, BONUS_RATE, TIER_ORDER, normalizeTier, tierConfig, tierBelow, allowedTiers, canWorkTier, tierForLevel }
