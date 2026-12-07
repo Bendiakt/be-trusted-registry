@@ -3,8 +3,11 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api from '../lib/api'
 import { getSession, clearSession } from '../lib/session'
+import AdminTwoFactor from '../components/AdminTwoFactor'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import PACSupervisionDashboard from '../components/PACSupervisionDashboard'
+
+const mfaRequired = (e) => e?.response?.data?.code === 'MFA_REQUIRED'
 
 const OUTCOME_COLORS = {
   pass:        { bg: 'rgba(46,204,113,0.12)',  border: 'rgba(46,204,113,0.4)',  text: '#2ecc71' },
@@ -31,6 +34,17 @@ export default function PACPortal() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
+  // Missions, progress and earnings need 2FA (403 MFA_REQUIRED until it is on);
+  // reloaded by the 2FA panel once the agent has enabled it.
+  const loadPortalData = () => {
+    api.get('/api/pac/missions')
+      .then(res => setMissions(res.data)).catch(() => {})
+    api.get('/api/pac/progress')
+      .then(res => setProgress(res.data)).catch(() => {})
+    api.get('/api/pac/earnings')
+      .then(res => setEarnings(res.data)).catch(() => {})
+  }
+
   useEffect(() => {
     const user = getSession()
     if (!user) { navigate('/login'); return }
@@ -54,12 +68,7 @@ export default function PACPortal() {
       setSearchParams(searchParams, { replace: true })
     }
 
-    api.get('/api/pac/missions')
-      .then(res => setMissions(res.data)).catch(() => {})
-    api.get('/api/pac/progress')
-      .then(res => setProgress(res.data)).catch(() => {})
-    api.get('/api/pac/earnings')
-      .then(res => setEarnings(res.data)).catch(() => {})
+    loadPortalData()
     api.get('/api/pac/profile')
       .then(res => {
         if (res.data && Object.keys(res.data).length > 0) {
@@ -78,7 +87,7 @@ export default function PACPortal() {
     try {
       await api.post('/api/pac/profile', profile)
       setMsg({ text: t('pac.profile.saved'), type: 'success' })
-    } catch { setMsg({ text: t('pac.profile.error'), type: 'error' }) }
+    } catch (e) { setMsg({ text: mfaRequired(e) ? t('pac.twofa_required') : t('pac.profile.error'), type: 'error' }) }
   }
 
   const acceptMission = async (id) => {
@@ -87,8 +96,9 @@ export default function PACPortal() {
       setMsg({ text: t('pac.missions.mission_accepted'), type: 'success' })
       setMissions(prev => prev.map(m => m.id === id ? { ...m, status: 'assigned' } : m))
     } catch (e) {
-      const kyc = e?.response?.data?.code === 'KYC_NOT_APPROVED'
-      setMsg({ text: t(kyc ? 'pac.missions.kyc_required' : 'pac.missions.error_accept'), type: 'error' })
+      const code = e?.response?.data?.code
+      const key = code === 'MFA_REQUIRED' ? 'pac.twofa_required' : code === 'KYC_NOT_APPROVED' ? 'pac.missions.kyc_required' : 'pac.missions.error_accept'
+      setMsg({ text: t(key), type: 'error' })
     }
   }
 
@@ -136,8 +146,8 @@ export default function PACPortal() {
         : m
       ))
       setReportForms(prev => ({ ...prev, [mission.id]: { open: false } }))
-    } catch {
-      setMsg({ text: t('pac.missions.error_complete'), type: 'error' })
+    } catch (e) {
+      setMsg({ text: mfaRequired(e) ? t('pac.twofa_required') : t('pac.missions.error_complete'), type: 'error' })
       setReportForms(prev => ({ ...prev, [mission.id]: { ...prev[mission.id], submitting: false } }))
     }
   }
@@ -150,7 +160,7 @@ export default function PACPortal() {
       // Redirect to Stripe Checkout
       window.location.href = res.data.url
     } catch (e) {
-      setUpgradeMsg({ text: e.response?.data?.error || 'Erreur lors de la demande.', type: 'error' })
+      setUpgradeMsg({ text: mfaRequired(e) ? t('pac.twofa_required') : (e.response?.data?.error || 'Erreur lors de la demande.'), type: 'error' })
       setUpgrading(false)
     }
     // Note: setUpgrading(false) not called on success — page will redirect to Stripe
@@ -194,6 +204,7 @@ export default function PACPortal() {
       </nav>
 
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem 1rem' }}>
+        <AdminTwoFactor requiredKey="pac.twofa_required" onEnabled={loadPortalData} />
         {/* Stripe return banner — upgrade payment success */}
         {upgradeBanner && (
           <div style={{
