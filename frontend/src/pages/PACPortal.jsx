@@ -6,6 +6,8 @@ import { getSession, clearSession } from '../lib/session'
 import AdminTwoFactor from '../components/AdminTwoFactor'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import PACSupervisionDashboard from '../components/PACSupervisionDashboard'
+import PACDashboardCounters from '../components/PACDashboardCounters'
+import PACNetworkTree from '../components/PACNetworkTree'
 
 const mfaRequired = (e) => e?.response?.data?.code === 'MFA_REQUIRED'
 
@@ -21,7 +23,7 @@ export default function PACPortal() {
   const [profile, setProfile]           = useState({ name: '', location: '', languages: '', certifications: '', bio: '' })
   const [pacTier, setPacTier]           = useState('S1')
   const [msg, setMsg]                   = useState({ text: '', type: '' })
-  const [tab, setTab]                   = useState('missions')
+  const [tab, setTab]                   = useState('dashboard')
   const [reportForms, setReportForms]   = useState({})   // { [missionId]: { open, text, outcome, submitting } }
   const [kycStatus, setKycStatus]         = useState('pending')
   const [membershipActive, setMembershipActive]   = useState(false)
@@ -173,6 +175,7 @@ export default function PACPortal() {
   }
 
   const TABS = [
+    { id: 'dashboard',   label: t('pac.tabs.dashboard') },
     { id: 'missions',    label: t('pac.tabs.missions') },
     { id: 'profile',     label: t('pac.tabs.profile') },
     { id: 'earnings',    label: t('pac.tabs.earnings') },
@@ -182,6 +185,7 @@ export default function PACPortal() {
     ...(pacTier === 'S1' || pacTier === 'S2'
       ? [{ id: 'progression', label: t('pac.tabs.progression') }]
       : []),
+    { id: 'network',     label: t('pac.tabs.network') },
   ]
 
   const inp = { width: '100%', padding: '0.7rem 1rem', background: '#1f1f1f', border: '1px solid #2e2e2e', borderRadius: '8px', color: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none' }
@@ -227,7 +231,7 @@ export default function PACPortal() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '2rem', borderBottom: '1px solid #222' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', marginBottom: '2rem', borderBottom: '1px solid #222' }}>
           {TABS.map(({ id, label }) => (
             <button key={id} onClick={() => setTab(id)} style={{
               padding: '0.75rem 1.5rem', background: 'transparent', border: 'none', cursor: 'pointer',
@@ -240,6 +244,10 @@ export default function PACPortal() {
             </button>
           ))}
         </div>
+
+        {tab === 'dashboard' && <PACDashboardCounters />}
+
+        {tab === 'network' && <PACNetworkTree />}
 
         {tab === 'missions' && (
           <div>

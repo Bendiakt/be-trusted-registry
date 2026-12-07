@@ -104,6 +104,8 @@ test.describe('PAC — missions tab', () => {
     await seedSession(page, PAC_USER)
     await page.goto('/pac')
     await expect(page).toHaveURL(/\/pac/, { timeout: 6000 })
+    // The portal opens on the Dashboard tab: open the missions tab
+    await page.getByRole('button', { name: /Available Missions/i }).click()
   })
 
   test('mission status counts are shown', async ({ page }) => {

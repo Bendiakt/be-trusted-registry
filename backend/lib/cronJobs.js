@@ -19,6 +19,7 @@ const { query }                              = require('../db')
 const { sendRenewalReminder, sendCertExpired, sendSupervisionTaskReminder,
         sendS2Eligible, sendS3Eligible, sendLicenseRenewalReminder } = require('./mailer')
 const { dispatchWebhook } = require('./webhookDispatch')
+const { buildProgress, PROGRESS_COLUMNS, monthsSince } = require('./pacProgress')
 
 // ── Token cleanup ─────────────────────────────────────────────────────────────
 const runTokenCleanup = async () => {
@@ -311,43 +312,26 @@ const runAchievementCheck = async () => {
     // ── Update months_as_s2 for all current S2s ────────────────────────────────
     await query(`
       UPDATE pac_profiles SET
-        months_as_s2 = GREATEST(0,
-          EXTRACT(MONTH FROM AGE(NOW(), promotion_date_s2))::int
-        )
+        months_as_s2 = ${monthsSince('promotion_date_s2')}
       WHERE pac_tier IN ('S2','s2')
         AND promotion_date_s2 IS NOT NULL
     `)
 
-    // ── S1 → S2 eligibility ────────────────────────────────────────────────────
+    // ── S1 → S2 eligibility (criteria: lib/pacProgress.js) ─────────────────────
     const { rows: s1Rows } = await query(`
-      SELECT
-        pp.user_id,
-        pp.missions_completed,
-        pp.missions_on_time,
-        pp.double_rejections,
-        CASE WHEN pp.admin_score_count > 0
-          THEN ROUND(pp.admin_score_total::numeric / pp.admin_score_count, 2)
-          ELSE 0 END AS admin_avg,
-        CASE WHEN pp.missions_completed > 0
-          THEN ROUND(pp.missions_on_time::numeric / pp.missions_completed, 2)
-          ELSE 0 END AS on_time_rate,
-        GREATEST(0, EXTRACT(MONTH FROM AGE(NOW(), u.created_at))::int) AS months_active,
-        u.email, pp.full_name
+      SELECT pp.user_id, u.email, pp.full_name, ${PROGRESS_COLUMNS}
       FROM pac_profiles pp
       JOIN users u ON u.id = pp.user_id
-      WHERE (pp.pac_tier = 'S1' OR pp.pac_tier = 's1')
+      WHERE UPPER(pp.pac_tier) = 'S1'
         AND pp.kyc_status = 'approved'
         AND pp.eligible_for_s2 = FALSE
     `)
 
     let s2EligibleCount = 0
     for (const agent of s1Rows) {
-      const eligible =
-        agent.missions_completed >= 10 &&
-        agent.admin_avg >= 4.0 &&
-        agent.on_time_rate >= 0.85 &&
-        agent.double_rejections === 0 &&
-        agent.months_active >= 6
+      const progress = buildProgress(agent)
+      const eligible = progress.eligible
+      agent.admin_avg = progress.adminAvg
 
       if (!eligible) continue
 
@@ -367,27 +351,12 @@ const runAchievementCheck = async () => {
       s2EligibleCount++
     }
 
-    // ── S2 → S3 eligibility ────────────────────────────────────────────────────
+    // ── S2 → S3 eligibility (criteria: lib/pacProgress.js) ─────────────────────
     const { rows: s2Rows } = await query(`
-      SELECT
-        pp.user_id,
-        pp.missions_completed,
-        pp.l2_missions_completed,
-        pp.supervised_s1_completed,
-        pp.months_as_s2,
-        CASE WHEN pp.admin_score_count > 0
-          THEN ROUND(pp.admin_score_total::numeric / pp.admin_score_count, 2)
-          ELSE 0 END AS admin_avg,
-        CASE WHEN pp.client_score_count > 0
-          THEN ROUND(pp.client_score_total::numeric / pp.client_score_count, 2)
-          ELSE 0 END AS client_avg,
-        CASE WHEN pp.missions_completed > 0
-          THEN ROUND(pp.missions_on_time::numeric / pp.missions_completed, 2)
-          ELSE 0 END AS on_time_rate,
-        u.email, pp.full_name
+      SELECT pp.user_id, u.email, pp.full_name, ${PROGRESS_COLUMNS}
       FROM pac_profiles pp
       JOIN users u ON u.id = pp.user_id
-      WHERE (pp.pac_tier = 'S2' OR pp.pac_tier = 's2')
+      WHERE UPPER(pp.pac_tier) = 'S2'
         AND pp.kyc_status = 'approved'
         AND pp.eligible_for_s3 = FALSE
         AND pp.is_founder = FALSE
@@ -396,14 +365,10 @@ const runAchievementCheck = async () => {
 
     let s3EligibleCount = 0
     for (const agent of s2Rows) {
-      const eligible =
-        agent.missions_completed >= 25 &&
-        agent.l2_missions_completed >= 10 &&
-        agent.admin_avg >= 4.5 &&
-        agent.client_avg >= 4.3 &&
-        agent.on_time_rate >= 0.90 &&
-        agent.supervised_s1_completed >= 3 &&
-        agent.months_as_s2 >= 12
+      const progress = buildProgress(agent)
+      const eligible = progress.eligible
+      agent.admin_avg = progress.adminAvg
+      agent.client_avg = progress.clientAvg
 
       if (!eligible) continue
 

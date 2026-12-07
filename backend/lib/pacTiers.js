@@ -16,7 +16,6 @@ const PAC_TIERS = Object.freeze({
     supervises: null,
     next: 'S2',
     annual_fee_usd: 0,         // no membership fee
-    min_missions_to_reach: null,
     min_active_supervisees_for_bonus: null,
     stripe_price_env: null,
   }),
@@ -27,7 +26,14 @@ const PAC_TIERS = Object.freeze({
     supervises: 'S1',
     next: 'S3',
     annual_fee_usd: 399,
-    min_missions_to_reach: 5,  // completed missions required to apply for S2
+    // Every criterion must be met to upgrade S1 → S2 (lib/pacProgress.js).
+    upgrade_criteria: Object.freeze({
+      missions: 10,            // completed missions
+      admin_score: 4.0,        // average B&E score /5
+      on_time_rate: 0.85,      // share of missions delivered on time
+      double_rejections: 0,    // reports rejected twice (maximum)
+      seniority_months: 3,     // months on the platform
+    }),
     min_active_supervisees_for_bonus: 3,
     stripe_price_env: 'STRIPE_PAC_S2_PRICE_ID',
   }),
@@ -38,7 +44,17 @@ const PAC_TIERS = Object.freeze({
     supervises: 'S2',
     next: null,
     annual_fee_usd: 799,
-    min_missions_to_reach: 10,
+    // Every criterion must be met to upgrade S2 → S3 (lib/pacProgress.js).
+    upgrade_criteria: Object.freeze({
+      missions: 25,            // completed missions
+      l2_missions: 10,         // completed missions that required S2 or S3
+      admin_score: 4.5,
+      client_score: 4.3,
+      on_time_rate: 0.90,
+      supervised_s1: 3,        // missions completed by the S1 agents supervised
+      double_rejections: 0,
+      months_as_s2: 6,
+    }),
     min_active_supervisees_for_bonus: 2,
     stripe_price_env: 'STRIPE_PAC_S3_PRICE_ID',
   }),

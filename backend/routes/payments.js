@@ -34,6 +34,7 @@ const getStripe = () => {
 
 const { PLANS, TRADER_PLANS } = require('../lib/plans')
 const { PAC_TIERS, normalizeTier, tierConfig, tierBelow } = require('../lib/pacTiers')
+const { loadProgress, unmetResponse } = require('../lib/pacProgress')
 
 router.post('/create-checkout-session', auth, validate(schemas.createCheckoutSession), async (req, res) => {
   try {
@@ -1179,7 +1180,6 @@ const PAC_UPGRADE_NAMES = {
   S2: `MyDD PAC Certified S2 — Annual Membership ($${PAC_TIERS.S2.annual_fee_usd}/yr)`,
   S3: `MyDD PAC Senior S3 — Annual Membership ($${PAC_TIERS.S3.annual_fee_usd}/yr)`,
 }
-const MIN_MISSIONS_UPGRADE = { S2: PAC_TIERS.S2.min_missions_to_reach, S3: PAC_TIERS.S3.min_missions_to_reach }
 
 router.post('/pac-upgrade-checkout', auth, requirePacMFA, async (req, res) => {
   try {
@@ -1220,18 +1220,10 @@ router.post('/pac-upgrade-checkout', auth, requirePacMFA, async (req, res) => {
       })
     }
 
-    // Minimum missions check
-    const { rows: mRows } = await query(
-      `SELECT COUNT(*) AS cnt FROM missions WHERE assigned_to = $1 AND status = 'completed'`,
-      [req.user.id]
-    )
-    const completed = parseInt(mRows[0].cnt, 10)
-    const required  = MIN_MISSIONS_UPGRADE[nextTier]
-    if (completed < required) {
-      return res.status(400).json({
-        error: `You need at least ${required} completed missions to upgrade to ${nextTier}. You have ${completed}.`,
-        completed, required,
-      })
+    // Every upgrade criterion must be met (lib/pacProgress.js — same checklist as /api/pac/progress)
+    const progress = await loadProgress(query, req.user.id)
+    if (!progress || !progress.eligible) {
+      return res.status(400).json(progress ? unmetResponse(progress) : { error: 'PAC profile not found' })
     }
 
     const priceId = PAC_PRICE_IDS[nextTier]
