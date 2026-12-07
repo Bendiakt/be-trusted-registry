@@ -371,7 +371,8 @@
       "entries": "entry(ies)",
       "commission_note": "How are your commissions calculated?",
       "commission_desc": "Each mission has a fixed fee. Your commission ({{pct}}% as agent {{tier}}) is calculated once the client company confirms payment via Stripe. Payouts are processed by B&E Consult FZCO on your monthly cycle."
-    }
+    },
+    "twofa_required": "Two-factor authentication is required for PAC agents: missions, reports, KYC and earnings stay locked until it is enabled on this account."
   },
   "verify": {
     "subtitle": "Official Supplier Verification",

@@ -371,7 +371,8 @@
       "entries": "entrée(s)",
       "commission_note": "Comment sont calculées vos commissions ?",
       "commission_desc": "Chaque mission a un honoraire fixe. Votre commission ({{pct}}% en tant qu'agent {{tier}}) est calculée dès que l'entreprise cliente confirme le paiement via Stripe. Les virements sont effectués par B&E Consult FZCO selon votre cycle mensuel."
-    }
+    },
+    "twofa_required": "La double authentification est obligatoire pour les agents PAC : missions, rapports, KYC et gains restent bloqués tant qu'elle n'est pas activée sur ce compte."
   },
   "verify": {
     "subtitle": "Vérification officielle de fournisseur",

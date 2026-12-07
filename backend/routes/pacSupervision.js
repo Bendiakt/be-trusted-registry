@@ -22,7 +22,7 @@
 const express  = require('express')
 const router   = express.Router()
 const { query } = require('../db')
-const { auth, requireAdmin } = require('../lib/auth')
+const { auth, requireAdmin, requirePacMFA } = require('../lib/auth')
 const rateLimit = require('express-rate-limit')
 const { logAudit } = require('../lib/audit')
 const { PAC_TIERS, BONUS_RATE, normalizeTier, tierConfig } = require('../lib/pacTiers')
@@ -46,7 +46,7 @@ const COMMISSION_RATE = { S1: PAC_TIERS.S1.commission_rate, S2: PAC_TIERS.S2.com
 // POST /api/pac/supervise
 // S2 requests to supervise a S1, or S3 requests to supervise a S2
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/supervise', auth, pacLimiter, async (req, res) => {
+router.post('/supervise', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const { supervised_user_id } = req.body
     if (!supervised_user_id) return res.status(400).json({ error: 'supervised_user_id required' })
@@ -113,7 +113,7 @@ router.post('/supervise', auth, pacLimiter, async (req, res) => {
 // GET /api/pac/supervision/team
 // My direct supervisees + their mission stats this month
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/supervision/team', auth, pacLimiter, async (req, res) => {
+router.get('/supervision/team', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })
@@ -179,7 +179,7 @@ router.get('/supervision/team', auth, pacLimiter, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/pac/supervision/org — S3 full org tree
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/supervision/org', auth, pacLimiter, async (req, res) => {
+router.get('/supervision/org', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac || pac.pac_tier !== 'S3') return res.status(403).json({ error: 'S3 only' })
@@ -249,7 +249,7 @@ router.get('/supervision/org', auth, pacLimiter, async (req, res) => {
 // GET /api/pac/supervision/tasks
 // My task checklist for current month/week
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/supervision/tasks', auth, pacLimiter, async (req, res) => {
+router.get('/supervision/tasks', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })
@@ -303,7 +303,7 @@ router.get('/supervision/tasks', auth, pacLimiter, async (req, res) => {
 // POST /api/pac/supervision/tasks/:taskType
 // Mark a supervision task as completed
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/supervision/tasks/:taskType', auth, pacLimiter, async (req, res) => {
+router.post('/supervision/tasks/:taskType', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })
@@ -345,7 +345,7 @@ router.post('/supervision/tasks/:taskType', auth, pacLimiter, async (req, res) =
 // GET /api/pac/supervision/bonus
 // My bonus history + current month estimate
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/supervision/bonus', auth, pacLimiter, async (req, res) => {
+router.get('/supervision/bonus', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })
@@ -377,7 +377,7 @@ router.get('/supervision/bonus', auth, pacLimiter, async (req, res) => {
 // GET /api/pac/supervision/simulator
 // Project future earnings given N supervisees doing X missions at Y avg value
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/supervision/simulator', auth, pacLimiter, async (req, res) => {
+router.get('/supervision/simulator', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac || !['S2','S3'].includes(pac.pac_tier)) {
@@ -569,7 +569,7 @@ router.post('/admin/bonus/:id/pay', auth, requireAdmin, async (req, res) => {
 // S1 applies for S2 tier; S2 applies for S3 tier.
 // Sets kyc_status = 'pending' so it appears in the admin KYC queue.
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/upgrade-request', auth, pacLimiter, async (req, res) => {
+router.post('/upgrade-request', auth, requirePacMFA, pacLimiter, async (req, res) => {
   try {
     const pac = await getPacProfile(req.user.id)
     if (!pac) return res.status(403).json({ error: 'PAC profile not found' })

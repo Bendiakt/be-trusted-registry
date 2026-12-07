@@ -174,6 +174,31 @@ describe('PACPortal — portal UI', () => {
   })
 })
 
+describe('PACPortal — 2FA required', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('shows the 2FA setup panel with the PAC explanation when 2FA is off', async () => {
+    mockPACSession()
+    const base = api.get.getMockImplementation()
+    api.get.mockImplementation((url) => url === '/api/auth/2fa/status'
+      ? Promise.resolve({ data: { enabled: false } })
+      : base(url))
+    render(<PACPortal />)
+    expect(await screen.findByText('pac.twofa_required')).toBeInTheDocument()
+  })
+
+  it('no panel once 2FA is enabled', async () => {
+    mockPACSession()
+    const base = api.get.getMockImplementation()
+    api.get.mockImplementation((url) => url === '/api/auth/2fa/status'
+      ? Promise.resolve({ data: { enabled: true } })
+      : base(url))
+    render(<PACPortal />)
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/auth/2fa/status'))
+    expect(screen.queryByText('pac.twofa_required')).not.toBeInTheDocument()
+  })
+})
+
 describe('PACPortal — earnings tab', () => {
   beforeEach(() => { vi.clearAllMocks() })
 
