@@ -505,14 +505,16 @@ export default function Dashboard() {
   const lvl = company?.certificationLevel || 0
   const lconf = LEVEL_CONFIG[lvl] || LEVEL_CONFIG[0]
 
-  const TabBtn = ({ id, label, onClick }) => (
-    <button data-testid={`tab-${id}`} onClick={() => { setTab(id); onClick && onClick() }} style={tab === id ? { ...G.btn } : { ...G.outlineBtn }}>
+  // Render helpers, not components: a component declared inside Dashboard would be
+  // a new type on every render, so React would remount it (tab buttons lost focus).
+  const tabBtn = (id, label, onClick) => (
+    <button key={id} data-testid={`tab-${id}`} onClick={() => { setTab(id); onClick && onClick() }} style={tab === id ? { ...G.btn } : { ...G.outlineBtn }}>
       {label}
     </button>
   )
 
   // ── Skeleton overview ──────────────────────────────────────────────────────
-  const OverviewSkeleton = () => (
+  const overviewSkeleton = () => (
     <div>
       <div style={G.card}>
         <Skeleton height="1.5rem" width="55%" style={{ marginBottom: '0.6rem' }} />
@@ -576,20 +578,20 @@ export default function Dashboard() {
         )}
 
         <div style={G.tabs} className="scroll-x">
-          <TabBtn id="overview"   label={t('dashboard.tabs.overview')} />
-          <TabBtn id="register"   label={t('dashboard.tabs.register')} />
-          <TabBtn id="pricing"    label={t('dashboard.tabs.pricing')} />
-          <TabBtn id="documents"  label={t('dashboard.tabs.documents')} />
-          <TabBtn id="billing"    label={t('dashboard.tabs.billing', 'Billing')} />
-          <TabBtn id="missions"   label={t('dashboard.tabs.audits')} onClick={fetchCompanyMissions} />
-          <TabBtn id="developer"      label={t('dashboard.tabs.developer', 'Developer')} />
-          <TabBtn id="notifications" label={t('dashboard.tabs.notifications', 'Notifications')} />
-          <TabBtn id="settings"      label={t('dashboard.tabs.settings', 'Settings')} />
+          {tabBtn('overview', t('dashboard.tabs.overview'))}
+          {tabBtn('register', t('dashboard.tabs.register'))}
+          {tabBtn('pricing', t('dashboard.tabs.pricing'))}
+          {tabBtn('documents', t('dashboard.tabs.documents'))}
+          {tabBtn('billing', t('dashboard.tabs.billing', 'Billing'))}
+          {tabBtn('missions', t('dashboard.tabs.audits'), fetchCompanyMissions)}
+          {tabBtn('developer', t('dashboard.tabs.developer', 'Developer'))}
+          {tabBtn('notifications', t('dashboard.tabs.notifications', 'Notifications'))}
+          {tabBtn('settings', t('dashboard.tabs.settings', 'Settings'))}
         </div>
 
         {/* ── Overview ─────────────────────────────────────────────────────── */}
         {tab === 'overview' && (
-          loadingProfile ? <OverviewSkeleton /> : (
+          loadingProfile ? overviewSkeleton() : (
             <div>
               {/* Onboarding progress — only until certified */}
               {lvl === 0 && (

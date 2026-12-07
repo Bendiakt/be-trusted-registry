@@ -136,7 +136,8 @@ export default function Onboarding() {
     notice:{ background:'rgba(1,105,111,0.06)', border:'1px solid rgba(1,105,111,0.15)', borderRadius:'10px', padding:'1rem 1.2rem', fontSize:'0.875rem', color:'#6e6a63', lineHeight:'1.6' },
   }
 
-  const ProgressBar = () => (
+  // Render helper (not a component declared during render, which React would remount).
+  const progressBar = () => (
     <div style={{ marginBottom:'1.75rem' }}>
       <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'0.5rem' }}>
         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
@@ -174,7 +175,7 @@ export default function Onboarding() {
       </Link>
 
       <div style={G.card}>
-        <ProgressBar />
+        {progressBar()}
 
         {/* ── Step 1: Profile ── */}
         {step === 1 && (
