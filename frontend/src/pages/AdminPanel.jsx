@@ -59,7 +59,7 @@ export default function AdminPanel() {
   const [upgradeApproving, setUpgradeApproving]   = useState({}) // { [pacId]: bool }
   // Mission create modal
   const [createMissionModal, setCreateMissionModal] = useState(false)
-  const [createMissionForm, setCreateMissionForm]   = useState({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '', level: '2', pac_tier_required: 'S1', due_date: '' })
+  const [createMissionForm, setCreateMissionForm]   = useState({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '', level: '2', pac_tier_required: 'S2', due_date: '' })
   const [createMissionSaving, setCreateMissionSaving] = useState(false)
   // Per-mission assign / cancel / client-score
   const [assignModal, setAssignModal]               = useState(null) // { missionId }
@@ -334,7 +334,7 @@ export default function AdminPanel() {
       })
       setMissions(prev => [res.data.mission, ...prev])
       setCreateMissionModal(false)
-      setCreateMissionForm({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '', level: '2', pac_tier_required: 'S1', due_date: '' })
+      setCreateMissionForm({ title: '', description: '', company_name: '', location: '', type: '', fee_usd: '', level: '2', pac_tier_required: 'S2', due_date: '' })
     } catch (e) {
       alert(e.response?.data?.error || t('admin.ui.err_create'))
     } finally {
@@ -933,7 +933,7 @@ export default function AdminPanel() {
                     ))}
                     <div>
                       <label style={{ display: 'block', color: '#666', fontSize: '0.72rem', fontWeight: '600', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('admin.ui.f_level')}</label>
-                      <select value={createMissionForm.level} onChange={e => setCreateMissionForm(f => ({ ...f, level: e.target.value }))} style={{ ...G.inp, width: '100%' }}>
+                      <select value={createMissionForm.level} onChange={e => setCreateMissionForm(f => ({ ...f, level: e.target.value, pac_tier_required: `S${e.target.value}` }))} style={{ ...G.inp, width: '100%' }}>
                         <option value="1">{t('admin.ui.level_1')}</option>
                         <option value="2">{t('admin.ui.level_2')}</option>
                         <option value="3">{t('admin.ui.level_3')}</option>

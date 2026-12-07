@@ -7,6 +7,8 @@ const router     = express.Router()
 const { query }                           = require('../db')
 const { auth, requirePacMFA }             = require('../lib/authUtils')
 const { loadProgress }                    = require('../lib/pacProgress')
+const { allowedTiers, canWorkTier }       = require('../lib/pacTiers')
+const { settleMissionCommission }         = require('../lib/missionCommission')
 const { mapMissionRow }                   = require('../lib/mappers')
 const { logAudit }                        = require('../lib/audit')
 const { sendMissionAssigned,
@@ -40,16 +42,27 @@ const pacPublicLimiter = rateLimit({
   message: { error: 'Too many requests.' },
 })
 
+/** Mission tiers the agent may see / take (S1 → S1; S2 → S1, S2; S3 → S1, S2, S3). */
+async function agentTiers (userId) {
+  const r = await query('SELECT pac_tier FROM pac_profiles WHERE user_id = $1 LIMIT 1', [userId])
+  return allowedTiers(r.rows[0]?.pac_tier)
+}
+
+// An open mission is visible to an agent only if its tier is one the agent may work;
+// a mission assigned to the agent stays visible whatever its tier.
+const VISIBLE_SQL = (statusCol, tierCol, assignedCol, userParam, tiersParam) =>
+  `((${statusCol} = 'available' AND COALESCE(${tierCol}, 'S1') = ANY(${tiersParam}::text[])) OR ${assignedCol} = ${userParam})`
+
 // ── GET /api/pac/missions ─────────────────────────────────────────────────────
 router.get('/missions', auth, requirePacMFA, pacReadLimiter, async (req, res) => {
   try {
     if (req.user.role !== 'pac') return res.status(403).json({ error: 'Forbidden' })
     const result = await query(
       `SELECT * FROM missions
-       WHERE status = 'available' OR assigned_to = $1
+       WHERE ${VISIBLE_SQL('status', 'pac_tier_required', 'assigned_to', '$1', '$2')}
        ORDER BY CASE status WHEN 'assigned' THEN 0 WHEN 'available' THEN 1 ELSE 2 END, id DESC
        LIMIT 200`,
-      [req.user.id],
+      [req.user.id, await agentTiers(req.user.id)],
     )
     res.json(result.rows.map(mapMissionRow))
   } catch (err) {
@@ -71,9 +84,9 @@ router.get('/missions/:id', auth, requirePacMFA, pacReadLimiter, async (req, res
          FROM missions m
          LEFT JOIN users u      ON u.id     = m.assigned_to
          LEFT JOIN pac_profiles pp ON pp.user_id = m.assigned_to
-        WHERE m.id = $1 AND (m.status = 'available' OR m.assigned_to = $2)
+        WHERE m.id = $1 AND ${VISIBLE_SQL('m.status', 'm.pac_tier_required', 'm.assigned_to', '$2', '$3')}
         LIMIT 1`,
-      [missionId, req.user.id],
+      [missionId, req.user.id, await agentTiers(req.user.id)],
     )
     const row = result.rows[0]
     if (!row) return res.status(404).json({ error: 'Mission not found' })
@@ -105,9 +118,9 @@ router.get('/missions/:id/pdf', auth, requirePacMFA, pacReadLimiter, async (req,
          LEFT JOIN users u         ON u.id      = m.assigned_to
          LEFT JOIN pac_profiles pp ON pp.user_id = m.assigned_to
         WHERE m.id = $1
-          AND ($2 = 'admin' OR m.assigned_to = $3 OR m.status = 'available')
+          AND ($2 = 'admin' OR ${VISIBLE_SQL('m.status', 'm.pac_tier_required', 'm.assigned_to', '$3', '$4')})
         LIMIT 1`,
-      [missionId, req.user.role, req.user.id],
+      [missionId, req.user.role, req.user.id, req.user.role === 'admin' ? [] : await agentTiers(req.user.id)],
     )
     if (!result.rows.length) return res.status(404).json({ error: 'Mission not found' })
 
@@ -303,18 +316,31 @@ router.post('/missions/:id/accept', auth, requirePacMFA, pacWriteLimiter, async 
     if (Number.isNaN(missionId)) return res.status(400).json({ error: 'Invalid mission id' })
 
     // Same rule as the public directory and supervision: only KYC-approved agents work missions.
-    const kyc = await query('SELECT kyc_status FROM pac_profiles WHERE user_id = $1 LIMIT 1', [req.user.id])
-    if (kyc.rows[0]?.kyc_status !== 'approved') {
+    const prof = await query('SELECT kyc_status, pac_tier FROM pac_profiles WHERE user_id = $1 LIMIT 1', [req.user.id])
+    const agent = prof.rows[0]
+    if (agent?.kyc_status !== 'approved') {
       return res.status(403).json({ error: 'KYC must be approved before accepting missions', code: 'KYC_NOT_APPROVED' })
     }
 
+    // The tier check is in the UPDATE itself, so it cannot race with a tier change.
     const result  = await query(
-      `UPDATE missions SET assigned_to = $1, status = 'assigned'
-       WHERE id = $2 AND status = 'available' RETURNING *`,
-      [req.user.id, missionId],
+      `UPDATE missions SET assigned_to = $1, status = 'assigned', updated_at = NOW()
+       WHERE id = $2 AND status = 'available' AND COALESCE(pac_tier_required, 'S1') = ANY($3::text[])
+       RETURNING *`,
+      [req.user.id, missionId, allowedTiers(agent.pac_tier)],
     )
     const mission = mapMissionRow(result.rows[0])
-    if (!mission) return res.status(404).json({ error: 'Mission not found or already assigned' })
+    if (!mission) {
+      const m = await query('SELECT status, pac_tier_required FROM missions WHERE id = $1 LIMIT 1', [missionId])
+      const row = m.rows[0]
+      if (row && row.status === 'available' && !canWorkTier(agent.pac_tier, row.pac_tier_required)) {
+        return res.status(403).json({
+          error: `This mission requires a ${row.pac_tier_required} agent`,
+          code: 'TIER_NOT_ALLOWED', required_tier: row.pac_tier_required, your_tier: agent.pac_tier,
+        })
+      }
+      return res.status(404).json({ error: 'Mission not found or already assigned' })
+    }
 
     res.json({ message: 'Mission accepted', mission })
     logAudit(req.user.id, 'mission_accepted', 'missions', req.ip, { missionId })
@@ -364,6 +390,10 @@ router.post('/missions/:id/complete', auth, requirePacMFA, pacWriteLimiter, vali
 
     res.json({ message: 'Mission completed', mission })
     logAudit(req.user.id, 'mission_completed', 'missions', req.ip, { missionId, outcome })
+
+    // Fee already paid → the commission is due now (no-op otherwise; settled at payment).
+    settleMissionCommission(missionId).catch(e =>
+      console.error(JSON.stringify({ event: 'mission.commission.settle_error', missionId, err: e.message })))
 
     // ── Update achievement counters on pac_profiles (fire-and-forget) ────────
     const isOnTime  = missionRow?.on_time !== false  // NULL due_date → on time
@@ -661,15 +691,16 @@ router.get('/earnings', auth, requirePacMFA, pacReadLimiter, async (req, res) =>
     const profile        = profileResult.rows[0] || {}
     const commissionRate = parseFloat(profile.commission_rate || 0.10)
 
-    // Aggregate totals
-    const totalEarnedCents = rows.reduce((sum, r) => {
-      if (r.payment_confirmed_at && r.commission_amount_cents) return sum + r.commission_amount_cents
-      return sum
-    }, 0)
-    const pendingCents = rows.reduce((sum, r) => {
-      if (!r.payment_confirmed_at && r.status === 'completed' && r.commission_amount_cents) return sum + r.commission_amount_cents
-      return sum
-    }, 0)
+    // Same rule as the dashboard (routes/pacDashboard.js) and lib/missionCommission.js:
+    // earned = completed AND paid (amount fixed at settlement); pending = completed,
+    // fee not paid yet (estimate at the current tier rate). Anything else is an estimate.
+    const isEarned   = (r) => r.status === 'completed' && !!r.payment_confirmed_at
+    const estimate   = (r) => Math.round((r.fee_usd || 0) * commissionRate * 100)
+    const commission = (r) => (isEarned(r) && r.commission_amount_cents != null ? Number(r.commission_amount_cents) : estimate(r))
+
+    const totalEarnedCents = rows.filter(isEarned).reduce((sum, r) => sum + commission(r), 0)
+    const pendingCents     = rows.filter(r => r.status === 'completed' && !r.payment_confirmed_at)
+      .reduce((sum, r) => sum + estimate(r), 0)
     const completedCount = rows.filter(r => r.status === 'completed').length
     const paidCount      = rows.filter(r => r.payment_confirmed_at).length
 
@@ -691,8 +722,9 @@ router.get('/earnings', auth, requirePacMFA, pacReadLimiter, async (req, res) =>
         location:             r.location     || '',
         type:                 r.type         || '',
         feeUsd:               r.fee_usd      ?? null,
-        commissionCents:      r.commission_amount_cents || Math.round((r.fee_usd || 0) * commissionRate * 100),
-        commissionUsd:        +((r.commission_amount_cents || Math.round((r.fee_usd || 0) * commissionRate * 100)) / 100).toFixed(2),
+        commissionCents:      commission(r),
+        commissionUsd:        +(commission(r) / 100).toFixed(2),
+        commissionEarned:     isEarned(r),
         paymentConfirmedAt:   r.payment_confirmed_at || null,
         status:               r.status,
         outcome:              r.outcome      || null,

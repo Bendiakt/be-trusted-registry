@@ -326,6 +326,7 @@
       "mission_accepted": "تم قبول المهمة!",
       "error_accept": "خطأ في قبول المهمة",
       "kyc_required": "يجب الموافقة على التحقق من هويتك (KYC) قبل قبول المهام.",
+      "tier_required": "تتطلب هذه المهمة وكيلاً من المستوى {{tier}} أو أعلى.",
       "submit_report": "تقرير التفتيش",
       "submit_report_btn": "تقديم التقرير",
       "cancel_report": "إلغاء",

@@ -326,6 +326,7 @@
       "mission_accepted": "Missão aceita!",
       "error_accept": "Erro ao aceitar a missão",
       "kyc_required": "O seu KYC deve estar aprovado para aceitar missões.",
+      "tier_required": "Esta missão exige um agente de nível {{tier}} ou superior.",
       "submit_report": "Relatório de inspeção",
       "submit_report_btn": "Enviar relatório",
       "cancel_report": "Cancelar",
