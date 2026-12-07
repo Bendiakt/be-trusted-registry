@@ -61,3 +61,15 @@ test('registration limit defaults to 5 per hour and can be raised per environmen
   const src = fs.readFileSync(path.join(ROOT, 'routes/auth.js'), 'utf8')
   assert.match(src, /REGISTER_RATE_LIMIT_MAX \|\| '5'/)
 })
+
+test('GET /verify-email is rate limited', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'routes/auth.js'), 'utf8')
+  assert.match(src, /router\.get\('\/verify-email',\s*verifyEmailLimiter,/)
+})
+
+test('lib/auth.js exports no auth-route limiters (routes/auth.js owns them)', () => {
+  const lib = fs.readFileSync(path.join(ROOT, 'lib/auth.js'), 'utf8')
+  for (const n of ['registerLimiter', 'loginLimiter', 'verifyEmailLimiter', 'resendVerifyLimiter', 'forgotLimiter', 'resetPasswordLimiter']) {
+    assert.doesNotMatch(lib, new RegExp(`\\b${n}\\b`), `${n} is dead code in lib/auth.js`)
+  }
+})
