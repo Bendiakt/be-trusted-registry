@@ -2,7 +2,8 @@
 
 const express   = require('express')
 const rateLimit = require('express-rate-limit')
-const { PAC_TIERS } = require('../lib/pacTiers')
+const { PAC_TIERS, canWorkTier, tierForLevel } = require('../lib/pacTiers')
+const { settleMissionCommission } = require('../lib/missionCommission')
 const router    = express.Router()
 
 const { query }                  = require('../db')
@@ -495,7 +496,8 @@ router.post('/missions', auth, requireAdminMFA, adminWriteLimiter, async (req, r
       return res.status(400).json({ error: 'fee_usd must be a non-negative integer (USD)' })
     }
     const VALID_TIERS = ['S1', 'S2', 'S3']
-    const tier = pac_tier_required || 'S1'
+    // Default: the tier of the mission level (level 1 → S1, 2 → S2, 3 → S3).
+    const tier = pac_tier_required || tierForLevel(missionLevel)
     if (!VALID_TIERS.includes(tier)) {
       return res.status(400).json({ error: 'pac_tier_required must be S1, S2 or S3' })
     }
@@ -539,7 +541,7 @@ router.patch('/missions/:id/assign', auth, requireAdminMFA, adminWriteLimiter, a
 
     // Verify agent is an active PAC user
     const agentQ = await query(
-      `SELECT u.id, u.name, pp.pac_tier, pp.kyc_status FROM users u
+      `SELECT u.id, u.name, u.email, pp.pac_tier, pp.kyc_status FROM users u
        JOIN pac_profiles pp ON pp.user_id = u.id
        WHERE u.id = $1 AND u.role = 'pac'
        LIMIT 1`,
@@ -549,6 +551,15 @@ router.patch('/missions/:id/assign', auth, requireAdminMFA, adminWriteLimiter, a
     const agent = agentQ.rows[0]
     if (agent.kyc_status !== 'approved') {
       return res.status(409).json({ error: 'This agent\'s KYC is not approved', code: 'KYC_NOT_APPROVED' })
+    }
+
+    const cur = await query('SELECT status, pac_tier_required FROM missions WHERE id = $1 LIMIT 1', [missionId])
+    if (!cur.rows.length) return res.status(404).json({ error: 'Mission not found' })
+    if (!canWorkTier(agent.pac_tier, cur.rows[0].pac_tier_required)) {
+      return res.status(409).json({
+        error: `This mission requires a ${cur.rows[0].pac_tier_required} agent; ${agent.name} is ${agent.pac_tier}`,
+        code: 'TIER_NOT_ALLOWED', required_tier: cur.rows[0].pac_tier_required, agent_tier: agent.pac_tier,
+      })
     }
 
     const { rows } = await query(`
@@ -564,19 +575,18 @@ router.patch('/missions/:id/assign', auth, requireAdminMFA, adminWriteLimiter, a
 
     logAudit(req.user.id, 'admin_mission_assigned', 'missions', req.ip, { missionId, agentId, agentName: agent.name })
 
-    // Look up company contact email for notification
-    let companyEmail = null
-    if (rows[0].company_id) {
-      const emailQ = await query(
-        `SELECT u.email FROM companies c JOIN users u ON u.id = c.user_id WHERE c.id = $1 LIMIT 1`,
-        [rows[0].company_id]
-      )
-      if (emailQ.rows.length) companyEmail = emailQ.rows[0].email
-    }
-
-    // Notify agent
+    // Notify the agent (email + in-app), same as when the agent accepts a mission.
     const { sendMissionAssigned } = require('../lib/mailer')
-    sendMissionAssigned({ email: companyEmail, name: agent.name, missionId, companyName: rows[0].company_name }).catch(() => {})
+    sendMissionAssigned({
+      email: agent.email, name: agent.name, missionId, companyName: rows[0].company_name,
+      location: rows[0].location, fee: rows[0].fee_usd,
+    }).catch(() => {})
+    createNotification(agent.id, {
+      type:  'mission_assigned',
+      title: `Mission #${missionId} assigned to you`,
+      body:  `${rows[0].company_name || ''} — ${rows[0].location || 'Location TBD'}`,
+      link:  '/pac',
+    })
 
     res.json({ mission: rows[0], agent: { id: agent.id, name: agent.name, tier: agent.pac_tier } })
   } catch (err) {
@@ -952,7 +962,8 @@ router.get('/export/companies', auth, requireAdmin, adminReadLimiter, async (req
 
 // PATCH /api/admin/missions/:id/score
 // Admin scores a completed mission (1–5) and optionally confirms client payment.
-// Setting payment_confirmed=true stamps payment_confirmed_at and calculates commission.
+// Setting payment_confirmed=true stamps payment_confirmed_at; the commission is settled
+// once the mission is also completed (lib/missionCommission.js).
 router.patch('/missions/:id/score', auth, requireAdminMFA, adminWriteLimiter, async (req, res) => {
   try {
     const missionId = parseInt(req.params.id, 10)
@@ -975,33 +986,34 @@ router.patch('/missions/:id/score', auth, requireAdminMFA, adminWriteLimiter, as
     if (!mRes.rows.length) return res.status(404).json({ error: 'Mission not found' })
     const mission = mRes.rows[0]
 
-    // Calculate commission if we're confirming payment
-    let commissionCents = mission.commission_amount_cents
-    if (payment_confirmed && !mission.payment_confirmed_at) {
-      const rate = parseFloat(mission.commission_rate || 0.10)
-      commissionCents = Math.round((mission.fee_usd || 0) * 100 * rate)
-    }
-
     const result = await query(`
       UPDATE missions SET
         admin_score            = COALESCE($1, admin_score),
         admin_scored_at        = CASE WHEN $1 IS NOT NULL THEN NOW() ELSE admin_scored_at END,
         payment_confirmed_at   = CASE WHEN $2 THEN COALESCE(payment_confirmed_at, NOW()) ELSE payment_confirmed_at END,
         stripe_invoice_id      = COALESCE($3, stripe_invoice_id),
-        commission_amount_cents = COALESCE($4, commission_amount_cents),
         updated_at             = NOW()
-      WHERE id = $5
+      WHERE id = $4
       RETURNING *
     `, [
       admin_score || null,
       payment_confirmed || false,
       stripe_invoice_id || null,
-      commissionCents,
       missionId
     ])
 
+    // Payment just confirmed by hand: settle the commission if the mission is done
+    // (lib/missionCommission.js — same rule as the Stripe webhook, settled once).
+    let settled = null
+    if (payment_confirmed && !mission.payment_confirmed_at) {
+      settled = await settleMissionCommission(missionId).catch(e => {
+        console.error(JSON.stringify({ event: 'mission.commission.settle_error', missionId, err: e.message }))
+        return null
+      })
+    }
+
     logAudit(req.user.id, 'admin_mission_scored', 'missions', req.ip, {
-      missionId, admin_score, payment_confirmed, commissionCents
+      missionId, admin_score, payment_confirmed, commissionCents: settled?.commission_amount_cents ?? null
     })
 
     // ── Update admin_score counters on pac_profiles (fire-and-forget) ────────
@@ -1017,7 +1029,7 @@ router.patch('/missions/:id/score', auth, requireAdminMFA, adminWriteLimiter, as
       )
     }
 
-    res.json({ mission: result.rows[0] })
+    res.json({ mission: settled ? { ...result.rows[0], ...settled } : result.rows[0] })
   } catch (err) {
     console.error(JSON.stringify({ event: 'admin_mission_score_error', message: err.message }))
     res.status(500).json({ error: 'Update failed' })

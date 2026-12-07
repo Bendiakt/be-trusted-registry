@@ -21,9 +21,10 @@ const fakeQuery = async (q, params = []) => {
   const sql = typeof q === 'string' ? q : q?.text || ''
   if (sql.includes('token_blacklist')) return { rows: [] }
   if (sql.includes('totp_enabled')) return { rows: [{ totp_enabled: true }] }
-  if (sql.includes('SELECT kyc_status FROM pac_profiles')) {
-    return { rows: KYC[params[0]] ? [{ kyc_status: KYC[params[0]] }] : [] }
+  if (sql.includes('SELECT kyc_status, pac_tier FROM pac_profiles')) {
+    return { rows: KYC[params[0]] ? [{ kyc_status: KYC[params[0]], pac_tier: 'S1' }] : [] }
   }
+  if (sql.includes('SELECT status, pac_tier_required FROM missions')) return { rows: [{ status: 'available', pac_tier_required: 'S1' }] }
   if (sql.includes('JOIN pac_profiles pp ON pp.user_id = u.id')) {
     const id = params[0]
     return { rows: KYC[id] ? [{ id, name: `Agent ${id}`, pac_tier: 'S1', kyc_status: KYC[id] }] : [] }
