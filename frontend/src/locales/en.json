@@ -277,6 +277,32 @@
       "saving": "Saving…",
       "saved": "Profile updated successfully.",
       "save_error": "Save failed. Please try again."
+    },
+    "counters": {
+      "loading": "Loading counters…",
+      "standing": "Standing",
+      "expired": "Expired",
+      "days": "{{n}} d",
+      "cert_left": "Level {{level}} certification — days left",
+      "no_cert": "No active certification",
+      "trust": "Trust score",
+      "trust_risk": "Trust score — {{risk}} risk",
+      "risk_low": "low",
+      "risk_medium": "medium",
+      "risk_high": "high",
+      "watchers": "Traders watching your company",
+      "documents": "Documents",
+      "open": "Open",
+      "docs_approved": "Approved",
+      "docs_pending": "Under review",
+      "docs_rejected": "Rejected",
+      "missions": "Missions",
+      "mis_open": "In progress",
+      "mis_completed": "Completed",
+      "mis_due": "Due ({{n}} mission(s))",
+      "payments": "Payments",
+      "pay_total": "Total paid ({{n}} payment(s))",
+      "pay_missions": "Of which missions"
     }
   },
   "dev": {

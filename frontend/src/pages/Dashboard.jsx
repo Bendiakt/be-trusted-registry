@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api, { wsUrl } from '../lib/api'
+import CompanyCounters from '../components/CompanyCounters'
 import CompanyContactFields from '../components/CompanyContactFields'
 import { contactError, contactErrorMessage } from '../lib/companyContact'
 import { isFreeEmail, emailDomainOf } from '../lib/proDomain'
@@ -628,6 +629,8 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
+
+              {company && <CompanyCounters onOpenTab={setTab} />}
 
               {/* Cert expiry banner */}
               {company?.certInfo && (
