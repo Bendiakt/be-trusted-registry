@@ -41,13 +41,36 @@ const { loadProgress, unmetResponse } = require('../lib/pacProgress')
 
 // Records a paid subscription invoice in payments (idempotent: invoice.id is the key),
 // so trader and PAC membership revenue shows in the admin figures like certifications.
+/**
+ * PaymentIntent that paid a subscription invoice. It is absent from a subscription
+ * checkout session (session.payment_intent is null in that mode) and from invoice
+ * webhook payloads (invoice.payments is only returned when expanded), yet
+ * charge.refunded finds the payment row by it. Fetch the invoice with its payments
+ * when needed; null if Stripe cannot be reached (the payment is still recorded).
+ */
+async function resolveInvoicePaymentIntent (invoiceOrId) {
+  if (!invoiceOrId) return null
+  if (typeof invoiceOrId === 'object') {
+    const direct = invoicePaymentIntent(invoiceOrId)
+    if (direct) return direct
+  }
+  const id = typeof invoiceOrId === 'object' ? invoiceOrId.id : invoiceOrId
+  try {
+    const full = await getStripe().invoices.retrieve(id, { expand: ['payments'] })
+    return invoicePaymentIntent(full)
+  } catch (err) {
+    console.warn(JSON.stringify({ event: 'stripe.invoice.payment_intent_unresolved', invoiceId: id, err: err.message }))
+    return null
+  }
+}
+
 async function recordInvoicePayment (invoice, { userId, companyId = null, planId }) {
   await query(
     `INSERT INTO payments
        (user_id, company_id, stripe_session_id, stripe_payment_intent_id, amount_cents, currency, plan_id, status)
      VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed')
      ON CONFLICT (stripe_session_id) DO NOTHING`,
-    [userId, companyId, invoice.id, invoicePaymentIntent(invoice),
+    [userId, companyId, invoice.id, await resolveInvoicePaymentIntent(invoice),
      invoice.amount_paid || 0, invoice.currency || 'usd', planId]
   )
 }
@@ -330,7 +353,10 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
              stripe_payment_intent_id = $1,
              updated_at = NOW()
          WHERE stripe_session_id = $2`,
-        [session.payment_intent ? String(session.payment_intent) : null, session.id]
+        [session.payment_intent
+          ? String(session.payment_intent)
+          : await resolveInvoicePaymentIntent(session.invoice && (typeof session.invoice === 'object' ? session.invoice.id : session.invoice)),
+         session.id]
       )
 
       if (!resolvedCompanyId || !planLevel) {
@@ -775,7 +801,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           company.user_id,
           company.id,
           invoice.id,
-          invoicePaymentIntent(invoice),
+          await resolveInvoicePaymentIntent(invoice),
           invoice.amount_paid || 0,
           invoice.currency || 'usd',
           planId || null,
